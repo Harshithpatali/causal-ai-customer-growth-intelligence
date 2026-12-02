@@ -86,7 +86,7 @@ def _aggregate(results, seeds):
             ]))
             for feature in feature_names
         }
-        for learner in ("T-learner", "S-learner", "X-learner", "R-learner")
+        for learner in ("T-learner", "S-learner", "X-learner")
     }
     score_quantiles = {
         learner: {
