@@ -54,10 +54,10 @@ def test_crossfit_policy_evaluation_uses_complete_out_of_fold_predictions(tmp_pa
     assert result["design"]["fold_assignment_complete"] is True
     assert result["design"]["fold_sizes"] == [200, 200, 200]
     assert set(result["learner_policy_curves"]) == {
-        "T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble", "Consensus rank ensemble"
+        "T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble"
     }
     assert set(result["ranking_diagnostics"]) == {
-        "T-learner", "S-learner", "X-learner", "R-learner"
+        "T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble"
     }
     for learner, rows in result["learner_policy_curves"].items():
         assert [row["contact_budget"] for row in rows] == [0.5, 1.0]
