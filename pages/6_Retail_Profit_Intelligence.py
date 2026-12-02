@@ -126,6 +126,49 @@ if report is not None:
         "margin, profit, or a causal estimate."
     )
 
+    st.subheader("Simple-baseline checks")
+    prior_baseline = evaluation.get("test_prior_baseline_metrics", {})
+    recency_baseline = evaluation.get("test_recency_baseline_metrics", {})
+    conditional_metrics = evaluation.get("test_conditional_revenue_metrics") or {}
+    conditional_baselines = evaluation.get("test_conditional_revenue_candidate_metrics", {})
+    median_conditional = conditional_baselines.get("conditional_median_baseline", {})
+    run_rate_baseline = evaluation.get("test_historical_run_rate_baseline_revenue_metrics", {})
+    gate_checks = evaluation.get("baseline_checks", {})
+    q1, q2, q3, q4 = st.columns(4)
+    q1.metric("Prior Brier baseline", format(prior_baseline.get("brier_score", float("nan")), ".4f"))
+    q2.metric("Recency-only AP", format(recency_baseline.get("average_precision", float("nan")), ".3f"))
+    q3.metric("Conditional revenue MAE", money(conditional_metrics.get("mae")))
+    q4.metric("Median conditional MAE", money(median_conditional.get("mae")))
+    q5, q6 = st.columns(2)
+    q5.metric("Expected-revenue run-rate MAE", money(run_rate_baseline.get("mae")))
+    q6.metric(
+        "MAE improvement vs run-rate",
+        money(evaluation.get("test_forecast_mae_improvement_vs_run_rate_baseline")),
+    )
+    benchmark_labels = {
+        "retention_average_precision_beats_random_prevalence": "Retention ranking beats prevalence baseline",
+        "retention_average_precision_beats_recency_baseline": "Retention ranking beats recency-only model",
+        "retention_brier_beats_development_prevalence": "Retention Brier beats development-prior baseline",
+        "retention_top_decile_lift_above_one": "Retention top-decile lift exceeds 1.0",
+        "conditional_revenue_beats_median_baseline": "Conditional revenue beats median baseline",
+        "expected_revenue_beats_development_mean_baseline": "Expected revenue beats development-mean baseline",
+        "expected_revenue_beats_historical_run_rate_baseline": "Expected revenue beats historical run-rate baseline",
+    }
+    failed_checks = [
+        label for key, label in benchmark_labels.items()
+        if not gate_checks.get(key, False)
+    ]
+    if evaluation.get("recommendations_pass_predictive_benchmarks", False):
+        st.success(
+            "All predictive benchmark checks passed on the historical holdout. "
+            "This still does not establish incremental campaign contribution or causal uplift."
+        )
+    else:
+        st.warning(
+            "Predictive benchmark gate NOT PASSED. Customer-level retention allocations are "
+            "withheld. Failed checks: " + "; ".join(failed_checks)
+        )
+
     st.divider()
     st.subheader("Retention campaign budget planner")
     if customer_scores is not None and not customer_scores.empty:
@@ -153,40 +196,46 @@ if report is not None:
 
         from causal_ai.retail_economics import allocate_retention_budget
 
-        allocation = allocate_retention_budget(
-            customer_scores,
-            budget=budget,
-            contribution_margin=margin,
-            assumed_save_rate=save_rate,
-            contact_cost=contact_cost,
-        )
-        roi = (
-            allocation["expected_net_contribution"] / allocation["marketing_cost"]
-            if allocation["marketing_cost"] > 0 else None
-        )
-        s1, s2, s3, s4 = st.columns(4)
-        s1.metric("Customers selected", format(allocation["customers_targeted"], ","))
-        s2.metric("Campaign spend", money(allocation["marketing_cost"]))
-        s3.metric("Scenario net contribution", money(allocation["expected_net_contribution"]))
-        s4.metric("Scenario contribution ROI", format(roi, ".2f") + "×" if roi is not None else "—")
-        selected = allocation["selected"]
-        selected_columns = [
-            "customer_id",
-            "probability_of_churn_90d",
-            "predicted_revenue_if_repeat_90d",
-            "scenario_incremental_revenue",
-            "expected_net_contribution",
-        ]
-        st.dataframe(
-            selected[selected_columns].head(25),
-            use_container_width=True,
-            hide_index=True,
-        )
-        st.warning(
-            "This is a scenario allocator, not an experimentally validated retention policy. "
-            "The save rate is an input assumption. Do not send offers based on these scores "
-            "until a randomized retention test measures incremental contribution."
-        )
+        if not evaluation.get("recommendations_pass_predictive_benchmarks", False):
+            st.warning(
+                "Allocation output is withheld because the predictive models have not passed "
+                "all simple-baseline checks. This panel is not currently a customer targeting recommendation."
+            )
+        else:
+            allocation = allocate_retention_budget(
+                customer_scores,
+                budget=budget,
+                contribution_margin=margin,
+                assumed_save_rate=save_rate,
+                contact_cost=contact_cost,
+            )
+            roi = (
+                allocation["expected_net_contribution"] / allocation["marketing_cost"]
+                if allocation["marketing_cost"] > 0 else None
+            )
+            s1, s2, s3, s4 = st.columns(4)
+            s1.metric("Customers selected", format(allocation["customers_targeted"], ","))
+            s2.metric("Campaign spend", money(allocation["marketing_cost"]))
+            s3.metric("Scenario net contribution", money(allocation["expected_net_contribution"]))
+            s4.metric("Scenario contribution ROI", format(roi, ".2f") + "×" if roi is not None else "—")
+            selected = allocation["selected"]
+            selected_columns = [
+                "customer_id",
+                "probability_of_churn_90d",
+                "predicted_revenue_if_repeat_90d",
+                "scenario_incremental_revenue",
+                "expected_net_contribution",
+            ]
+            st.dataframe(
+                selected[selected_columns].head(25),
+                use_container_width=True,
+                hide_index=True,
+            )
+            st.warning(
+                "This is a scenario allocator, not an experimentally validated retention policy. "
+                "The save rate is an input assumption. Do not send offers based on these scores "
+                "until a randomized retention test measures incremental contribution."
+            )
         st.caption(
             "The saved customer-score file is generated from the public UCI sample. "
             "Never commit or publicly expose real company customer-level scores or identifiers."
@@ -199,6 +248,11 @@ if report is not None:
 
     st.divider()
     st.subheader("Customer acquisition affordability")
+    if not evaluation.get("recommendations_pass_predictive_benchmarks", False):
+        st.warning(
+            "The predictive revenue model has not passed all simple-baseline checks. "
+            "Treat CAC affordability figures below as illustrative arithmetic, not an acquisition bid."
+        )
     default_revenue = (
         float(customer_scores["predicted_unconditional_revenue_90d"].mean())
         if customer_scores is not None
