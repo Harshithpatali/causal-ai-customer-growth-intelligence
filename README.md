@@ -30,6 +30,10 @@ The deliverable is a **Streamlit research dashboard** plus a dedicated research-
 | Policy Reliability | Five contact-budget comparisons, bootstrap ranking stability and exploratory subgroup diagnostics |
 | Frozen Policy & Experiment Design | Versioned candidate T-learner, three-arm randomized experiment protocol and contribution-margin measurement requirements |
 
+## Profitability decision support
+
+The Campaign Planner now includes a randomized-holdout net-contribution comparison against email-everyone and email-nobody under explicit margin and contact-cost assumptions. It separates the current model's holdout evidence from the customer-level budget scenario. These are assumption-based contribution estimates, not realized profit or a claim that the model has beaten email-everyone.
+
 ## Methodology and evidence governance
 
 The authoritative estimand, identification assumptions, implemented estimators, allocation objective and limitations are documented in [Identification, validation and limitations](reports/IDENTIFICATION_AND_LIMITATIONS.md). The machine-readable executive metrics live in [the canonical results registry](reports/authoritative_results.json); the document hierarchy and rebuild workflow are described in [the results source of truth](reports/SOURCE_OF_TRUTH.md). The [model card](reports/model_card.md) and [decision brief](docs/DECISION_BRIEF.md) are synchronized summaries, not independent sources of numeric truth.
