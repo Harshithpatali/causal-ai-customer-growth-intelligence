@@ -136,7 +136,7 @@ def analyze_randomized_retention_experiment(
     outcome_end = pd.to_datetime(data["outcome_end"], errors="coerce", utc=True)
     if assignment.isna().any() or outcome_start.isna().any() or outcome_end.isna().any():
         raise ValueError("Assignment and outcome timestamps must be valid")
-    if (outcome_start.ne(assignment).any():
+    if outcome_start.ne(assignment).any():
         raise ValueError("The fixed outcome window must start at the randomized assignment timestamp")
     durations = (outcome_end - outcome_start).dt.total_seconds() / 86400
     if not np.isclose(durations.to_numpy(dtype=float), float(outcome_days)).all():
