@@ -10,7 +10,7 @@ def test_reconciliation_detects_no_superior_policy(tmp_path):
             "metric_summary": {
                 name: {metric: {"mean": 1.0, "standard_deviation": 0.1}
                        for metric in ("policy_value_ipw", "policy_value_dr", "auuc_ht", "qini_ht")}
-                for name in ("T-learner", "S-learner", "X-learner", "R-learner")
+                for name in ("T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble")
             },
             "winner_counts": {},
             "ranking_stability": {
