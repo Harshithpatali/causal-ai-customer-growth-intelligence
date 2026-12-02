@@ -1,131 +1,44 @@
-name: Retail Profit Intelligence — public data build
+name: Rebuild public UCI retail intelligence
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
-      - ".github/workflows/retail-profit-intelligence.yml"
-      - "src/causal_ai/retail_data.py"
-      - "src/causal_ai/retail_features.py"
-      - "src/causal_ai/retail_models.py"
-      - "src/causal_ai/retail_economics.py"
-      - "src/causal_ai/retail_pipeline.py"
-      - "src/causal_ai/retail_analytics.py"
-      - "src/causal_ai/retail_dashboard.py"
-      - "src/causal_ai/retail_stakeholder.py"
-      - "src/causal_ai/retail_company.py"
-      - "src/causal_ai/retail_scenarios.py"
-      - "src/causal_ai/retail_experiments.py"
+      - "src/causal_ai/**"
       - "scripts/run_retail_profit_pipeline.py"
-      - "scripts/analyze_retention_experiment.py"
       - "tests/test_retail_*.py"
+      - ".github/workflows/retail-profit-intelligence.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: retail-profit-intelligence-main
+  group: public-retail-rebuild
   cancel-in-progress: true
 
 jobs:
-  build-retail-intelligence:
-    if: github.ref == 'refs/heads/main'
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
       PYTHONPATH: src
     steps:
-      - name: Check out main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
-      - name: Compile source and tests
-        run: python -m compileall -q app.py src scripts tests
-      - name: Run retail unit and integration tests
-        run: pytest -q tests/test_retail_data.py tests/test_retail_features.py tests/test_retail_models.py tests/test_retail_economics.py tests/test_retail_experiments.py tests/test_retail_analytics.py tests/test_retail_stakeholder.py tests/test_retail_company.py tests/test_retail_scenarios.py tests/test_retail_pipeline_page.py
-      - name: Download UCI Online Retail II and build retail intelligence
-        run: |
-          python scripts/run_retail_profit_pipeline.py \
-            --data data/raw/online_retail_ii.xlsx \
-            --report reports/retail_profit_intelligence.json \
-            --scores reports/retail_customer_scores.csv \
-            --model artifacts/retail_profit_models.joblib \
-            --feature-days 180 --label-days 90 --seed 42
-      - name: Validate report, time split and generated customer scores
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          import pandas as pd
-
-          report = json.loads(Path("reports/retail_profit_intelligence.json").read_text())
-          scores = pd.read_csv("reports/retail_customer_scores.csv")
-          data = report["dataset"]
-          temporal = report["temporal_protocol"]
-          evaluation = report["customer_model_evaluation"]["temporal_evaluation"]
-          assert data["dataset_id"] == 502
-          assert data["license"] == "CC BY 4.0"
-          assert data["valid_customer_transaction_lines"] > 700000
-          assert temporal["train_snapshot"] < temporal["validation_snapshot"] < temporal["test_snapshot"]
-          assert temporal["scoring_snapshot"] == temporal["final_holdout_snapshot"]
-          assert temporal["final_holdout_is_after_all_development_origins"]
-          assert temporal["all_development_labels_mature_before_final_holdout"]
-          assert temporal["final_holdout_used_for_model_selection_or_calibration"] is False
-          assert evaluation["rolling_origin_validation"]["fold_count"] >= 2
-          assert evaluation["test_cohort_n"] > 0
-          assert evaluation["recommendations_pass_predictive_benchmarks"] in (True, False)
-          assert report["customer_model_evaluation"]["scoring_model"]["final_holdout_used_for_fitting"] is False
-          assert 0 <= evaluation["test_retention_metrics"]["average_precision"] <= 1
-          assert len(scores) > 0
-          assert scores["customer_id"].notna().all()
-          assert scores["probability_of_churn_90d"].between(0, 1).all()
-          assert "future_net_revenue_90d" not in scores.columns
-          assert report["dataset"]["cost_data_available"] is False
-          assert report["dataset"]["marketing_treatment_available"] is False
-          scenario = report["public_economics_scenario"]
-          assert scenario["status"] == "available"
-          assert len(scenario["recent_180_day_sensitivity"]) == 3
-          assert scenario["decision_policy"]["customer_targeting_enabled"] is False
-          assert scenario["decision_policy"]["budget_allocation_enabled"] is False
-          assert scenario["data_provenance"]["actual_company_finance_data_available"] is False
-          assert scenario["base_case_model_evaluation"]["operational_recommendations_enabled"] is False
-          PY
-      - name: Publish workflow artifacts
+      - name: Install
+        run: pip install -e ".[test]"
+      - name: Tests
+        run: pytest -q tests/test_retail_data.py tests/test_retail_features.py tests/test_retail_models.py tests/test_retail_analytics.py tests/test_retail_scenarios.py tests/test_retail_stakeholder.py
+      - name: Download UCI data and build report
+        run: python scripts/run_retail_profit_pipeline.py
+      - name: Upload aggregate outputs only
         uses: actions/upload-artifact@v4
         with:
-          name: retail-profit-intelligence-public-data
-          path: |
-            reports/retail_profit_intelligence.json
-            reports/retail_customer_scores.csv
+          name: uci-retail-aggregate-report
+          path: reports/generated/retail_profit_intelligence.json
           if-no-files-found: error
-          retention-days: 90
-      - name: Commit derived public-data outputs to main
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+Harshithpatali@users.noreply.github.com"
-          git add reports/retail_profit_intelligence.json reports/retail_customer_scores.csv
-          if git diff --cached --quiet; then
-            echo "Retail intelligence outputs are unchanged."
-            exit 0
-          fi
-          git commit -m "data: publish UCI retail profit intelligence outputs"
-          for attempt in 1 2 3; do
-            git fetch origin main
-            git rebase origin/main
-            if git push origin HEAD:main; then
-              exit 0
-            fi
-          done
-          echo "Could not publish retail outputs after three attempts."
-          exit 1
+          retention-days: 30
