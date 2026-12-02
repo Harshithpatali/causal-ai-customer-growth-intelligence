@@ -12,7 +12,7 @@ import streamlit as st
 from causal_ai.data import load_data, validate_data
 from causal_ai.modeling import load_models, score_customers
 from causal_ai.statistics import two_proportion_test, mean_difference
-from causal_ai.optimization import optimize_budget
+from causal_ai.profit_optimization import estimate_customer_contribution, allocate_contribution_budget
 
 
 st.set_page_config(
@@ -330,7 +330,14 @@ if mode == "Executive view":
             format="%.0f%%",
             help="Share of incremental revenue retained after variable product costs. This is a business input, not measured by the experiment.",
         )
-        result = optimize_budget(scored, budget, cost, margin)
+        # Equal-cost mode uses the exact sorting solution; the engine also
+        # supports row-specific contact costs for research scenarios.
+        enriched = estimate_customer_contribution(
+            scored, contribution_margin=margin, contact_cost=cost
+        )
+        result = allocate_contribution_budget(
+            enriched, budget=budget, conservative=False
+        )
         a, b, c = st.columns(3)
         a.metric("Customers the scenario would contact", f"{result['customers_targeted']:,}")
         b.metric("Estimated contact cost", money(result["marketing_cost"]))
