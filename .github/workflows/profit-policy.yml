@@ -35,6 +35,8 @@ jobs:
   evaluate:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
     timeout-minutes: 45
     steps:
       - name: Check out main
