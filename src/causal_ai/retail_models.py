@@ -235,7 +235,7 @@ def _matured_training_dates(origin_dates, validation_date, label_days):
     cutoff = pd.Timestamp(validation_date)
     return [
         date for date in origin_dates
-        if pd.Timestamp(date) + pd.Timedelta(days=label_days) <= cutoff
+        if pd.Timestamp(date) + pd.Timedelta(value=int(label_days), unit="D") <= cutoff
     ]
 
 
@@ -262,7 +262,7 @@ def fit_retail_models(
     if len(set(origin_dates)) != len(origin_dates):
         raise ValueError("Development origins must be unique")
     final_date = pd.Timestamp(final_test["snapshot_date"].iloc[0]).normalize()
-    if any(pd.Timestamp(date) + pd.Timedelta(days=label_days) > final_date for date in origin_dates):
+    if any(pd.Timestamp(date) + pd.Timedelta(value=int(label_days), unit="D") > final_date for date in origin_dates):
         raise ValueError("A development label horizon is not mature before the final holdout")
     if not (final_test["snapshot_date"].nunique() == 1 and scoring_frame["snapshot_date"].nunique() == 1):
         raise ValueError("Final test and scoring frames must each represent one snapshot date")
