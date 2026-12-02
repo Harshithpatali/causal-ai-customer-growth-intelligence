@@ -34,7 +34,7 @@ def _metric_summary(values):
 
 def _aggregate(results, seeds):
     names = list(results[0]["binary_uplift_benchmark"])
-    learner_names = tuple(name for name in ("T-learner", "S-learner", "X-learner", "R-learner") if name in names)
+    learner_names = tuple(name for name in ("T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble") if name in names)
     metrics = {}
     for name in names:
         metrics[name] = {
@@ -154,7 +154,7 @@ def _aggregate(results, seeds):
 
 def _build_figure(results, seeds, summary, output):
     names = list(results[0]["binary_uplift_benchmark"])
-    learners = ("T-learner", "S-learner", "X-learner", "R-learner")
+    learners = ("T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble")
     fig = make_subplots(
         rows=4, cols=2,
         subplot_titles=(
