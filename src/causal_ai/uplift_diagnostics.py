@@ -71,7 +71,7 @@ def _rank_auc(scores: np.ndarray, treatment: np.ndarray, outcome: np.ndarray,
     return {
         "auuc": auuc,
         "qini": qini_area,
-        "overall_randomized_ate": float(overall_ate),
+        "overall_randomized_ate": float(tau_hat),
         "random_policy_auuc_reference": random_area,
         "auuc_above_random_reference": float(auuc-random_area),
         "population_fraction": x.tolist(),
