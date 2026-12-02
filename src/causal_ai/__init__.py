@@ -1,1 +1,3 @@
-__version__ = "1.0.0"
+"""Retail growth and profit intelligence toolkit."""
+
+__version__ = "2.0.0"
