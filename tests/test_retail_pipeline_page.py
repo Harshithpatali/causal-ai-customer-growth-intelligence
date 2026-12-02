@@ -33,5 +33,9 @@ def test_reference_dashboard_kpis_and_charts_share_full_history_window():
     commercial = report["commercial_analytics"]
     assert analytics["kpis"]["net_sales"] == commercial["kpis"]["net_sales"]
     assert analytics["kpis"]["gross_sales"] == commercial["kpis"]["gross_sales"]
+    assert analytics["kpis"]["customers"] == commercial["kpis"]["customers"]
+    assert analytics["kpis"]["customers"] == sum(
+        segment["customers"] for segment in analytics["customer_segments"]
+    )
     assert analytics["monthly_sales"] == commercial["monthly_sales"]
     assert analytics["monthly_product_demand"] == commercial.get("monthly_product_demand", [])

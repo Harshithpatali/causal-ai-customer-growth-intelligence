@@ -39,6 +39,9 @@ def build_stakeholder_context(
             "refund_value", "refund_share", "average_positive_invoice",
             "repeat_customer_share", "date_start", "date_end", "period_days",
         ) if key in kpis},
+        "historical_positive_order_sales_per_customer": _finite(
+            kpis.get("average_customer_net_revenue")
+        ),
         "monthly_revenue": [
             {
                 "month": str(row.get("month")),

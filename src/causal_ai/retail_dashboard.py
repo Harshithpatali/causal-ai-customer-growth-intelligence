@@ -92,7 +92,6 @@ def _reference_analytics(report):
     kpis = dict(commercial.get("kpis", {}))
     kpis.update({
         "rows": source.get("valid_customer_transaction_lines"),
-        "customers": source.get("unique_customers"),
         "invoices": source.get("unique_invoices"),
         "products": source.get("unique_products"),
         "date_start": source.get("date_min"),
@@ -301,10 +300,10 @@ def _render_insights(analytics, currency):
     cols2[2].metric("Average positive order", _money(kpis.get("average_positive_invoice"), currency))
     cols2[3].metric("Repeat customer share", _pct(kpis.get("repeat_customer_share")))
     st.metric(
-        "Historical net sales per identified customer",
+        "Historical positive-order spend per customer",
         _money(kpis.get("average_customer_net_revenue"), currency),
     )
-    st.caption("Historical customer sales are a value proxy, not lifetime contribution value or a forecast of future customer profit.")
+    st.caption("Calculated from net-positive invoices only. It is a historical sales measure, not lifetime contribution value or a forecast of future customer profit.")
 
     monthly = pd.DataFrame(analytics.get("monthly_sales", []))
     st.subheader("Monthly revenue and order trend")
@@ -338,6 +337,7 @@ def _render_insights(analytics, currency):
     if not segments.empty:
         st.subheader("Customer repeat-purchase profile")
         st.dataframe(segments, use_container_width=True, hide_index=True)
+        st.caption("Segment customer counts and sales use customers with at least one positive-net invoice; return-only customer histories are excluded from this behavioural segmentation.")
 
 
 
@@ -497,6 +497,7 @@ def _render_action_plan(analytics, forecast, model_evidence, dataset_name, curre
         "Product cost, fulfilment cost, payment cost and service cost are unavailable; net sales are not profit.",
         "Marketing spend, treatment assignment, offer exposure and acquisition cost are unavailable.",
         "The 90-day no-purchase target is a behavioural inactivity proxy, not contractual churn.",
+        "Customer repeat-purchase segments are based on positive-net invoices; historical customer spend is not contribution LTV.",
     ]
     actions = _action_plan(analytics, forecast, model_evidence, currency)
     action_frame = pd.DataFrame(actions)
