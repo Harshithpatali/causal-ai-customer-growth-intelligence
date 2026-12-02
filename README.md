@@ -23,7 +23,7 @@ The deliverable is a **Streamlit research dashboard** plus a dedicated research-
 | Executive Overview | Cohort profile, randomized-arm outcomes, average treatment effects |
 | Customer Intelligence | Pre-treatment covariates and model-implied potential outcomes |
 | Experimentation Lab | Two-proportion inference, Welch's t-test, confidence intervals |
-| Uplift Intelligence | Two-part T-learner, randomized-holdout IPW policy values, exploratory Qini-style diagnostic |
+| Uplift Intelligence | T/S/X/R learner benchmark, IPW and doubly-robust randomized-holdout policy values, cross-fitted AIPW and exploratory Qini/AUUC diagnostics |
 | Budget Scenario Optimizer | Sensitivity to assumed contact cost, contribution margin, and budget |
 | AI Business Reports | Groq-generated executive narrative from aggregate experiment and holdout metrics; Markdown download |
 | Research Analytics & Model Validation | Repeated-split uplift comparison, paired bootstrap contrasts, AIPW/CUPED, multiplicity correction, power planning, spend prediction and conformal intervals |\n| Policy Reliability | Five contact-budget comparisons, bootstrap ranking stability and exploratory subgroup diagnostics |\n| Frozen Policy & Experiment Design | Versioned candidate T-learner, three-arm randomized experiment protocol and contribution-margin measurement requirements |
@@ -70,10 +70,7 @@ The observed pooled email-minus-control spend difference is **+$0.5968 per custo
 
 ### Estimators and scope
 
-The project currently reports:
-- Difference-in-means / Welch inference for the randomized ATE.
-- A two-part T-learner for exploratory heterogeneous expected-spend predictions.
-- IPW policy value and paired policy contrasts on a randomized holdout.
+The project reports difference-in-means/Welch inference for the randomized ATE, T/S/X/R learner benchmarks and consensus ranking, IPW and doubly-robust holdout policy values, and a cross-fitted AIPW estimate for the pooled randomized spend contrast.
 
 The repository now benchmarks T-, S-, X- and R-learners alongside random, recency, and historical-spend rankings on a randomized holdout, with paired bootstrap contrasts and repeated-seed split-sensitivity diagnostics. It also reports a cross-fitted AIPW estimate for the randomized pooled contrast. These methods are not a substitute for a separate observational causal design; matching, hidden-confounding sensitivity analysis, and causal forests are not claimed.
 
@@ -115,15 +112,15 @@ modelled net contribution
     − assumed email contact cost
 ```
 
-The dataset contains neither delivery costs nor product contribution margins. These inputs are user assumptions. Equal contact costs make the ranking optimal for the stated point estimates, but **do not make the model's causal estimates valid**.
+The dataset contains neither delivery costs nor product contribution margins. These inputs are user assumptions. Equal contact costs use exact descending-net-contribution sorting. Variable customer contact costs use an exact 0/1 knapsack dynamic program (costs and budget must be expressible to cents). This optimizes the stated scenario objective, not the validity of modelled uplift or realized profit.
 
 ## Evaluation and current research status
 
-The reproducible results are maintained in [the full evaluation report](reports/full_evaluation.md) and [model card](reports/model_card.md). These files are regenerated as complete documents from the current machine-readable benchmark outputs, avoiding stale metrics mixed with current snapshots.
+The executive figures are consolidated in [the canonical results snapshot](reports/authoritative_results.json). See [the results source of truth](reports/SOURCE_OF_TRUTH.md), [full evaluation report](reports/full_evaluation.md), [model card](reports/model_card.md), and [identification and limitations](reports/IDENTIFICATION_AND_LIMITATIONS.md). Rebuild the canonical snapshot before refreshing executive documents.
 
 The standalone spend-prediction task uses a two-part hurdle model: a purchase-occurrence classifier estimates whether spend is positive, and a positive-spend severity regressor estimates spend conditional on purchase. Their product gives expected spend. This is outcome prediction, not causal uplift.
 
-The uplift benchmark reports IPW and doubly-robust policy values on a held-out randomized sample, plus repeated-seed split-sensitivity diagnostics. The current evidence does **not** establish that model-based targeting is better than emailing everyone. Repeated seeds are not independent experiments or external validation.
+The uplift benchmark reports T/S/X/R and consensus policies, IPW and doubly-robust policy values on a held-out randomized sample, five-fold cross-fitted policy evaluation, cross-fitted AIPW, plus repeated-seed split-sensitivity diagnostics. The current evidence does **not** establish that model-based targeting is better than emailing everyone. Repeated seeds are not independent experiments or external validation.
 
 **Research status:** exploratory; not production-ready. A prospective randomized policy experiment with a pre-registered primary business outcome and a new eligible population is required before deployment claims.
 
