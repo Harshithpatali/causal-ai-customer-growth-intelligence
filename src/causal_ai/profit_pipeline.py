@@ -134,8 +134,11 @@ def _bootstrap_mean_interval(values, n_bootstrap, seed):
         raise ValueError("Use at least 100 bootstrap replicates")
     rng = np.random.default_rng(seed)
     draws = np.empty(n_bootstrap, dtype=float)
-    for index in range(n_bootstrap):
-        draws[index] = values[rng.integers(0, len(values), len(values))].mean()
+    batch_size = max(1, min(64, n_bootstrap))
+    for start in range(0, n_bootstrap, batch_size):
+        stop = min(start + batch_size, n_bootstrap)
+        indices = rng.integers(0, len(values), size=(stop - start, len(values)))
+        draws[start:stop] = values[indices].mean(axis=1)
     lower, upper = np.quantile(draws, [0.025, 0.975])
     return {
         "estimate": float(values.mean()), "ci_lower": float(lower), "ci_upper": float(upper),
@@ -350,3 +353,39 @@ def run_profit_oriented_pipeline(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     return payload
+
+
+def score_frozen_profit_policy(customers: pd.DataFrame, artifact: dict) -> pd.DataFrame:
+    """Apply a previously frozen candidate to a complete eligible-customer batch.
+
+    Pass the complete campaign population in one call so the fixed contact-share
+    cap is applied globally, rather than independently to arbitrary batches.
+    """
+    missing = sorted(set(FEATURES).difference(customers.columns))
+    if missing:
+        raise ValueError(f"Missing pre-treatment features: {missing}")
+    learner = artifact.get("learner")
+    if learner not in LEARNERS:
+        raise ValueError("Unknown frozen learner")
+    models = artifact.get("models")
+    if not isinstance(models, dict):
+        raise ValueError("Frozen model artifact is missing fitted estimators")
+    predictions = _predict_policy_inputs({learner: models}, customers)[learner]
+    score, _, _ = predictions
+    policy = _policy_from_score(
+        score,
+        float(artifact["contact_fraction_cap"]),
+        float(artifact["economic_break_even_uplift_spend"])
+        if artifact.get("economic_break_even_uplift_spend") is not None
+        else np.inf,
+    )
+    result = customers.copy()
+    margin = float(artifact["contribution_margin_assumption"])
+    cost = float(artifact["contact_cost_assumption"])
+    result["predicted_incremental_spend"] = score
+    result["predicted_incremental_contribution"] = score * margin
+    result["expected_net_contribution"] = score * margin - cost
+    result["recommended_action"] = np.where(policy == 1, "CONTACT", "DO_NOT_CONTACT")
+    result["policy_contact_share"] = float(policy.mean())
+    result["policy_version"] = artifact.get("policy_version", "unknown")
+    return result
