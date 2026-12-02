@@ -21,14 +21,17 @@ from .benchmarking import _regressor, _top_fraction_policy
 from .data import FEATURES
 
 
-def _fit_t_learner(train: pd.DataFrame, score_frame: pd.DataFrame, seed: int):
+def _fit_t_learner(
+    train: pd.DataFrame, score_frame: pd.DataFrame, seed: int,
+    n_estimators: int = 160,
+):
     """Fit separate spend models and return predicted treatment effects."""
     x = train[FEATURES]
     treatment = (train["segment"] != "No E-Mail").to_numpy()
     spend = train["spend"].astype(float).to_numpy()
 
-    control_model = _regressor(seed)
-    email_model = _regressor(seed + 1)
+    control_model = _regressor(seed, n_estimators=n_estimators)
+    email_model = _regressor(seed + 1, n_estimators=n_estimators)
     control_model.fit(x.loc[~treatment], spend[~treatment])
     email_model.fit(x.loc[treatment], spend[treatment])
 
@@ -158,7 +161,7 @@ def run_policy_reliability(
         sampled_rows = rng.integers(0, len(train), len(train))
         bootstrap_train = train.iloc[sampled_rows]
         bootstrap_scores[draw] = _fit_t_learner(
-            bootstrap_train, holdout, seed + 1
+            bootstrap_train, holdout, seed + 1, n_estimators=30
         )
 
     lower, median, upper = np.quantile(
@@ -195,6 +198,8 @@ def run_policy_reliability(
     })
     stability = {
         "n_bootstrap": int(n_bootstrap),
+        "bootstrap_refit_estimators_per_arm": 30,
+        "point_model_estimators_per_arm": 160,
         "contact_fraction": float(contact_fraction),
         "mean_spearman_with_point_ranking": float(np.mean(correlations)),
         "spearman_p10": float(np.quantile(correlations, 0.10)),
