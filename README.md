@@ -1114,8 +1114,12 @@ The profit pipeline now compares a predeclared baseline and more-regularized
 ExtraTrees configuration. T/S/X/R models are fitted on training rows; the
 learner, configuration and contact fraction are selected on validation only.
 The R-learner uses treatment-stratified inner cross-fitting for its outcome
-nuisance model. The Phase 2 CI workflow runs compile checks and synthetic tests
-without invoking or re-evaluating the historical randomized test holdout.
+nuisance model. The Phase 2 CI workflow runs compile checks and synthetic tests;
+a separate train/validation-only workflow produces a validation candidate while
+leaving the reserved historical test partition unused.
+
+Run the local validation-only selection with
+`python scripts/run_phase2_model_improvement.py`.
 
 See [Phase 2 model-improvement protocol](reports/PHASE2_MODEL_IMPROVEMENT.md).
 The prior one-shot holdout report remains frozen; new confirmation requires an
