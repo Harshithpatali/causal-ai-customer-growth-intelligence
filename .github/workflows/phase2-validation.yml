@@ -63,6 +63,15 @@ jobs:
           assert report["sealed_test_partition"]["status"] == "reserved_not_accessed"
           assert "final_randomized_test" not in report
           PY
+      - name: Preserve Phase 2 validation outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-validation-only-results
+          path: |
+            reports/phase2_model_improvement.json
+            artifacts/phase2_validation_candidate.joblib
+          if-no-files-found: warn
+          retention-days: 30
       - name: Commit validation report and unapproved candidate
         run: |
           git config user.name "github-actions[bot]"
@@ -72,4 +81,12 @@ jobs:
             git add -f artifacts/phase2_validation_candidate.joblib
           fi
           git commit -m "model: publish Phase 2 train-validation selection"
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+          done
+          echo "Could not publish after three fetch/rebase/push attempts."
+          exit 1
