@@ -63,8 +63,14 @@ jobs:
       - name: Run repeated-seed spend prediction and arm-stratified conformal calibration
         run: python scripts/run_repeated_spend_prediction.py --seeds 21,42,63,84,105
 
+      - name: Generate current single-seed spend report
+        run: python scripts/run_spend_prediction.py --seed 42
+
       - name: Build compact dashboard research summary
         run: python scripts/build_research_summary.py
+
+      - name: Refresh narrative evaluation and model-card reports
+        run: python scripts/update_evaluation_reports.py
 
       - name: Run complete test suite
         run: pytest -q
