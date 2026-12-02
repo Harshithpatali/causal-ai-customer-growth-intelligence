@@ -39,6 +39,32 @@ st.caption(
     f"{design['n_holdout']:,} holdout · {design['contact_fraction']:.0%} contact budget"
 )
 
+overall = report.get("overall_policy_comparison")
+if overall:
+    st.subheader("Business decision")
+    delta = overall["difference"]
+    left, right = st.columns([1, 2])
+    left.metric(
+        "Policy vs email everyone",
+        f"${delta['difference_per_customer']:.3f} / customer",
+        help="Estimated incremental spend per eligible customer at the selected contact budget.",
+    )
+    left.caption(
+        f"95% bootstrap interval: ${delta['ci_lower']:.3f} to ${delta['ci_upper']:.3f}"
+    )
+    right.info(overall["business_interpretation"])
+    st.caption(
+        f"Policy value: ${overall['global_policy_value_ipw']:.3f} per customer · "
+        f"Email everyone: ${overall['email_everyone_value_ipw']:.3f} per customer · "
+        f"Contact share: {overall['contact_share']:.1%}. "
+        "These are estimated spend values, not profit."
+    )
+else:
+    st.warning(
+        "This report predates the overall policy comparison. Re-run "
+        "`python scripts/run_policy_reliability.py --bootstrap 100`."
+    )
+
 st.subheader("Ranking stability")
 stability = report["ranking_stability"]
 a, b, c, d = st.columns(4)
@@ -65,11 +91,22 @@ for label, values in report["global_policy_by_subgroup"][dimension].items():
         "Difference ($/customer)": contrast["difference_per_customer"],
         "95% CI lower": contrast["ci_lower"],
         "95% CI upper": contrast["ci_upper"],
+        "Decision signal": (
+            "Promising; prospective test needed"
+            if contrast["ci_lower"] > 0
+            else "Underperforms email everyone"
+            if contrast["ci_upper"] < 0
+            else "Inconclusive; retain baseline"
+        ),
     })
 
 if rows:
     frame = pd.DataFrame(rows).sort_values("Difference ($/customer)")
     st.dataframe(frame.round(4), use_container_width=True, hide_index=True)
+    st.caption(
+        "Decision signals are exploratory subgroup diagnostics. They are not "
+        "deployment permissions and have not been adjusted for multiple comparisons."
+    )
     st.plotly_chart(
         px.bar(
             frame,
@@ -88,8 +125,10 @@ else:
 with st.expander("How to read this page"):
     st.markdown(
         "- The policy is ranked once across the complete holdout; it is not re-ranked within each subgroup.\n"
-        "- Values are estimated spend per customer using the known randomized assignment probability.\n"
-        "- A confidence interval crossing zero does not establish a policy advantage.\n"
-        "- Bootstrap score bands measure model-training sensitivity, not formal individual causal-effect confidence intervals.\n"
+        "- Values are estimated spend per eligible customer using the known randomized assignment probability.\n"
+        "- If the interval includes zero, the result is inconclusive; prefer the simpler email-everyone baseline.\n"
+        "- A positive subgroup result is a hypothesis for a prospective randomized test, not a targeting rule.\n"
+        "- Subgroup comparisons are exploratory and have no multiple-comparison correction.\n"
+        "- Bootstrap score bands measure training-sample sensitivity, not formal individual causal-effect confidence intervals.\n"
         "- Delivery costs and contribution margins are not in the dataset, so these are not profit estimates."
     )
