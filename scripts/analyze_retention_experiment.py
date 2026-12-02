@@ -36,7 +36,7 @@ def main():
     )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(json.dumps({
         "output": str(output),
         "eligible_randomized_units": result["sample"]["eligible_randomized_units"],
