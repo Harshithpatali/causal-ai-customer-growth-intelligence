@@ -140,6 +140,11 @@ def _oof_scores(frame, model_config, seed, n_estimators, folds=3):
     return scores
 
 
+def _oof_scores_one_seed(frame, model_config, seed, n_estimators, folds=3):
+    """Fast OOF fit for seed-stability diagnostics on validation only."""
+    return _oof_scores(frame, model_config, seed, n_estimators, folds)
+
+
 def run_uplift_diagnostics(train, validation, seed_list=(11,23,37,53,71),
                            n_estimators=100, folds=3):
     """OOF rankings on training and validation only; does not accept or read test data."""
@@ -157,26 +162,33 @@ def run_uplift_diagnostics(train, validation, seed_list=(11,23,37,53,71),
         for config in MODEL_CONFIGS:
             seed_scores = []
             seed_results = []
-            for seed in seed_list:
-                oof = _oof_scores(frame, config, seed, n_estimators, folds)
-                seed_scores.append(oof)
-                metric_results = {}
-                for learner, score in oof.items():
-                    metric_results[learner] = {
-                        "ranking": _rank_auc(score, a, y, TREATMENT_PROPENSITY),
-                        "uplift_deciles": _uplift_deciles(score, a, y, TREATMENT_PROPENSITY),
-                    }
-                for baseline_name, baseline_score in _baseline_scores(frame).items():
-                    metric_results["baseline:"+baseline_name] = {
-                        "ranking": _rank_auc(baseline_score, a, y, TREATMENT_PROPENSITY),
-                        "uplift_deciles": _uplift_deciles(baseline_score, a, y, TREATMENT_PROPENSITY),
-                    }
-                random_score = rng.normal(size=len(frame))
-                metric_results["baseline:random"] = {
-                    "ranking": _rank_auc(random_score, a, y, TREATMENT_PROPENSITY),
-                    "uplift_deciles": _uplift_deciles(random_score, a, y, TREATMENT_PROPENSITY),
+            # Full OOF score metrics on the primary seed; additional seeds
+            # quantify rank stability on validation only.
+            primary_seed = int(seed_list[0])
+            primary_oof = _oof_scores(frame, config, primary_seed, n_estimators, folds)
+            seed_scores.append(primary_oof)
+            metric_results = {}
+            for learner, score in primary_oof.items():
+                metric_results[learner] = {
+                    "ranking": _rank_auc(score, a, y, TREATMENT_PROPENSITY),
+                    "uplift_deciles": _uplift_deciles(score, a, y, TREATMENT_PROPENSITY),
                 }
-                seed_results.append({"seed": int(seed), "results": metric_results})
+            for baseline_name, baseline_score in _baseline_scores(frame).items():
+                metric_results["baseline:"+baseline_name] = {
+                    "ranking": _rank_auc(baseline_score, a, y, TREATMENT_PROPENSITY),
+                    "uplift_deciles": _uplift_deciles(baseline_score, a, y, TREATMENT_PROPENSITY),
+                }
+            random_score = rng.normal(size=len(frame))
+            metric_results["baseline:random"] = {
+                "ranking": _rank_auc(random_score, a, y, TREATMENT_PROPENSITY),
+                "uplift_deciles": _uplift_deciles(random_score, a, y, TREATMENT_PROPENSITY),
+            }
+            seed_results.append({"seed": primary_seed, "results": metric_results})
+            stability_seeds = list(seed_list[1:]) if split_name == "validation" else []
+            for seed in stability_seeds:
+                seed_scores.append(_oof_scores_one_seed(
+                    frame, config, int(seed), n_estimators, folds
+                ))
             stability = {}
             for learner in LEARNERS:
                 pairwise = [
