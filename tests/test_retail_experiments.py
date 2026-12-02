@@ -22,6 +22,7 @@ def _experiment(n=200, treatment_share=0.5, seed=42):
         "customer_id": [f"customer-{i}" for i in range(n)],
         "eligible": True,
         "assigned_treatment": treatment,
+        "assignment_probability": 0.5,
         "assignment_timestamp": "2026-01-01",
         "outcome_start": "2026-01-01",
         "outcome_end": "2026-04-01",
