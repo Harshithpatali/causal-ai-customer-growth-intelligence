@@ -1,0 +1,43 @@
+name: Phase 2 model-improvement CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/causal_ai/benchmarking.py"
+      - "src/causal_ai/profit_pipeline.py"
+      - "tests/test_profit_pipeline.py"
+      - ".github/workflows/phase2-model-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase2-model-ci
+  cancel-in-progress: false
+
+jobs:
+  validate-model-improvements:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: src
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Compile source and tests
+        run: python -m compileall -q src tests
+      - name: Run profit-pipeline unit and synthetic integration tests
+        run: pytest -q tests/test_profit_pipeline.py
+      - name: Confirm the one-shot holdout report was not modified
+        run: git diff --exit-code HEAD -- reports/profit_policy_evaluation.json
