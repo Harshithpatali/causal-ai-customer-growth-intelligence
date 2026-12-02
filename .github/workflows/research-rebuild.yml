@@ -20,6 +20,8 @@ concurrency:
 jobs:
   rebuild:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
     timeout-minutes: 60
     steps:
       - name: Check out main
@@ -43,6 +45,11 @@ jobs:
 
       - name: Rebuild primary uplift model and evaluation
         run: python scripts/run_pipeline.py
+
+      - name: Write reproducibility manifest for trained uplift model
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: python scripts/write_model_manifest.py
 
       - name: Re-evaluate randomized treatment effects and diagnostics
         run: python scripts/run_advanced_statistics.py

@@ -88,7 +88,7 @@ def main():
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     model_path = Path(args.model_output)
     model_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(selected_model, model_path)
