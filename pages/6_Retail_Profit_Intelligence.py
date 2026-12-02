@@ -139,9 +139,11 @@ if report is not None:
     q2.metric("Recency-only AP", format(recency_baseline.get("average_precision", float("nan")), ".3f"))
     q3.metric("Conditional revenue MAE", money(conditional_metrics.get("mae")))
     q4.metric("Median conditional MAE", money(median_conditional.get("mae")))
-    q5, q6 = st.columns(2)
+    zero_baseline = evaluation.get("test_zero_baseline_revenue_metrics", {})
+    q5, q6, q7 = st.columns(3)
     q5.metric("Expected-revenue run-rate MAE", money(run_rate_baseline.get("mae")))
-    q6.metric(
+    q6.metric("Zero-revenue baseline MAE", money(zero_baseline.get("mae")))
+    q7.metric(
         "MAE improvement vs run-rate",
         money(evaluation.get("test_forecast_mae_improvement_vs_run_rate_baseline")),
     )
@@ -149,10 +151,12 @@ if report is not None:
         "retention_average_precision_beats_random_prevalence": "Retention ranking beats prevalence baseline",
         "retention_average_precision_beats_recency_baseline": "Retention ranking beats recency-only model",
         "retention_brier_beats_development_prevalence": "Retention Brier beats development-prior baseline",
+        "retention_probability_calibration_gap_within_10pp": "Retention probability calibration gap is within 10 percentage points",
         "retention_top_decile_lift_above_one": "Retention top-decile lift exceeds 1.0",
         "conditional_revenue_beats_median_baseline": "Conditional revenue beats median baseline",
         "expected_revenue_beats_development_mean_baseline": "Expected revenue beats development-mean baseline",
         "expected_revenue_beats_historical_run_rate_baseline": "Expected revenue beats historical run-rate baseline",
+        "expected_revenue_beats_zero_baseline": "Expected revenue beats zero-revenue baseline",
     }
     failed_checks = [
         label for key, label in benchmark_labels.items()
