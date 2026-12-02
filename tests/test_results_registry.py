@@ -15,7 +15,7 @@ def test_registry_rejects_policy_flag_inconsistent_with_intervals(tmp_path):
              "ci_lower": 0.5, "ci_upper": 1.5, "p_value": 0.01}
     write_json(tmp_path / "reports/advanced_statistics.json", {
         "visit": outcome, "conversion": outcome, "spend": spend,
-        "spend_aipw": {"ate": 1.0}, "randomization_balance": {"max_abs_smd": 0.01},
+        "spend_aipw": {"ate": 1.0, "standard_error": 0.1, "ci_lower": 0.8, "ci_upper": 1.2, "p_value": 0.01, "n": 100, "estimator": "AIPW"}, "randomization_balance": {"max_abs_smd": 0.01},
         "design": {"n": 100, "pooled_email_propensity": 0.5},
     })
     write_json(tmp_path / "reports/repeated_seed_benchmark.json", {"summary": {"seeds": [1]}, "per_seed_results": []})

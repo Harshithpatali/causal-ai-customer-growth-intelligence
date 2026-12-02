@@ -37,4 +37,5 @@ jobs:
       - name: Rebuild and verify authoritative results
         run: |
           python scripts/build_authoritative_results.py
-          git diff --exit-code reports/authoritative_results.json
+          python scripts/update_executive_metrics.py
+          git diff --exit-code reports/authoritative_results.json README.md docs/DECISION_BRIEF.md
