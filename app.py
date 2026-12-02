@@ -12,7 +12,7 @@ import streamlit as st
 from causal_ai.data import load_data, validate_data
 from causal_ai.modeling import load_models, score_customers
 from causal_ai.statistics import two_proportion_test, mean_difference
-from causal_ai.profit_optimization import estimate_customer_contribution, allocate_contribution_budget
+from causal_ai.profit_optimization import (\n    estimate_customer_contribution,\n    allocate_contribution_budget,\n    evaluate_policy_net_contribution,\n)
 
 
 st.set_page_config(
@@ -120,7 +120,7 @@ except Exception as exc:
         st.code(str(exc))
     st.stop()
 
-metrics_path = Path("artifacts/metrics.json")
+canonical_path = Path("reports/authoritative_results.json")\nif not canonical_path.exists():\n    st.error("Canonical experiment results are missing. Rebuild reports/authoritative_results.json before deployment.")\n    st.stop()\ncanonical_results = json.loads(canonical_path.read_text())\n\nmetrics_path = Path("artifacts/metrics.json")
 if not metrics_path.exists():
     st.error("Saved model metrics are missing. Run the GitHub Actions training workflow.")
     st.stop()
@@ -337,6 +337,43 @@ if mode == "Executive view":
         )
         result = allocate_contribution_budget(
             enriched, budget=budget, conservative=False
+        )
+
+        # Evaluate the current frozen policy on its independent randomized holdout.
+        # matched_fraction is the IPW match rate; under the 2/3 assignment
+        # propensity it identifies the policy's contact share via q = 3m - 1.
+        policy_contact_rate = metrics.get("policy_contact_rate")
+        if policy_contact_rate is None:
+            matched = float(policy_values.get("matched_fraction", 0.0))
+            policy_contact_rate = min(1.0, max(0.0, 3.0 * matched - 1.0))
+        holdout_economics = evaluate_policy_net_contribution(
+            policy_values=policy_values,
+            all_email_values=all_email,
+            all_control_values=no_email,
+            policy_vs_all_email=comparison,
+            contribution_margin=margin,
+            contact_cost=cost,
+            policy_contact_rate=policy_contact_rate,
+        )
+        st.subheader("Randomized-holdout contribution comparison")
+        st.caption("Incremental spend is measured against email-nobody, then converted using your assumed margin and contact cost.")
+        h1, h2, h3 = st.columns(3)
+        h1.metric("Model targeting", money(holdout_economics["model_policy_incremental_net_contribution"]))
+        h2.metric("Email everyone", money(holdout_economics["email_everyone_incremental_net_contribution"]))
+        h3.metric("Email nobody", money(holdout_economics["email_nobody_incremental_net_contribution"]))
+        st.metric(
+            "Model targeting minus email everyone",
+            money(holdout_economics["model_minus_email_everyone"]),
+        )
+        st.caption(
+            "Transformed 95% CI for model targeting minus email everyone: "
+            f"{money(holdout_economics['model_minus_email_everyone_ci_lower'])} to "
+            f"{money(holdout_economics['model_minus_email_everyone_ci_upper'])}. "
+            "This interval excludes uncertainty in the assumed margin, contact cost and contact rate."
+        )
+        st.info(
+            f"The frozen model policy contacts approximately {policy_contact_rate:.1%} of customers. "
+            "This is an assumption-based randomized-holdout scenario, not observed profit."
         )
         a, b, c = st.columns(3)
         a.metric("Customers the scenario would contact", f"{result['customers_targeted']:,}")
