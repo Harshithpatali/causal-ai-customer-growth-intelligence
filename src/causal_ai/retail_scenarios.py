@@ -60,9 +60,40 @@ def _stable_product_cogs_rate(product_id: Any, assumptions: dict[str, float]) ->
     return float(np.clip(assumptions["cogs_rate"] + offset, 0.40, 0.85))
 
 
+def _scenario_assumptions(scenario: str, overrides: dict[str, float] | None = None) -> dict[str, float]:
+    if scenario not in SCENARIO_ASSUMPTIONS:
+        raise ValueError(f"Unknown financial scenario: {scenario}")
+    assumptions = dict(SCENARIO_ASSUMPTIONS[scenario])
+    overrides = {} if overrides is None else dict(overrides)
+    unknown = sorted(set(overrides).difference(assumptions))
+    if unknown:
+        raise ValueError(f"Unknown financial assumption overrides: {unknown}")
+    assumptions.update({key: float(value) for key, value in overrides.items()})
+    for key, value in assumptions.items():
+        if not np.isfinite(value):
+            raise ValueError(f"{key} must be finite")
+    if not 0 < assumptions["cogs_rate"] <= 1:
+        raise ValueError("cogs_rate must be in (0, 1]")
+    if not 0 <= assumptions["sku_cogs_dispersion"] <= 0.20:
+        raise ValueError("sku_cogs_dispersion must be in [0, 0.20]")
+    if not 0 <= assumptions["return_cogs_recovery_rate"] <= 1:
+        raise ValueError("return_cogs_recovery_rate must be in [0, 1]")
+    if not 0 <= assumptions["payment_fee_rate"] <= 1:
+        raise ValueError("payment_fee_rate must be in [0, 1]")
+    non_negative = (
+        "fulfilment_cost_per_order", "fulfilment_cost_per_unit",
+        "service_cost_per_order", "refund_handling_cost_per_return_order",
+        "refund_handling_cost_per_return_line",
+    )
+    if any(assumptions[key] < 0 for key in non_negative):
+        raise ValueError("Per-order, per-unit and handling costs must be non-negative")
+    return assumptions
+
+
 def build_assumption_costed_transactions(
     public_transactions: pd.DataFrame,
     scenario: str = "base",
+    assumption_overrides: dict[str, float] | None = None,
 ) -> pd.DataFrame:
     """Map public UCI lines into the company schema using documented cost assumptions.
 
@@ -70,8 +101,6 @@ def build_assumption_costed_transactions(
     Only cost fields are scenario-generated. Returned COGS recovery is explicitly
     parameterized.
     """
-    if scenario not in SCENARIO_ASSUMPTIONS:
-        raise ValueError(f"Unknown financial scenario: {scenario}")
     required = {
         "customer_id", "invoice_no", "stock_code", "invoice_date",
         "quantity", "line_net_revenue",
@@ -82,7 +111,7 @@ def build_assumption_costed_transactions(
     if public_transactions.empty:
         raise ValueError("UCI public transactions are empty.")
 
-    assumptions = SCENARIO_ASSUMPTIONS[scenario]
+    assumptions = _scenario_assumptions(scenario, assumption_overrides)
     source = public_transactions.copy().reset_index(drop=True)
     lines = pd.DataFrame({
         "customer_id": source["customer_id"].astype("string"),
@@ -158,6 +187,7 @@ def build_assumption_costed_transactions(
 def _scenario_financial_summary(
     costed_transactions: pd.DataFrame,
     scenario: str,
+    assumptions: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     validated, _ = validate_company_transactions(costed_transactions)
     latest = validated["order_timestamp"].max().normalize()
@@ -165,7 +195,9 @@ def _scenario_financial_summary(
     recent = validated.loc[validated["order_timestamp"] >= period_start]
     positive_revenue = float(recent["net_revenue"].clip(lower=0).sum())
     contribution = float(recent["line_contribution"].sum())
-    assumptions = SCENARIO_ASSUMPTIONS[scenario]
+    assumptions = dict(
+        SCENARIO_ASSUMPTIONS[scenario] if assumptions is None else assumptions
+    )
     return {
         "scenario": scenario,
         "period_start": period_start.date().isoformat(),
@@ -186,6 +218,95 @@ def _scenario_financial_summary(
         "assumed_cogs_rate": assumptions["cogs_rate"],
         "assumed_return_cogs_recovery_rate": assumptions["return_cogs_recovery_rate"],
         "assumptions": dict(assumptions),
+    }
+
+
+def build_contribution_factorial_sensitivity(
+    public_transactions: pd.DataFrame,
+) -> dict[str, Any]:
+    """Vary major cost assumptions independently over a small deterministic grid."""
+    latest = pd.to_datetime(public_transactions["invoice_date"]).max().normalize()
+    recent_start = latest - pd.Timedelta(days=180)
+    recent = public_transactions.loc[
+        pd.to_datetime(public_transactions["invoice_date"]) >= recent_start
+    ].copy()
+    base = dict(SCENARIO_ASSUMPTIONS["base"])
+    cogs_rates = (0.58, 0.63, 0.68)
+    recovery_rates = (0.50, 0.70, 0.85)
+    fulfilment_multipliers = (0.75, 1.00, 1.25)
+    rows = []
+    base_contribution = None
+    for cogs_rate in cogs_rates:
+        for recovery_rate in recovery_rates:
+            for fulfilment_multiplier in fulfilment_multipliers:
+                assumptions = dict(base)
+                assumptions["cogs_rate"] = cogs_rate
+                assumptions["return_cogs_recovery_rate"] = recovery_rate
+                assumptions["fulfilment_cost_per_order"] *= fulfilment_multiplier
+                assumptions["fulfilment_cost_per_unit"] *= fulfilment_multiplier
+                costed = build_assumption_costed_transactions(
+                    recent,
+                    scenario="base",
+                    assumption_overrides={
+                        "cogs_rate": cogs_rate,
+                        "return_cogs_recovery_rate": recovery_rate,
+                        "fulfilment_cost_per_order": assumptions["fulfilment_cost_per_order"],
+                        "fulfilment_cost_per_unit": assumptions["fulfilment_cost_per_unit"],
+                    },
+                )
+                summary = _scenario_financial_summary(
+                    costed, "base", assumptions=assumptions
+                )
+                row = {
+                    "cogs_rate": float(cogs_rate),
+                    "return_cogs_recovery_rate": float(recovery_rate),
+                    "fulfilment_cost_multiplier": float(fulfilment_multiplier),
+                    "estimated_operating_contribution": summary["estimated_operating_contribution"],
+                    "estimated_contribution_margin_on_gross_revenue": summary[
+                        "estimated_contribution_margin_on_gross_revenue"
+                    ],
+                }
+                rows.append(row)
+                if (
+                    np.isclose(cogs_rate, base["cogs_rate"])
+                    and np.isclose(recovery_rate, base["return_cogs_recovery_rate"])
+                    and np.isclose(fulfilment_multiplier, 1.0)
+                ):
+                    base_contribution = float(row["estimated_operating_contribution"])
+
+    frame = pd.DataFrame(rows)
+    factor_effects = {}
+    for factor in (
+        "cogs_rate", "return_cogs_recovery_rate", "fulfilment_cost_multiplier"
+    ):
+        grouped = frame.groupby(factor)["estimated_operating_contribution"].mean()
+        factor_effects[factor] = [
+            {"level": float(level), "mean_contribution_across_other_factors": float(value)}
+            for level, value in grouped.items()
+        ]
+    minimum = float(frame["estimated_operating_contribution"].min())
+    maximum = float(frame["estimated_operating_contribution"].max())
+    return {
+        "period_start": recent_start.date().isoformat(),
+        "period_end": latest.date().isoformat(),
+        "scenario_count": int(len(rows)),
+        "assumption_ranges": {
+            "cogs_rate": list(cogs_rates),
+            "return_cogs_recovery_rate": list(recovery_rates),
+            "fulfilment_cost_multiplier": list(fulfilment_multipliers),
+        },
+        "base_case_contribution": base_contribution,
+        "minimum_contribution_in_grid": minimum,
+        "maximum_contribution_in_grid": maximum,
+        "contribution_range": float(maximum - minimum),
+        "positive_in_every_grid_case": bool(minimum > 0),
+        "factor_effects": factor_effects,
+        "rows": rows,
+        "interpretation": (
+            "Deterministic sensitivity across 27 assumption combinations, holding other "
+            "base-case cost parameters fixed. It measures sensitivity to the chosen "
+            "assumptions, not the probability of profit or actual company profitability."
+        ),
     }
 
 
@@ -228,6 +349,9 @@ def build_public_economics_scenario(
             "they are not actual company profit, validated unit economics or a production forecast."
         ),
         "recent_180_day_sensitivity": sensitivities,
+        "factorial_robustness_sensitivity": build_contribution_factorial_sensitivity(
+            public_transactions
+        ),
         "base_case_model_evaluation": {
             "status": "not_requested",
             "operational_recommendations_enabled": False,

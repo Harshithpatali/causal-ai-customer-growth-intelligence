@@ -47,11 +47,15 @@ Each successive origin is separated by at least the 90-day label horizon. The pi
 
 The final holdout is 2011-09-01. All development labels mature before this date. The final holdout is not used for candidate selection, Platt probability calibration, revenue calibration or customer-score model fitting. The customer-score file is generated from the final-holdout feature snapshot using models fit on development data only.
 
-Retention candidates are a recency-only logistic benchmark, a regularized full-feature logistic model and histogram gradient boosting. Selection uses mean fold average precision, with mean Brier score as a tie-breaker. A Platt calibrator is fit using the selected model's pooled rolling-origin out-of-fold probabilities. The final holdout reports calibrated ranking, probability error, log loss, calibration gap and top-decile concentration, alongside a calibrated recency-only model and a development-prevalence prior.
+Retention candidates are a recency-only logistic benchmark, a regularized full-feature logistic model and histogram gradient boosting. Selection uses mean fold average precision, with mean Brier score as a tie-breaker. Probability calibration is selected separately: identity/raw probabilities, a prevalence-based logit intercept shift and Platt logistic calibration are compared using forward-chained development folds. For each calibration-validation fold, the calibration map is fit only on earlier out-of-fold predictions and evaluated on a later development fold. The selected map is refit on development OOF predictions only. The final holdout reports ranking, Brier score, log loss, calibration gap, expected calibration error and top-decile concentration, alongside a separately calibrated recency-only benchmark and a development-prevalence prior. Pooled OOF metrics from the final calibrator's own fitting rows are marked as in-sample diagnostics, not independent evidence of calibration transfer.
 
-Revenue candidates include zero, development mean, development median, historical run-rate and two regularized histogram-gradient-boosting regressors. Selection uses mean fold MAE. When a fitted model is selected, a one-dimensional linear calibration step is fit only on its rolling-origin out-of-fold predictions. The final holdout reports raw and calibrated errors against the mean, median, zero and historical run-rate references.
+Revenue candidates include zero, development mean, development median, historical run-rate, a smoothed customer activity-segment median, a segment-adjusted run-rate and two regularized histogram-gradient-boosting regressors. Segment definitions use only pre-snapshot recency and order-frequency features; segment target statistics and adjustments are learned from each training fold only. Revenue-only features add 30-day and 90-day measures, prior-90-day comparisons, momentum, return share, order value and forecast-horizon midpoint seasonality. Retention features remain unchanged. Candidate selection uses mean fold MAE. The final holdout reports baseline comparisons, target-tail diagnostics and segment-level errors after selection; those final-holdout diagnostics are descriptive only and are not fed back into model or feature selection.
 
 Customers may appear in more than one snapshot. This is a repeated-customer temporal forecasting design, not a claim of unseen-customer generalization. Rolling fold results are development evidence; the later final holdout is the primary final predictive evaluation.
+
+### Interpreting the revenue benchmark
+
+The historical run-rate is deliberately difficult to beat: it preserves each customer's own observed 180-day net-revenue level and scales it to the 90-day forecast horizon. The target is heterogeneous across customers and time; aggregate averages can be dominated by a small upper tail, while absolute-error tree loss estimates a conditional median and can shrink forecasts toward lower values. The report therefore describes the proportion of zero/negative/positive outcomes, selected quantiles and top-1% concentration in positive revenue, and compares segment medians and segment-level run-rate corrections before relying on a more complex model. The run-rate remains selected unless a candidate improves MAE across development folds.
 
 ## Predictive recommendation gate
 
@@ -60,6 +64,7 @@ Customer-level predictive recommendations remain disabled unless the final holdo
 - Retention average precision exceeds both prevalence ranking and the recency-only benchmark.
 - Calibrated retention Brier score beats both the development-prevalence prior and calibrated recency-only comparator.
 - Average predicted inactivity probability is within 10 percentage points of observed prevalence.
+- Calibration method is selected using forward-chained development-only Brier/log-loss comparisons; final holdout calibration diagnostics are not used to retune it.
 - The highest-risk decile has inactivity lift above one.
 - The direct revenue forecast beats development-mean, development-median, historical run-rate and zero-revenue baselines on MAE.
 

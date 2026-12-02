@@ -95,6 +95,8 @@ def test_company_model_pipeline_runs_temporal_validation_and_gated_scores():
     assert report["final_holdout_used_for_model_selection"] is False
     assert report["purchase_model"]["final_holdout_metrics"]["n"] >= 40
     assert report["contribution_model"]["final_holdout_metrics"]["mae"] >= 0
+    assert report["contribution_model"]["final_holdout_target_distribution"]["n"] == report["contribution_model"]["final_holdout_metrics"]["n"]
+    assert len(report["contribution_model"]["validation_fold_diagnostics"]) == len(report["rolling_origin_folds"])
     assert result["scores"]["probability_of_purchase_90d"].between(0, 1).all()
     assert result["scores"]["operational_release_gate"].eq(report["recommendations_enabled"]).all()
 

@@ -4,6 +4,7 @@ import pytest
 from causal_ai.retail_scenarios import (
     SCENARIO_ASSUMPTIONS,
     build_assumption_costed_transactions,
+    build_contribution_factorial_sensitivity,
     build_public_economics_scenario,
 )
 
@@ -61,6 +62,7 @@ def test_public_scenario_financial_sensitivity_is_labelled_and_never_operational
     result = build_public_economics_scenario(source, evaluate_models=False)
     assert result["status"] == "available"
     assert len(result["recent_180_day_sensitivity"]) == 3
+    assert result["factorial_robustness_sensitivity"]["scenario_count"] == 27
     assert result["data_provenance"]["actual_company_finance_data_available"] is False
     assert result["decision_policy"]["customer_targeting_enabled"] is False
     assert result["decision_policy"]["budget_allocation_enabled"] is False
@@ -75,3 +77,32 @@ def test_public_scenario_financial_sensitivity_is_labelled_and_never_operational
 def test_public_scenario_rejects_unrecognized_scenario():
     with pytest.raises(ValueError, match="Unknown financial scenario"):
         build_assumption_costed_transactions(_public_transactions(), "invented")
+
+
+def test_factorial_contribution_sensitivity_varies_assumptions_independently():
+    source = _public_transactions()
+    result = build_contribution_factorial_sensitivity(source)
+    assert result["scenario_count"] == 27
+    assert len(result["rows"]) == 27
+    assert result["minimum_contribution_in_grid"] <= result["base_case_contribution"]
+    assert result["base_case_contribution"] <= result["maximum_contribution_in_grid"]
+
+    effects = result["factor_effects"]
+    cogs = effects["cogs_rate"]
+    recovery = effects["return_cogs_recovery_rate"]
+    fulfilment = effects["fulfilment_cost_multiplier"]
+    assert cogs[0]["mean_contribution_across_other_factors"] > cogs[-1]["mean_contribution_across_other_factors"]
+    assert recovery[0]["mean_contribution_across_other_factors"] < recovery[-1]["mean_contribution_across_other_factors"]
+    assert fulfilment[0]["mean_contribution_across_other_factors"] > fulfilment[-1]["mean_contribution_across_other_factors"]
+
+
+def test_scenario_cost_overrides_are_validated():
+    source = _public_transactions()
+    with pytest.raises(ValueError, match="Unknown financial assumption"):
+        build_assumption_costed_transactions(
+            source, "base", assumption_overrides={"unknown_factor": 1.0}
+        )
+    with pytest.raises(ValueError, match="return_cogs_recovery_rate"):
+        build_assumption_costed_transactions(
+            source, "base", assumption_overrides={"return_cogs_recovery_rate": 1.2}
+        )

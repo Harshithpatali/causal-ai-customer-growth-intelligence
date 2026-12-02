@@ -16,7 +16,7 @@ from sklearn.metrics import (
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from .retail_features import RETAIL_FEATURES
+from .retail_features import RETAIL_FEATURES, RETAIL_REVENUE_FEATURES
 
 
 CLASSIFIER_CANDIDATES = (
@@ -29,6 +29,8 @@ REVENUE_CANDIDATES = (
     "mean_baseline",
     "median_baseline",
     "historical_run_rate",
+    "segment_median_baseline",
+    "segment_adjusted_run_rate",
     "hist_gradient_boosting_absolute",
     "hist_gradient_boosting_squared",
 )
@@ -38,6 +40,10 @@ def _matrix(frame: pd.DataFrame, columns=None) -> pd.DataFrame:
     selected = RETAIL_FEATURES if columns is None else list(columns)
     values = frame[selected].apply(pd.to_numeric, errors="coerce")
     return values.replace([np.inf, -np.inf], np.nan).fillna(0.0).astype(float)
+
+
+def _revenue_matrix(frame: pd.DataFrame) -> pd.DataFrame:
+    return _matrix(frame, RETAIL_REVENUE_FEATURES)
 
 
 def _classifier_features(name: str) -> list[str]:
@@ -84,6 +90,12 @@ def _classification_metrics(y_true, probability):
     top_n = max(1, int(np.ceil(len(y) * 0.10)))
     top_idx = np.argsort(-p, kind="stable")[:top_n]
     top_rate = float(y[top_idx].mean())
+    bins = _calibration_bins(y, p)
+    expected_calibration_error = float(sum(
+        item["n"] / len(y)
+        * abs(item["mean_predicted_probability"] - item["observed_inactivity_rate"])
+        for item in bins
+    ))
     return {
         "n": int(len(y)),
         "churn_prevalence": prevalence,
@@ -91,6 +103,7 @@ def _classification_metrics(y_true, probability):
         "average_precision": float(average_precision_score(y, p)),
         "roc_auc": float(roc_auc_score(y, p)),
         "brier_score": float(brier_score_loss(y, p)),
+        "expected_calibration_error": expected_calibration_error,
         "log_loss": float(log_loss(y, p, labels=[0, 1])),
         "mean_predicted_churn_probability": float(p.mean()),
         "predicted_minus_observed_prevalence": float(p.mean() - prevalence),
@@ -120,23 +133,102 @@ def _calibration_bins(y_true, probability, bins: int = 10):
     return result
 
 
-def _fit_probability_calibrator(raw_probability, outcomes):
-    """Fit Platt calibration only on rolling-origin out-of-fold predictions."""
+def _fit_probability_calibrator(raw_probability, outcomes, method: str = "platt"):
+    """Fit a calibration map using development-only predictions."""
     raw = np.asarray(raw_probability, dtype=float)
     y = np.asarray(outcomes, dtype=int)
-    if len(raw) != len(y) or len(np.unique(y)) != 2:
+    if len(raw) != len(y) or len(raw) == 0 or len(np.unique(y)) != 2:
         raise ValueError("Probability calibration requires aligned predictions and both classes")
+    if method == "identity":
+        return None
     clipped = np.clip(raw, 1e-6, 1 - 1e-6)
-    logits = np.log(clipped / (1 - clipped)).reshape(-1, 1)
+    logits = np.log(clipped / (1 - clipped))
+    if method == "prior_logit_shift":
+        target_prevalence = float(np.clip(y.mean(), 1e-6, 1 - 1e-6))
+        lower, upper = -20.0, 20.0
+        for _ in range(80):
+            offset = (lower + upper) / 2.0
+            fitted_mean = float(
+                (1.0 / (1.0 + np.exp(-np.clip(logits + offset, -35.0, 35.0)))).mean()
+            )
+            if fitted_mean < target_prevalence:
+                lower = offset
+            else:
+                upper = offset
+        return {"offset": float((lower + upper) / 2.0)}
+    if method != "platt":
+        raise ValueError(f"Unknown calibration method: {method}")
     calibrator = LogisticRegression(C=1.0, max_iter=1000, random_state=0)
-    calibrator.fit(logits, y)
+    calibrator.fit(logits.reshape(-1, 1), y)
     return calibrator
 
 
-def _apply_probability_calibrator(calibrator, raw_probability):
+def _apply_probability_calibrator(calibrator, raw_probability, method: str = "platt"):
     raw = np.clip(np.asarray(raw_probability, dtype=float), 1e-6, 1 - 1e-6)
-    logits = np.log(raw / (1 - raw)).reshape(-1, 1)
-    return calibrator.predict_proba(logits)[:, 1]
+    if method == "identity" or calibrator is None:
+        return raw
+    logits = np.log(raw / (1 - raw))
+    if method == "prior_logit_shift":
+        offset = float(calibrator["offset"])
+        return 1.0 / (1.0 + np.exp(-np.clip(logits + offset, -35.0, 35.0)))
+    if method == "platt":
+        return calibrator.predict_proba(logits.reshape(-1, 1))[:, 1]
+    raise ValueError(f"Unknown calibration method: {method}")
+
+
+def _forward_chained_calibration_selection(outcomes_by_fold, probabilities_by_fold, fold_reports):
+    """Choose calibration from earlier-fold fits evaluated only on later folds."""
+    methods = ("identity", "prior_logit_shift", "platt")
+    fold_results = {method: [] for method in methods}
+    for validation_index in range(1, len(outcomes_by_fold)):
+        train_y = np.concatenate(outcomes_by_fold[:validation_index])
+        train_p = np.concatenate(probabilities_by_fold[:validation_index])
+        validation_y = np.asarray(outcomes_by_fold[validation_index], dtype=int)
+        validation_p = np.asarray(probabilities_by_fold[validation_index], dtype=float)
+        if len(np.unique(train_y)) != 2:
+            continue
+        for method in methods:
+            fitted = _fit_probability_calibrator(train_p, train_y, method=method)
+            calibrated = _apply_probability_calibrator(fitted, validation_p, method=method)
+            metrics = _classification_metrics(validation_y, calibrated)
+            fold_results[method].append({
+                "validation_snapshot": fold_reports[validation_index]["validation_snapshot"],
+                **metrics,
+            })
+
+    summaries = {}
+    for method, rows in fold_results.items():
+        if rows:
+            summaries[method] = {
+                "folds": rows,
+                "mean_fold_brier_score": float(np.mean([row["brier_score"] for row in rows])),
+                "mean_fold_log_loss": float(np.mean([row["log_loss"] for row in rows])),
+                "mean_absolute_prevalence_gap": float(np.mean([
+                    abs(row["predicted_minus_observed_prevalence"]) for row in rows
+                ])),
+                "validation_fold_count": int(len(rows)),
+                "validation_rows": int(sum(row["n"] for row in rows)),
+            }
+    if not summaries:
+        return {
+            "selected_method": "identity",
+            "selection_metric": "no eligible earlier-fold calibration evaluation; use raw probabilities",
+            "candidates": {},
+        }
+    priority = {"identity": 0, "prior_logit_shift": 1, "platt": 2}
+    selected = min(
+        summaries,
+        key=lambda method: (
+            summaries[method]["mean_fold_brier_score"],
+            summaries[method]["mean_fold_log_loss"],
+            priority[method],
+        ),
+    )
+    return {
+        "selected_method": selected,
+        "selection_metric": "lowest mean forward-chained development Brier score, then log loss",
+        "candidates": summaries,
+    }
 
 
 def _constant_probability_baseline(y_true, probability: float) -> dict:
@@ -171,6 +263,96 @@ def _regression_metrics(y_true, prediction):
         "mean_predicted": float(pred.mean()),
         "bias": float(pred.mean() - actual.mean()),
     }
+
+
+def _activity_segments(frame: pd.DataFrame) -> pd.Series:
+    orders = pd.to_numeric(frame["orders_180d"], errors="coerce").fillna(0).to_numpy(float)
+    recency = pd.to_numeric(frame["recency_days"], errors="coerce").fillna(360).to_numpy(float)
+    recency_band = np.select(
+        [recency <= 30, recency <= 90, recency <= 180],
+        ["active_0_30d", "warm_31_90d", "lapsed_91_180d"],
+        default="inactive_180d_plus",
+    )
+    order_band = np.select(
+        [orders <= 0, orders <= 2, orders <= 5],
+        ["no_orders", "low_frequency", "medium_frequency"],
+        default="high_frequency",
+    )
+    return pd.Series(
+        [f"{recency_band[i]}__{order_band[i]}" for i in range(len(frame))],
+        index=frame.index,
+        dtype="string",
+    )
+
+
+def _segment_stat_prediction(train, evaluation, statistic: str, shrinkage: float = 30.0):
+    y = train["future_net_revenue_90d"].to_numpy(dtype=float)
+    global_value = float(np.median(y) if statistic == "median" else np.mean(y))
+    keys = _activity_segments(train)
+    stats = pd.DataFrame({"segment": keys.to_numpy(), "target": y}).groupby("segment")["target"].agg(
+        statistic=statistic, count="size"
+    )
+    weights = stats["count"] / (stats["count"] + float(shrinkage))
+    smoothed = weights * stats["statistic"] + (1.0 - weights) * global_value
+    evaluation_keys = _activity_segments(evaluation)
+    return evaluation_keys.map(smoothed).fillna(global_value).to_numpy(dtype=float)
+
+
+def _segment_adjusted_run_rate_prediction(train, evaluation, feature_days, label_days, shrinkage: float = 30.0):
+    scale = float(label_days) / float(feature_days)
+    train_run_rate = _revenue_matrix(train)["net_revenue_180d"].to_numpy(dtype=float) * scale
+    residual = train["future_net_revenue_90d"].to_numpy(dtype=float) - train_run_rate
+    global_residual = float(np.median(residual))
+    stats = pd.DataFrame({
+        "segment": _activity_segments(train).to_numpy(),
+        "residual": residual,
+    }).groupby("segment")["residual"].agg(median="median", count="size")
+    weights = stats["count"] / (stats["count"] + float(shrinkage))
+    adjustment = weights * stats["median"] + (1.0 - weights) * global_residual
+    evaluation_run_rate = _revenue_matrix(evaluation)["net_revenue_180d"].to_numpy(dtype=float) * scale
+    evaluation_adjustment = _activity_segments(evaluation).map(adjustment).fillna(global_residual).to_numpy(dtype=float)
+    return evaluation_run_rate + evaluation_adjustment
+
+
+def _revenue_target_distribution(actual):
+    values = np.asarray(actual, dtype=float)
+    positive = values[values > 0]
+    positive_total = float(positive.sum())
+    top_count = max(1, int(np.ceil(len(positive) * 0.01))) if len(positive) else 0
+    top_share = (
+        float(np.sort(positive)[-top_count:].sum() / positive_total)
+        if positive_total > 0 else None
+    )
+    return {
+        "n": int(len(values)),
+        "zero_share": float(np.mean(values == 0)),
+        "positive_share": float(np.mean(values > 0)),
+        "negative_share": float(np.mean(values < 0)),
+        "mean": float(values.mean()),
+        "median": float(np.median(values)),
+        "p90": float(np.quantile(values, 0.90)),
+        "p95": float(np.quantile(values, 0.95)),
+        "p99": float(np.quantile(values, 0.99)),
+        "top_one_percent_positive_revenue_share": top_share,
+    }
+
+
+def _revenue_segment_error_summary(frame, actual, prediction):
+    data = pd.DataFrame({
+        "segment": _activity_segments(frame).to_numpy(),
+        "actual": np.asarray(actual, dtype=float),
+        "prediction": np.asarray(prediction, dtype=float),
+    })
+    rows = []
+    for segment, group in data.groupby("segment", sort=True):
+        metrics = _regression_metrics(group["actual"], group["prediction"])
+        rows.append({
+            "activity_segment": str(segment),
+            "positive_target_share": float((group["actual"] > 0).mean()),
+            "zero_target_share": float((group["actual"] == 0).mean()),
+            **metrics,
+        })
+    return rows
 
 
 def _new_revenue_model(name: str, seed: int):
@@ -213,11 +395,17 @@ def _predict_revenue_candidate(
     if name == "median_baseline":
         return np.repeat(float(np.median(y_train)), len(evaluation)), None
     if name == "historical_run_rate":
-        history = _matrix(evaluation)["net_revenue_180d"].to_numpy(dtype=float)
+        history = _revenue_matrix(evaluation)["net_revenue_180d"].to_numpy(dtype=float)
         return history * (float(label_days) / float(feature_days)), None
+    if name == "segment_median_baseline":
+        return _segment_stat_prediction(train, evaluation, "median"), None
+    if name == "segment_adjusted_run_rate":
+        return _segment_adjusted_run_rate_prediction(
+            train, evaluation, feature_days, label_days
+        ), None
     model = _new_revenue_model(name, seed)
-    model.fit(_matrix(train), y_train)
-    predictions = np.asarray(model.predict(_matrix(evaluation)), dtype=float)
+    model.fit(_revenue_matrix(train), y_train)
+    predictions = np.asarray(model.predict(_revenue_matrix(evaluation)), dtype=float)
     return np.nan_to_num(predictions, nan=0.0, posinf=0.0, neginf=0.0), model
 
 
@@ -267,7 +455,7 @@ def fit_retail_models(
     if not (final_test["snapshot_date"].nunique() == 1 and scoring_frame["snapshot_date"].nunique() == 1):
         raise ValueError("Final test and scoring frames must each represent one snapshot date")
 
-    required = set(RETAIL_FEATURES) | {
+    required = set(RETAIL_FEATURES) | set(RETAIL_REVENUE_FEATURES) | {
         "churn_90d", "repeat_purchase_90d", "future_net_revenue_90d"
     }
     for date, frame in development_cohorts.items():
@@ -279,7 +467,7 @@ def fit_retail_models(
     missing_test = sorted(required.difference(final_test.columns))
     if missing_test:
         raise ValueError(f"Final holdout is missing columns: {missing_test}")
-    score_missing = sorted((set(RETAIL_FEATURES) | {"customer_id", "snapshot_date"}).difference(scoring_frame.columns))
+    score_missing = sorted((set(RETAIL_FEATURES) | set(RETAIL_REVENUE_FEATURES) | {"customer_id", "snapshot_date"}).difference(scoring_frame.columns))
     if score_missing:
         raise ValueError(f"Scoring frame is missing columns: {score_missing}")
     if final_test.empty or final_test["churn_90d"].nunique() != 2:
@@ -348,6 +536,9 @@ def fit_retail_models(
                 **metrics,
             })
             fold_report["revenue_candidates"][name] = metrics
+        fold_report["revenue_target_distribution"] = _revenue_target_distribution(
+            y_validation_revenue
+        )
         fold_reports.append(fold_report)
 
     if len(fold_reports) < 2:
@@ -382,6 +573,10 @@ def fit_retail_models(
             "folds": folds,
             "mean_fold_mae": float(np.mean([item["mae"] for item in folds])),
             "mean_fold_rmse": float(np.mean([item["rmse"] for item in folds])),
+            "mean_fold_wape": float(np.nanmean([
+                item["wape"] if item["wape"] is not None else np.nan for item in folds
+            ])),
+            "mean_fold_bias": float(np.mean([item["bias"] for item in folds])),
             "validation_rows": int(sum(item["n"] for item in folds)),
         }
     selected_revenue_name = min(
@@ -392,16 +587,29 @@ def fit_retail_models(
         ),
     )
 
-    # Fit Platt calibration on selected-model development OOF scores only.
+    # Compare calibration methods using forward-chained development folds. Each
+    # validation fold is calibrated only by predictions from earlier folds.
     selected_oof = classifier_oof[selected_retention_name]
     selected_oof_y = np.concatenate(selected_oof["outcomes"])
     selected_oof_p = np.concatenate(selected_oof["probabilities"])
-    retention_calibrator = _fit_probability_calibrator(selected_oof_p, selected_oof_y)
+    retention_calibration_selection = _forward_chained_calibration_selection(
+        selected_oof["outcomes"], selected_oof["probabilities"], selected_oof["folds"]
+    )
+    retention_calibration_method = retention_calibration_selection["selected_method"]
+    retention_calibrator = _fit_probability_calibrator(
+        selected_oof_p, selected_oof_y, method=retention_calibration_method
+    )
 
     recency_oof = classifier_oof["recency_logistic"]
     recency_oof_y = np.concatenate(recency_oof["outcomes"])
     recency_oof_p = np.concatenate(recency_oof["probabilities"])
-    recency_calibrator = _fit_probability_calibrator(recency_oof_p, recency_oof_y)
+    recency_calibration_selection = _forward_chained_calibration_selection(
+        recency_oof["outcomes"], recency_oof["probabilities"], recency_oof["folds"]
+    )
+    recency_calibration_method = recency_calibration_selection["selected_method"]
+    recency_calibrator = _fit_probability_calibrator(
+        recency_oof_p, recency_oof_y, method=recency_calibration_method
+    )
 
     # Final development set contains only snapshots whose labels matured before
     # the final holdout date. The final holdout never enters any fitted object.
@@ -424,7 +632,7 @@ def fit_retail_models(
         _matrix(final_test, selected_columns)
     )[:, 1]
     final_test_probability = _apply_probability_calibrator(
-        retention_calibrator, final_test_raw_probability
+        retention_calibrator, final_test_raw_probability, method=retention_calibration_method
     )
 
     final_recency_model = _classifier("recency_logistic", seed)
@@ -433,7 +641,7 @@ def fit_retail_models(
         _matrix(final_test, ["recency_days"])
     )[:, 1]
     final_recency_probability = _apply_probability_calibrator(
-        recency_calibrator, final_recency_raw
+        recency_calibrator, final_recency_raw, method=recency_calibration_method
     )
 
     y_test = final_test["churn_90d"].to_numpy(dtype=int)
@@ -442,7 +650,7 @@ def fit_retail_models(
     recency_test_metrics = _classification_metrics(y_test, final_recency_probability)
     prior_baseline_metrics = _constant_probability_baseline(y_test, development_prevalence)
     selected_oof_calibrated = _apply_probability_calibrator(
-        retention_calibrator, selected_oof_p
+        retention_calibrator, selected_oof_p, method=retention_calibration_method
     )
     selected_oof_calibration_metrics = _classification_metrics(
         selected_oof_y, selected_oof_calibrated
@@ -517,6 +725,16 @@ def fit_retail_models(
     median_baseline_metrics = _regression_metrics(actual_test_revenue, median_baseline_prediction)
     zero_baseline_metrics = _regression_metrics(actual_test_revenue, zero_baseline_prediction)
     run_rate_baseline_metrics = _regression_metrics(actual_test_revenue, run_rate_baseline_prediction)
+    segment_median_prediction, _ = _predict_revenue_candidate(
+        "segment_median_baseline", development, final_test, seed, feature_days, label_days
+    )
+    segment_adjusted_run_rate_prediction, _ = _predict_revenue_candidate(
+        "segment_adjusted_run_rate", development, final_test, seed, feature_days, label_days
+    )
+    segment_median_metrics = _regression_metrics(actual_test_revenue, segment_median_prediction)
+    segment_adjusted_run_rate_metrics = _regression_metrics(
+        actual_test_revenue, segment_adjusted_run_rate_prediction
+    )
 
     # Final customer scores use development data only; no final-holdout labels.
     scoring_columns = _classifier_features(selected_retention_name)
@@ -524,7 +742,7 @@ def fit_retail_models(
         _matrix(scoring_frame, scoring_columns)
     )[:, 1]
     score_probability = _apply_probability_calibrator(
-        retention_calibrator, score_raw_probability
+        retention_calibrator, score_raw_probability, method=retention_calibration_method
     )
     scores = scoring_frame[["customer_id", "snapshot_date"]].copy()
     scores["probability_of_churn_90d"] = score_probability
@@ -576,6 +794,20 @@ def fit_retail_models(
         ),
     }
 
+    final_holdout_revenue_diagnostics = {
+        "used_for_model_selection_or_calibration": False,
+        "target_distribution": _revenue_target_distribution(actual_test_revenue),
+        "activity_segment_errors_for_selected_forecast": _revenue_segment_error_summary(
+            final_test, actual_test_revenue, final_test_revenue
+        ),
+        "segment_median_baseline_metrics": segment_median_metrics,
+        "segment_adjusted_run_rate_baseline_metrics": segment_adjusted_run_rate_metrics,
+        "interpretation": (
+            "Descriptive post-selection holdout diagnosis only; not used to select features, "
+            "models, segment definitions or calibration."
+        ),
+    }
+
     report = {
         "temporal_evaluation": {
             "evaluation_design": (
@@ -592,8 +824,14 @@ def fit_retail_models(
                 "selected_retention_model": selected_retention_name,
                 "selected_revenue_model": selected_revenue_name,
                 "retention_calibrator_fit_rows": int(len(selected_oof_y)),
-                "retention_calibrator_method": "Platt logistic calibration on selected model's rolling-origin OOF predictions",
+                "retention_calibrator_method": retention_calibration_method,
+                "retention_calibration_selection": retention_calibration_selection,
+                "recency_calibration_selection": recency_calibration_selection,
                 "retention_oof_calibration_metrics_in_fit_sample": selected_oof_calibration_metrics,
+                "retention_oof_metrics_warning": (
+                    "The pooled OOF metric above is in-sample with respect to the final calibrator; "
+                    "forward-chained candidate results are the calibration-selection evidence."
+                ),
             },
             "selected_retention_model": selected_retention_name,
             "retention_model_selection_metric": "mean fold average precision across expanding-window validation origins; mean Brier is tie-breaker",
@@ -614,7 +852,10 @@ def fit_retail_models(
             "test_median_baseline_revenue_metrics": median_baseline_metrics,
             "test_zero_baseline_revenue_metrics": zero_baseline_metrics,
             "test_historical_run_rate_baseline_revenue_metrics": run_rate_baseline_metrics,
+            "test_segment_median_baseline_revenue_metrics": segment_median_metrics,
+            "test_segment_adjusted_run_rate_baseline_revenue_metrics": segment_adjusted_run_rate_metrics,
             "revenue_calibration": revenue_calibration_report,
+            "final_holdout_revenue_diagnostics": final_holdout_revenue_diagnostics,
             "test_forecast_mae_improvement_vs_mean_baseline": float(mean_baseline_metrics["mae"] - revenue_test_metrics["mae"]),
             "test_forecast_mae_improvement_vs_median_baseline": float(median_baseline_metrics["mae"] - revenue_test_metrics["mae"]),
             "test_forecast_mae_improvement_vs_run_rate_baseline": float(run_rate_baseline_metrics["mae"] - revenue_test_metrics["mae"]),
@@ -623,24 +864,29 @@ def fit_retail_models(
             "recommendations_pass_predictive_benchmarks": bool(all(benchmark_checks.values())),
             "feature_count": int(len(RETAIL_FEATURES)),
             "feature_columns": list(RETAIL_FEATURES),
+            "revenue_feature_count": int(len(RETAIL_REVENUE_FEATURES)),
+            "revenue_feature_columns": list(RETAIL_REVENUE_FEATURES),
             "outcome_definition": (
                 "churn_90d=1 when a customer with prior history makes no positive-net "
                 "purchase in the following 90 days. Revenue target is signed customer net "
                 "revenue over the same 90-day horizon, including return-only outcomes."
             ),
             "probability_note": (
-                "Final probabilities are calibrated using only development rolling-origin "
-                "out-of-fold predictions. The final holdout is not used to fit the calibrator."
+                "Calibration method selection uses forward-chained development OOF folds: "
+                "each calibration map is trained on earlier OOF folds and evaluated on a later "
+                "development fold. The final calibrator, when selected, is refit on development "
+                "OOF predictions only; the final holdout is excluded."
             ),
             "revenue_target_note": (
                 "The primary revenue forecast directly predicts signed 90-day net revenue for "
-                "all customers. It replaces the earlier repeat-probability × conditional-positive-"
-                "revenue product, which was biased high on the first temporal test."
+                "all customers. Customer-level segment baselines and short-window momentum/"
+                "forecast-seasonality features are evaluated on rolling-origin folds before "
+                "the existing regularized tree candidates."
             ),
         },
         "scoring_model": {
             "retention_model": selected_retention_name,
-            "retention_calibrator": "Platt logistic",
+            "retention_calibrator": retention_calibration_method,
             "revenue_model": selected_revenue_name,
             "revenue_calibrator": revenue_calibration_report["method"],
             "development_snapshots": mature_final_dates,

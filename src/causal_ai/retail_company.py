@@ -347,6 +347,31 @@ def _regression_metrics(actual, prediction):
     }
 
 
+def _contribution_target_distribution(values):
+    """Describe zero mass, tail shape and negative contribution outcomes."""
+    target = np.asarray(values, dtype=float)
+    positive = target[target > 0]
+    positive_total = float(positive.sum())
+    top_count = max(1, int(np.ceil(len(positive) * 0.01))) if len(positive) else 0
+    top_share = (
+        float(np.sort(positive)[-top_count:].sum() / positive_total)
+        if positive_total > 0 else None
+    )
+    return {
+        "n": int(len(target)),
+        "zero_share": float(np.mean(target == 0)),
+        "positive_share": float(np.mean(target > 0)),
+        "negative_share": float(np.mean(target < 0)),
+        "mean": float(target.mean()),
+        "median": float(np.median(target)),
+        "p10": float(np.quantile(target, 0.10)),
+        "p90": float(np.quantile(target, 0.90)),
+        "p95": float(np.quantile(target, 0.95)),
+        "p99": float(np.quantile(target, 0.99)),
+        "top_one_percent_positive_contribution_share": top_share,
+    }
+
+
 def fit_company_customer_models(
     cohorts: dict[str, pd.DataFrame],
     feature_days: int = 180,
@@ -414,6 +439,9 @@ def fit_company_customer_models(
             metrics = _regression_metrics(y_contribution, prediction)
             contribution_oof[name].append(metrics)
             fold["contribution_models"][name] = metrics
+        fold["contribution_target_distribution"] = _contribution_target_distribution(
+            y_contribution
+        )
         fold_reports.append(fold)
 
     if len(fold_reports) < 2:
@@ -494,6 +522,15 @@ def fit_company_customer_models(
         and contribution_metrics["mae"] < contribution_baseline_metrics["historical_run_rate"]["mae"]
         and contribution_metrics["mae"] < contribution_baseline_metrics["mean_baseline"]["mae"]
     )
+    contribution_validation_diagnostics = [
+        {
+            "validation_snapshot": fold["validation_snapshot"],
+            "target_distribution": fold["contribution_target_distribution"],
+            "historical_run_rate": fold["contribution_models"]["historical_run_rate"],
+            "hist_gradient_boosting": fold["contribution_models"]["hist_gradient_boosting"],
+        }
+        for fold in fold_reports
+    ]
     return {
         "development_snapshots": development_dates,
         "final_holdout_snapshot": holdout_date,
@@ -509,8 +546,21 @@ def fit_company_customer_models(
         "contribution_model": {
             "selected": selected_contribution,
             "validation": contribution_summary,
+            "validation_fold_diagnostics": contribution_validation_diagnostics,
+            "final_holdout_target_distribution": _contribution_target_distribution(
+                y_holdout_contribution
+            ),
             "final_holdout_metrics": contribution_metrics,
             "baselines": contribution_baseline_metrics,
+            "model_selection_explanation": (
+                "Historical run-rate carries forward each customer's own recent observed "
+                "contribution at the horizon scaling factor. The gradient-boosting regressor "
+                "uses absolute-error loss, which targets a conditional median and can be "
+                "conservative for a right-tailed customer contribution distribution. The "
+                "development-fold target distributions and candidate errors are reported "
+                "to test whether this explains the observed selection; the final holdout "
+                "distribution is descriptive only."
+            ),
             "beats_historical_run_rate": bool(
                 contribution_metrics["mae"] < contribution_baseline_metrics["historical_run_rate"]["mae"]
             ),

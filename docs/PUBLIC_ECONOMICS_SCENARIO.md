@@ -25,7 +25,7 @@ No fabricated customer or order event is added. No campaign assignment, campaign
 
 ## Financial scenarios
 
-The code uses three transparent cases. Values are illustrative GBP parameters.
+The code uses three transparent bundled cases. Values are illustrative GBP parameters. In addition, the report computes an independent 3 × 3 × 3 grid over COGS rate, returned-stock COGS recovery and a fulfilment-cost multiplier; the other base-case assumptions remain fixed in that grid.
 
 | Parameter | Conservative | Base | Upside |
 |---|---:|---:|---:|
@@ -42,6 +42,16 @@ The code uses three transparent cases. Values are illustrative GBP parameters.
 SKU-specific COGS rates use a stable SHA-256 digest of the public product code. The same product receives the same assumed rate across runs.
 
 Invoice-level fulfilment and service costs are allocated once across positive-revenue lines by their share of positive invoice revenue. Return handling is allocated across negative-revenue lines. This avoids multiplying an order-level cost by the number of lines.
+
+### Independent assumption sensitivity
+
+The report varies three drivers independently over 27 combinations:
+
+- COGS rate: 58%, 63% and 68%;
+- returned-stock COGS recovery: 50%, 70% and 85%;
+- fulfilment cost multiplier: 0.75×, 1.00× and 1.25× applied to both base per-order and per-unit fulfilment assumptions.
+
+All other scenario assumptions, including payment fees, service costs, SKU-level dispersion and return handling, remain at their base values. The report provides the minimum/maximum estimated contribution, the base point, a full grid and average one-factor effects. This reveals which chosen inputs drive the scenario output most strongly. It is a deterministic stress test, not a probability distribution, Monte Carlo forecast, confidence interval or demonstration of realized profit. The positive-in-every-grid-case flag means only that all explored combinations remain positive under this specific model and the stated assumptions.
 
 The contribution definition is:
 
@@ -62,6 +72,7 @@ The base-case scenario is passed through the same company modelling pipeline use
 - 180-day customer history features;
 - next 90-day positive-net purchase classification;
 - next 90-day scenario-derived operating contribution regression;
+- contribution-target distribution diagnostics by development fold, including zero/positive/negative shares and upper-tail concentration;
 - non-overlapping mature snapshots;
 - expanding-window development folds;
 - model selection on development folds only;

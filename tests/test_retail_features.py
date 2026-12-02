@@ -33,6 +33,13 @@ def test_snapshot_uses_only_pre_cutoff_features_and_future_labels():
     assert snapshot.loc["101", "recency_days"] == 31
     assert snapshot.loc["101", "repeat_purchase_90d"] == 1
     assert snapshot.loc["101", "future_net_revenue_90d"] == 50
+    assert snapshot.loc["101", "orders_30d"] == 0
+    assert snapshot.loc["101", "orders_90d"] == 2
+    assert snapshot.loc["101", "net_revenue_90d"] == 220
+    assert snapshot.loc["101", "net_revenue_prior_90d"] == 0
+    assert snapshot.loc["101", "revenue_momentum_90d"] == 5.0
+    assert snapshot["forecast_midpoint_month_sin"].nunique() == 1
+    assert snapshot["forecast_midpoint_month_cos"].nunique() == 1
     assert snapshot.loc["102", "churn_90d"] == 1
     assert snapshot.loc["102", "recency_days"] == 122
 
@@ -51,4 +58,10 @@ def test_future_outcome_changes_do_not_change_pre_cutoff_features():
     ).set_index("customer_id")
 
     assert original.loc["101", "net_revenue_180d"] == altered.loc["101", "net_revenue_180d"]
+    for column in (
+        "orders_30d", "orders_90d", "net_revenue_30d", "net_revenue_90d",
+        "net_revenue_prior_90d", "revenue_momentum_90d",
+        "forecast_midpoint_month_sin", "forecast_midpoint_month_cos",
+    ):
+        assert original.loc["101", column] == altered.loc["101", column]
     assert original.loc["101", "future_net_revenue_90d"] != altered.loc["101", "future_net_revenue_90d"]
