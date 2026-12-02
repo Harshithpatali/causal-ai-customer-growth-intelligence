@@ -56,6 +56,651 @@
     "final_holdout_used_for_model_selection_or_calibration": false,
     "development_origins_are_separated_by_label_horizon": true
   },
+  "commercial_analytics": {
+    "kpis": {
+      "rows": 824293,
+      "customers": 5878,
+      "invoices": 44870,
+      "products": 4646,
+      "gross_sales": 17743429.178,
+      "net_sales": 16648292.387999998,
+      "refund_value": 1095136.79,
+      "refund_share": 0.06172069553262316,
+      "average_positive_invoice": 479.9542637885796,
+      "repeat_customer_share": 0.7238856753997959,
+      "average_customer_net_revenue": 3018.6167366451173,
+      "date_start": "2009-12-01",
+      "date_end": "2011-12-09",
+      "period_days": 739
+    },
+    "monthly_sales": [
+      {
+        "month": "2009-12",
+        "net_revenue": 663272.05,
+        "gross_revenue": 686654.16,
+        "refund_value": 23382.11,
+        "invoice_count": 1900,
+        "units_sold": 400153.0
+      },
+      {
+        "month": "2010-01",
+        "net_revenue": 531952.902,
+        "gross_revenue": 557319.062,
+        "refund_value": 25366.16,
+        "invoice_count": 1296,
+        "units_sold": 370921.0
+      },
+      {
+        "month": "2010-02",
+        "net_revenue": 489399.586,
+        "gross_revenue": 506371.066,
+        "refund_value": 16971.48,
+        "invoice_count": 1333,
+        "units_sold": 372761.0
+      },
+      {
+        "month": "2010-03",
+        "net_revenue": 635996.481,
+        "gross_revenue": 699608.991,
+        "refund_value": 63612.51,
+        "invoice_count": 1907,
+        "units_sold": 503466.0
+      },
+      {
+        "month": "2010-04",
+        "net_revenue": 560635.022,
+        "gross_revenue": 594609.192,
+        "refund_value": 33974.17,
+        "invoice_count": 1615,
+        "units_sold": 352025.0
+      },
+      {
+        "month": "2010-05",
+        "net_revenue": 559924.55,
+        "gross_revenue": 599985.79,
+        "refund_value": 40061.24,
+        "invoice_count": 1768,
+        "units_sold": 386297.0
+      },
+      {
+        "month": "2010-06",
+        "net_revenue": 571459.91,
+        "gross_revenue": 639066.58,
+        "refund_value": 67606.67,
+        "invoice_count": 1833,
+        "units_sold": 391674.0
+      },
+      {
+        "month": "2010-07",
+        "net_revenue": 562785.9,
+        "gross_revenue": 591636.74,
+        "refund_value": 28850.84,
+        "invoice_count": 1713,
+        "units_sold": 325655.0
+      },
+      {
+        "month": "2010-08",
+        "net_revenue": 587256.46,
+        "gross_revenue": 604242.65,
+        "refund_value": 16986.19,
+        "invoice_count": 1547,
+        "units_sold": 453581.0
+      },
+      {
+        "month": "2010-09",
+        "net_revenue": 781033.301,
+        "gross_revenue": 831615.001,
+        "refund_value": 50581.7,
+        "invoice_count": 2041,
+        "units_sold": 568612.0
+      },
+      {
+        "month": "2010-10",
+        "net_revenue": 964989.78,
+        "gross_revenue": 1036680.0,
+        "refund_value": 71690.22,
+        "invoice_count": 2586,
+        "units_sold": 598523.0
+      },
+      {
+        "month": "2010-11",
+        "net_revenue": 1134879.282,
+        "gross_revenue": 1172336.042,
+        "refund_value": 37456.76,
+        "invoice_count": 3145,
+        "units_sold": 656318.0
+      },
+      {
+        "month": "2010-12",
+        "net_revenue": 859227.37,
+        "gross_revenue": 884591.89,
+        "refund_value": 25364.52,
+        "invoice_count": 1708,
+        "units_sold": 470633.0
+      },
+      {
+        "month": "2011-01",
+        "net_revenue": 475074.38,
+        "gross_revenue": 569445.04,
+        "refund_value": 94370.66,
+        "invoice_count": 1236,
+        "units_sold": 349098.0
+      },
+      {
+        "month": "2011-02",
+        "net_revenue": 436546.15,
+        "gross_revenue": 447137.35,
+        "refund_value": 10591.2,
+        "invoice_count": 1201,
+        "units_sold": 265622.0
+      },
+      {
+        "month": "2011-03",
+        "net_revenue": 579964.61,
+        "gross_revenue": 595500.76,
+        "refund_value": 15536.15,
+        "invoice_count": 1619,
+        "units_sold": 348503.0
+      },
+      {
+        "month": "2011-04",
+        "net_revenue": 426047.851,
+        "gross_revenue": 469200.361,
+        "refund_value": 43152.51,
+        "invoice_count": 1384,
+        "units_sold": 292222.0
+      },
+      {
+        "month": "2011-05",
+        "net_revenue": 648251.08,
+        "gross_revenue": 678594.56,
+        "refund_value": 30343.48,
+        "invoice_count": 1849,
+        "units_sold": 373601.0
+      },
+      {
+        "month": "2011-06",
+        "net_revenue": 608013.16,
+        "gross_revenue": 661213.69,
+        "refund_value": 53200.53,
+        "invoice_count": 1707,
+        "units_sold": 363699.0
+      },
+      {
+        "month": "2011-07",
+        "net_revenue": 574238.481,
+        "gross_revenue": 600091.011,
+        "refund_value": 25852.53,
+        "invoice_count": 1593,
+        "units_sold": 369420.0
+      },
+      {
+        "month": "2011-08",
+        "net_revenue": 616368.0,
+        "gross_revenue": 645343.9,
+        "refund_value": 28975.9,
+        "invoice_count": 1543,
+        "units_sold": 398121.0
+      },
+      {
+        "month": "2011-09",
+        "net_revenue": 931440.372,
+        "gross_revenue": 952838.382,
+        "refund_value": 21398.01,
+        "invoice_count": 2077,
+        "units_sold": 544897.0
+      },
+      {
+        "month": "2011-10",
+        "net_revenue": 974603.59,
+        "gross_revenue": 1039318.79,
+        "refund_value": 64715.2,
+        "invoice_count": 2263,
+        "units_sold": 593900.0
+      },
+      {
+        "month": "2011-11",
+        "net_revenue": 1132407.74,
+        "gross_revenue": 1161817.3800000001,
+        "refund_value": 29409.64,
+        "invoice_count": 3085,
+        "units_sold": 669051.0
+      },
+      {
+        "month": "2011-12",
+        "net_revenue": 342524.38,
+        "gross_revenue": 518210.79,
+        "refund_value": 175686.41,
+        "invoice_count": 921,
+        "units_sold": 287414.0
+      }
+    ],
+    "top_products_by_net_sales": [
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "net_revenue": 269736.7,
+        "gross_revenue": 286486.3,
+        "refund_value": 16749.6,
+        "units_sold": 24899.0,
+        "invoice_count": 3658,
+        "refund_share": 0.05846562296347155
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "net_revenue": 242700.51,
+        "gross_revenue": 252072.46,
+        "refund_value": 9371.95,
+        "units_sold": 93640.0,
+        "invoice_count": 5021,
+        "refund_share": 0.03717958717108565
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "net_revenue": 134845.16,
+        "gross_revenue": 136980.08,
+        "refund_value": 2134.92,
+        "units_sold": 75759.0,
+        "invoice_count": 2683,
+        "refund_share": 0.015585623836692169
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "net_revenue": 126354.18,
+        "gross_revenue": 127074.17,
+        "refund_value": 719.9899999999999,
+        "units_sold": 79913.0,
+        "invoice_count": 2669,
+        "refund_share": 0.005665903621483421
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "net_revenue": 112249.1,
+        "gross_revenue": 126563.04,
+        "refund_value": 14313.94,
+        "units_sold": 5333.0,
+        "invoice_count": 1981,
+        "refund_share": 0.11309731498232029
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "net_revenue": 102686.23000000001,
+        "gross_revenue": 103880.23000000001,
+        "refund_value": 1194.0000000000002,
+        "units_sold": 23607.0,
+        "invoice_count": 2099,
+        "refund_share": 0.011494006126093484
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "net_revenue": 78366.93000000001,
+        "gross_revenue": 79594.33,
+        "refund_value": 1227.4,
+        "units_sold": 29477.0,
+        "invoice_count": 1706,
+        "refund_share": 0.015420696423978945
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "net_revenue": 72229.34,
+        "gross_revenue": 72860.14,
+        "refund_value": 630.8,
+        "units_sold": 15735.0,
+        "invoice_count": 942,
+        "refund_share": 0.008657683062371278
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "net_revenue": 67127.15,
+        "gross_revenue": 67209.44,
+        "refund_value": 82.29,
+        "units_sold": 19629.0,
+        "invoice_count": 546,
+        "refund_share": 0.0012243815749692305
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "net_revenue": 64089.41,
+        "gross_revenue": 64601.65,
+        "refund_value": 512.24,
+        "units_sold": 36098.0,
+        "invoice_count": 1540,
+        "refund_share": 0.007929209238463724
+      },
+      {
+        "stock_code": "82484",
+        "description": "WOOD BLACK BOARD ANT WHITE FINISH",
+        "net_revenue": 60188.09,
+        "gross_revenue": 60513.09,
+        "refund_value": 325.0,
+        "units_sold": 10893.0,
+        "invoice_count": 1072,
+        "refund_share": 0.00537073879387088
+      },
+      {
+        "stock_code": "84347",
+        "description": "ROTATING SILVER ANGELS T-LIGHT HLDR",
+        "net_revenue": 57195.97,
+        "gross_revenue": 57779.17,
+        "refund_value": 583.2,
+        "units_sold": 29498.0,
+        "invoice_count": 529,
+        "refund_share": 0.010093602936836928
+      },
+      {
+        "stock_code": "21621",
+        "description": "VINTAGE UNION JACK BUNTING",
+        "net_revenue": 54271.12,
+        "gross_revenue": 54815.12,
+        "refund_value": 544.0,
+        "units_sold": 6542.0,
+        "invoice_count": 1131,
+        "refund_share": 0.009924269070285716
+      },
+      {
+        "stock_code": "15056N",
+        "description": "EDWARDIAN PARASOL NATURAL",
+        "net_revenue": 53972.310000000005,
+        "gross_revenue": 54741.46,
+        "refund_value": 769.1500000000001,
+        "units_sold": 11027.0,
+        "invoice_count": 883,
+        "refund_share": 0.014050593462432315
+      },
+      {
+        "stock_code": "85099C",
+        "description": "JUMBO  BAG BAROQUE BLACK WHITE",
+        "net_revenue": 52597.46,
+        "gross_revenue": 53168.340000000004,
+        "refund_value": 570.88,
+        "units_sold": 29447.0,
+        "invoice_count": 1475,
+        "refund_share": 0.010737216922702495
+      }
+    ],
+    "country_performance": [
+      {
+        "country": "United Kingdom",
+        "net_revenue": 13806423.027,
+        "gross_revenue": 14723147.517,
+        "refund_value": 916724.49,
+        "invoice_count": 40500,
+        "customers": 5407,
+        "refund_share": 0.06226416525009405
+      },
+      {
+        "country": "EIRE",
+        "net_revenue": 578501.63,
+        "gross_revenue": 621631.11,
+        "refund_value": 43129.48,
+        "invoice_count": 727,
+        "customers": 5,
+        "refund_share": 0.0693811479287129
+      },
+      {
+        "country": "Netherlands",
+        "net_revenue": 548524.95,
+        "gross_revenue": 554232.34,
+        "refund_value": 5707.39,
+        "invoice_count": 249,
+        "customers": 23,
+        "refund_share": 0.01029782924612447
+      },
+      {
+        "country": "Germany",
+        "net_revenue": 417988.561,
+        "gross_revenue": 431262.461,
+        "refund_value": 13273.9,
+        "invoice_count": 1095,
+        "customers": 107,
+        "refund_share": 0.030779168604707283
+      },
+      {
+        "country": "France",
+        "net_revenue": 326504.67,
+        "gross_revenue": 355257.47,
+        "refund_value": 28752.8,
+        "invoice_count": 738,
+        "customers": 95,
+        "refund_share": 0.08093510320838575
+      },
+      {
+        "country": "Australia",
+        "net_revenue": 167129.07,
+        "gross_revenue": 169968.11000000002,
+        "refund_value": 2839.04,
+        "invoice_count": 117,
+        "customers": 15,
+        "refund_share": 0.016703368649566085
+      },
+      {
+        "country": "Switzerland",
+        "net_revenue": 99082.81,
+        "gross_revenue": 100365.34,
+        "refund_value": 1282.53,
+        "invoice_count": 120,
+        "customers": 22,
+        "refund_share": 0.012778614609386068
+      },
+      {
+        "country": "Spain",
+        "net_revenue": 91859.48,
+        "gross_revenue": 109178.53,
+        "refund_value": 17319.05,
+        "invoice_count": 188,
+        "customers": 41,
+        "refund_share": 0.1586305475994227
+      },
+      {
+        "country": "Sweden",
+        "net_revenue": 87455.42,
+        "gross_revenue": 91549.72,
+        "refund_value": 4094.3,
+        "invoice_count": 128,
+        "customers": 19,
+        "refund_share": 0.044722146610606785
+      },
+      {
+        "country": "Denmark",
+        "net_revenue": 65741.09,
+        "gross_revenue": 69862.19,
+        "refund_value": 4121.099999999999,
+        "invoice_count": 53,
+        "customers": 12,
+        "refund_share": 0.058988989609401014
+      },
+      {
+        "country": "Belgium",
+        "net_revenue": 63574.49,
+        "gross_revenue": 65753.42,
+        "refund_value": 2178.9300000000003,
+        "invoice_count": 183,
+        "customers": 29,
+        "refund_share": 0.033137896097267645
+      },
+      {
+        "country": "Portugal",
+        "net_revenue": 52405.45,
+        "gross_revenue": 57285.3,
+        "refund_value": 4879.85,
+        "invoice_count": 122,
+        "customers": 24,
+        "refund_share": 0.08518503001642655
+      }
+    ],
+    "customer_segments": [
+      {
+        "segment": "One-time customers",
+        "customers": 1623,
+        "net_revenue": 568173.832,
+        "average_orders": 1.0,
+        "revenue_share": 0.03202164735464305
+      },
+      {
+        "segment": "Repeat customers",
+        "customers": 4255,
+        "net_revenue": 17175255.346,
+        "average_orders": 8.306933019976498,
+        "revenue_share": 0.967978352645357
+      }
+    ],
+    "cohort_retention": [
+      {
+        "cohort_month": "2011-01",
+        "customers": 71,
+        "month_0": 1.0,
+        "month_1": 0.16901408450704225,
+        "month_2": 0.2112676056338028,
+        "month_3": 0.19718309859154928,
+        "month_4": 0.2112676056338028,
+        "month_5": 0.15492957746478872
+      },
+      {
+        "cohort_month": "2011-02",
+        "customers": 124,
+        "month_0": 1.0,
+        "month_1": 0.16129032258064516,
+        "month_2": 0.1532258064516129,
+        "month_3": 0.18548387096774194,
+        "month_4": 0.21774193548387097,
+        "month_5": 0.1532258064516129
+      },
+      {
+        "cohort_month": "2011-03",
+        "customers": 179,
+        "month_0": 1.0,
+        "month_1": 0.18435754189944134,
+        "month_2": 0.21787709497206703,
+        "month_3": 0.2011173184357542,
+        "month_4": 0.22346368715083798,
+        "month_5": 0.15083798882681565
+      },
+      {
+        "cohort_month": "2011-04",
+        "customers": 106,
+        "month_0": 1.0,
+        "month_1": 0.25471698113207547,
+        "month_2": 0.19811320754716982,
+        "month_3": 0.19811320754716982,
+        "month_4": 0.1792452830188679,
+        "month_5": 0.2358490566037736
+      },
+      {
+        "cohort_month": "2011-05",
+        "customers": 111,
+        "month_0": 1.0,
+        "month_1": 0.23423423423423423,
+        "month_2": 0.24324324324324326,
+        "month_3": 0.16216216216216217,
+        "month_4": 0.21621621621621623,
+        "month_5": 0.2072072072072072
+      },
+      {
+        "cohort_month": "2011-06",
+        "customers": 108,
+        "month_0": 1.0,
+        "month_1": 0.23148148148148148,
+        "month_2": 0.21296296296296297,
+        "month_3": 0.26851851851851855,
+        "month_4": 0.2037037037037037,
+        "month_5": 0.28703703703703703
+      },
+      {
+        "cohort_month": "2011-07",
+        "customers": 102,
+        "month_0": 1.0,
+        "month_1": 0.21568627450980393,
+        "month_2": 0.30392156862745096,
+        "month_3": 0.27450980392156865,
+        "month_4": 0.3431372549019608,
+        "month_5": 0.1568627450980392
+      },
+      {
+        "cohort_month": "2011-08",
+        "customers": 106,
+        "month_0": 1.0,
+        "month_1": 0.27358490566037735,
+        "month_2": 0.3113207547169811,
+        "month_3": 0.2641509433962264,
+        "month_4": 0.16981132075471697,
+        "month_5": 0.0
+      },
+      {
+        "cohort_month": "2011-09",
+        "customers": 189,
+        "month_0": 1.0,
+        "month_1": 0.2698412698412698,
+        "month_2": 0.37566137566137564,
+        "month_3": 0.14814814814814814,
+        "month_4": 0.0,
+        "month_5": 0.0
+      },
+      {
+        "cohort_month": "2011-10",
+        "customers": 221,
+        "month_0": 1.0,
+        "month_1": 0.3212669683257919,
+        "month_2": 0.1583710407239819,
+        "month_3": 0.0,
+        "month_4": 0.0,
+        "month_5": 0.0
+      },
+      {
+        "cohort_month": "2011-11",
+        "customers": 191,
+        "month_0": 1.0,
+        "month_1": 0.14136125654450263,
+        "month_2": 0.0,
+        "month_3": 0.0,
+        "month_4": 0.0,
+        "month_5": 0.0
+      },
+      {
+        "cohort_month": "2011-12",
+        "customers": 28,
+        "month_0": 1.0,
+        "month_1": 0.0,
+        "month_2": 0.0,
+        "month_3": 0.0,
+        "month_4": 0.0,
+        "month_5": 0.0
+      }
+    ],
+    "monthly_trend_test": {
+      "spearman_rho": 0.18692307692307694,
+      "p_value": 0.37095344799135543,
+      "months": 25
+    },
+    "monthly_correlations": [
+      {
+        "metric": "net_revenue",
+        "net_revenue": 1.0,
+        "invoice_count": 0.932,
+        "units_sold": 0.942
+      },
+      {
+        "metric": "invoice_count",
+        "net_revenue": 0.932,
+        "invoice_count": 1.0,
+        "units_sold": 0.893
+      },
+      {
+        "metric": "units_sold",
+        "net_revenue": 0.942,
+        "invoice_count": 0.893,
+        "units_sold": 1.0
+      }
+    ]
+  },
   "historical_commercial_baseline": {
     "currency": "GBP",
     "feature_period_start": "2011-03-05",
