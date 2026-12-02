@@ -13,16 +13,48 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import KFold, StratifiedKFold, cross_val_predict
 
 from .benchmarking import (
     SEGMENTS,
     _check_frame,
     _dr_policy_contributions,
     _fit_binary_learners,
+    _regressor,
     _top_fraction_policy,
 )
 from .modeling import qini_curve
+
+
+def _fit_r_learner(train: pd.DataFrame, valid: pd.DataFrame, seed: int,
+                   n_estimators: int) -> np.ndarray:
+    """Fit an R-learner with cross-fitted outcome regression and known propensity."""
+    from .data import FEATURES
+
+    x_train = train[FEATURES]
+    x_valid = valid[FEATURES]
+    y = train["spend"].astype(float).to_numpy()
+    treatment = (train["segment"] != "No E-Mail").astype(int).to_numpy()
+    propensity = 2.0 / 3.0
+
+    outcome_oof = cross_val_predict(
+        _regressor(seed, n_estimators=n_estimators),
+        x_train,
+        y,
+        cv=KFold(n_splits=3, shuffle=True, random_state=seed + 1),
+        n_jobs=1,
+    )
+    residual_outcome = y - outcome_oof
+    residual_treatment = treatment - propensity
+    pseudo_outcome = residual_outcome / residual_treatment
+    sample_weight = residual_treatment ** 2
+
+    effect_model = _regressor(seed + 2, n_estimators=n_estimators)
+    effect_model.fit(
+        x_train, pseudo_outcome,
+        model__sample_weight=sample_weight,
+    )
+    return effect_model.predict(x_valid)
 
 
 def _ipw_contributions(y, treatment, policy, propensity):
@@ -85,7 +117,7 @@ def run_crossfit_policy_evaluation(
     treatment = (data["segment"] != "No E-Mail").astype(int).to_numpy()
     outcome = data["spend"].astype(float).to_numpy()
     propensity = 2.0 / 3.0
-    learner_names = ("T-learner", "S-learner", "X-learner")
+    learner_names = ("T-learner", "S-learner", "X-learner", "R-learner")
 
     scores = {
         name: np.full(len(data), np.nan, dtype=float)
@@ -106,9 +138,15 @@ def run_crossfit_policy_evaluation(
         fold_scores, _, fold_potential = _fit_binary_learners(
             train, valid, seed + 100 * fold, n_estimators=n_estimators
         )
+        fold_scores["R-learner"] = _fit_r_learner(
+            train, valid, seed + 100 * fold + 50, n_estimators
+        )
         for name in learner_names:
             score = np.asarray(fold_scores[name], dtype=float)
-            control_prediction, email_prediction = fold_potential[name]
+            # Use cross-fitted T-learner outcome regressions as the nuisance
+            # functions for the R-learner policy's DR value estimate.
+            nuisance_name = "T-learner" if name == "R-learner" else name
+            control_prediction, email_prediction = fold_potential[nuisance_name]
             scores[name][valid_idx] = score
             mu0[name][valid_idx] = np.maximum(
                 0.0, np.asarray(control_prediction, dtype=float)
@@ -258,6 +296,7 @@ def run_crossfit_policy_evaluation(
         },
         "limitations": [
             "All observations come from one historical randomized experiment; cross-fitting is not external validation.",
+            "The R-learner uses inner cross-fitting for the marginal outcome nuisance and known randomized propensity; its DR policy-value nuisance functions are the cross-fitted T-learner outcome predictions.",
             "Bootstrap intervals condition on out-of-fold model predictions and do not include model-refitting or model-selection uncertainty.",
             "The budget grid is exploratory; selecting the best budget after inspecting results introduces selection optimism.",
             "Spend is not profit; the dataset contains no contribution margin or campaign delivery costs.",
