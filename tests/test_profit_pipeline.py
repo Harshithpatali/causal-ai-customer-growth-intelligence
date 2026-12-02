@@ -129,3 +129,19 @@ def test_phase2_runner_uses_validation_only_and_seals_test_outcomes(tmp_path):
         assert result["model_development"]["candidate_artifact_status"] == "validation_only_candidate_not_tested"
     else:
         assert not artifact.exists()
+
+
+def test_rank_metrics_and_deciles_are_finite_and_ordered():
+    from causal_ai.uplift_diagnostics import _rank_auc, _uplift_deciles, _rank_stability
+
+    treatment = np.array([1,0,1,0,1,0,1,0,1,0])
+    outcome = np.array([3,0,2,0,1,0,1,0,0,0], dtype=float)
+    scores = np.array([0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.1,0.0])
+    result = _rank_auc(scores,treatment,outcome,2/3)
+    assert np.isfinite(result["auuc"])
+    assert np.isfinite(result["qini"])
+    deciles = _uplift_deciles(scores,treatment,outcome,2/3)
+    assert [row["decile"] for row in deciles] == list(range(1,11))
+    stability = _rank_stability(scores,scores,0.2)
+    assert stability["spearman_rank_correlation"] == pytest.approx(1.0)
+    assert stability["top_k_jaccard"] == pytest.approx(1.0)
