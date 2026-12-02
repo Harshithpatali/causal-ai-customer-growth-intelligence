@@ -66,6 +66,15 @@ def build_authoritative_results(root=".", output_path="reports/authoritative_res
             }.items()
         } | {
             "aipw_spend_ate": aipw_ate,
+            "aipw_spend": {
+                "ate": aipw_ate,
+                "standard_error": float(ate["spend_aipw"]["standard_error"]),
+                "ci_lower": float(ate["spend_aipw"]["ci_lower"]),
+                "ci_upper": float(ate["spend_aipw"]["ci_upper"]),
+                "p_value": float(ate["spend_aipw"]["p_value"]),
+                "n": int(ate["spend_aipw"]["n"]),
+                "estimator": str(ate["spend_aipw"]["estimator"]),
+            },
             "interpretation": "Pooled email assignment increased average spend in this historical randomized experiment; this is not profit.",
         },
         "uplift_policy_evaluation": {

@@ -889,7 +889,9 @@ For a randomized experiment, the difference in average outcomes between the assi
 - CUPED as a pre-treatment variance-reduction adjustment.
 - Holm correction for the defined family of three primary outcomes.
 
-The latest published advanced-statistics snapshot reports a pooled spend ATE of **+$0.5968 per customer** (95% CI: +$0.3762 to +$0.8174). The AIPW estimate is approximately +$0.5943, which is very close.
+The latest published advanced-statistics snapshot reports a pooled spend ATE of **+$0.5968 per customer** (95% CI: +$0.3762 to +$0.8174). <!-- AIPW_RESULT_START -->
+The AIPW estimate is approximately +$0.5943, which is very close.
+<!-- AIPW_RESULT_END -->
 
 Interpretation: in this historical experiment, assigning customers to the pooled email campaign increased average spend. It does **not** mean every customer benefited, and it does not establish profit because email costs and contribution margins are absent.
 
