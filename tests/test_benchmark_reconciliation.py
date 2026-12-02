@@ -14,14 +14,14 @@ def test_reconciliation_detects_no_superior_policy(tmp_path):
             },
             "winner_counts": {},
             "ranking_stability": {
-                name: {} for name in ("T-learner", "S-learner", "X-learner", "R-learner")
+                name: {} for name in ("T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble")
             },
         },
         "per_seed_results": [
             {"bootstrap_policy_contrasts_vs_email_everyone": {
                 name + " vs Email everyone": {
                     "estimate": -0.1, "bootstrap_ci_lower": -0.2, "bootstrap_ci_upper": -0.01
-                } for name in ("T-learner", "S-learner", "X-learner", "R-learner")
+                } for name in ("T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble")
             }} for _ in range(5)
         ],
     }
@@ -35,7 +35,7 @@ def test_reconciliation_detects_no_superior_policy(tmp_path):
                 {"contact_budget": 1.0, "policy_value_ipw": 1.0, "policy_value_dr": 1.0,
                  "ipw_difference_vs_email_everyone": {"estimate": 0, "ci_lower": 0, "ci_upper": 0},
                  "dr_difference_vs_email_everyone": {"estimate": 0, "ci_lower": 0, "ci_upper": 0}},
-            ] for name in ("T-learner", "S-learner", "X-learner", "R-learner")
+            ] for name in ("T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble")
         },
         "ranking_diagnostics": {},
     }
