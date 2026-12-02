@@ -1,0 +1,66 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from causal_ai.profit_pipeline import _policy_from_score, _split_indices, run_profit_oriented_pipeline
+
+
+def _fixture(n=900, seed=2026):
+    rng = np.random.default_rng(seed)
+    segments = np.tile(["No E-Mail", "Mens E-Mail", "Womens E-Mail"], n // 3)
+    rng.shuffle(segments)
+    history = rng.gamma(2.5, 90, n)
+    recency = rng.integers(1, 13, n)
+    email = (segments != "No E-Mail").astype(int)
+    heterogeneity = (history > 250).astype(float) * 0.8 + (recency < 5) * 0.3
+    spend = np.maximum(0, 0.7 + 0.003 * history + email * (0.2 + heterogeneity) + rng.normal(0, 1.2, n))
+    spend[rng.random(n) < 0.55] = 0.0
+    conversion = (spend > 0).astype(int)
+    return pd.DataFrame({
+        "recency": recency, "history_segment": rng.choice(["low", "medium", "high"], n),
+        "history": history, "mens": rng.integers(0, 2, n), "womens": rng.integers(0, 2, n),
+        "zip_code": rng.choice(["Urban", "Rural", "Suburban"], n), "newbie": rng.integers(0, 2, n),
+        "channel": rng.choice(["Web", "Phone", "Multichannel"], n), "segment": segments,
+        "spend": spend, "conversion": conversion, "visit": conversion,
+    })
+
+
+def test_splits_are_disjoint_and_cover_all_rows():
+    frame = _fixture()
+    train, validation, test = _split_indices(frame, seed=17)
+    assert (len(train), len(validation), len(test)) == (540, 180, 180)
+    assert not set(train) & set(validation)
+    assert not set(train) & set(test)
+    assert not set(validation) & set(test)
+    assert sorted(np.concatenate([train, validation, test]).tolist()) == list(range(len(frame)))
+
+
+def test_policy_respects_break_even_threshold_and_contact_cap():
+    scores = np.array([0.9, 0.8, 0.7, 0.4, 0.1])
+    policy = _policy_from_score(scores, contact_fraction=0.4, break_even_spend=0.5)
+    assert policy.tolist() == [1, 1, 0, 0, 0]
+
+
+def test_profit_pipeline_selects_on_validation_and_writes_one_shot_report(tmp_path):
+    report, artifact = tmp_path / "profit_eval.json", tmp_path / "profit_policy.joblib"
+    result = run_profit_oriented_pipeline(
+        _fixture(), campaign_budget=1000, contribution_margin=0.5, contact_cost=0.05,
+        eligible_population=900, seed=13, n_estimators=24, n_bootstrap=100,
+        contact_fractions=(0.10, 0.25, 0.50, 1.0), report_path=report, model_path=artifact,
+    )
+    assert result["design"]["test_touched_for_selection"] is False
+    assert result["design"]["test_evaluated_once"] is True
+    assert (result["design"]["train_n"], result["design"]["validation_n"], result["design"]["test_n"]) == (540, 180, 180)
+    assert result["economics"]["budget_contact_fraction_cap"] <= 1
+    assert result["model_development"]["learners"] == ["T-learner", "S-learner", "X-learner", "R-learner"]
+    assert result["final_randomized_test"]["evaluation"]["contact_share"] <= result["economics"]["budget_contact_fraction_cap"] + 1e-12
+    assert report.exists()
+    if result["final_randomized_test"]["promotion"]["status"] == "approved_for_prospective_experiment_only":
+        assert artifact.exists()
+    else:
+        assert not artifact.exists()
+
+
+def test_invalid_economics_rejected():
+    with pytest.raises(ValueError, match="margin"):
+        run_profit_oriented_pipeline(_fixture(), campaign_budget=100, contribution_margin=1.5, contact_cost=0.05, n_estimators=20, n_bootstrap=100)
