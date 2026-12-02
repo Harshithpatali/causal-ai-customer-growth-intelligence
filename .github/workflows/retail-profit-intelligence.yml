@@ -2,6 +2,18 @@ name: Retail Profit Intelligence — public data build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/retail-profit-intelligence.yml"
+      - "src/causal_ai/retail_data.py"
+      - "src/causal_ai/retail_features.py"
+      - "src/causal_ai/retail_models.py"
+      - "src/causal_ai/retail_economics.py"
+      - "src/causal_ai/retail_pipeline.py"
+      - "scripts/run_retail_profit_pipeline.py"
+      - "tests/test_retail_*.py"
 
 permissions:
   contents: write
@@ -81,7 +93,7 @@ jobs:
       - name: Commit derived public-data outputs to main
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+Harshithpatali@users.noreply.github.com"
           git add reports/retail_profit_intelligence.json reports/retail_customer_scores.csv
           if git diff --cached --quiet; then
             echo "Retail intelligence outputs are unchanged."
