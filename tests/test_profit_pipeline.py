@@ -58,6 +58,16 @@ def test_profit_pipeline_selects_on_validation_and_writes_one_shot_report(tmp_pa
     assert (result["design"]["train_n"], result["design"]["validation_n"], result["design"]["test_n"]) == (540, 180, 180)
     assert result["economics"]["budget_contact_fraction_cap"] <= 1
     assert result["model_development"]["learners"] == ["T-learner", "S-learner", "X-learner", "R-learner"]
+    configs = result["model_development"]["model_configurations"]
+    assert [item["name"] for item in configs] == [
+        "extra_trees_baseline", "extra_trees_regularized"
+    ]
+    assert result["model_development"]["selected_model_config"] in {
+        "extra_trees_baseline", "extra_trees_regularized", None
+    }
+    assert {row["model_config"] for row in result["model_development"]["validation_candidates"]} == {
+        "extra_trees_baseline", "extra_trees_regularized"
+    }
     assert result["final_randomized_test"]["evaluation"]["contact_share"] <= result["economics"]["budget_contact_fraction_cap"] + 1e-12
     assert report.exists()
     if result["final_randomized_test"]["promotion"]["status"] == "approved_for_prospective_experiment_only":
