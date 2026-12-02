@@ -69,3 +69,50 @@ candidate passes the validation screening rule,
 `validation_only_candidate_not_tested` and is not production-approved. The
 workflow runs this train/validation-only protocol and verifies that no test
 predictions or test policy evaluation are present in the report.
+
+## Real-data Phase 2 validation result
+
+The automatic validation-only run used 64,000 Hillstrom records:
+
+- 38,400 training rows for model fitting.
+- 12,800 validation rows for candidate selection.
+- 12,800 rows reserved as the historical test partition. Their outcomes were
+  not used for fitting, validation scoring, prediction or selection.
+
+The grid compared four learners, seven budget-feasible contact fractions and
+two forest configurations (56 candidates total).
+
+The selected validation candidate was the **T-learner with the regularized
+ExtraTrees configuration** (`min_samples_leaf=20`, `max_features=0.8`) at a
+25% contact-share cap. Under the illustrative assumptions (budget 320, margin
+40%, contact cost 0.01, population 64,000), its validation estimates were:
+
+| Validation contrast | Estimate per eligible customer | 95% bootstrap interval |
+|---|---:|---:|
+| Versus email-nobody | +0.1213 | [+0.0432, +0.2257] |
+| Versus email-everyone | −0.1615 | [−0.3401, +0.0308] |
+
+For the same T-learner and 25% contact cap, the existing baseline forest
+configuration produced +0.0497 versus email-nobody (95% interval
+[−0.1058, +0.2032]) and −0.2489 versus email-everyone (95% interval
+[−0.3948, −0.1061]). This is a descriptive validation comparison, not a
+confirmatory test of the difference between configurations.
+
+**Interpretation:** the regularized configuration is the current validation
+candidate and has a more favourable validation point estimate than the
+baseline at this matched learner/contact fraction. However, the selected
+policy has not established superiority to emailing everyone: its interval
+against that baseline crosses zero. The candidate must not be called
+incrementally profitable, production-ready or externally validated.
+
+The validation winner is selected from many learner/configuration/budget
+combinations, so its interval is subject to selection optimism. Each
+configuration was fit once with a fixed deterministic seed; this is not a
+multi-seed robustness study. The 40% margin and 0.01 contact cost are
+illustrative assumptions, not observed Hillstrom economics.
+
+The machine-readable detail is in
+[`reports/phase2_model_improvement.json`](phase2_model_improvement.json).
+The serialized model is
+[`artifacts/phase2_validation_candidate.joblib`](../artifacts/phase2_validation_candidate.joblib)
+and is explicitly labelled as a validation-only, non-production candidate.
