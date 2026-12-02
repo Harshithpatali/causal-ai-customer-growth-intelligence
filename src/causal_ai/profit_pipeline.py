@@ -205,8 +205,8 @@ def run_profit_oriented_pipeline(
         raise ValueError("Use at least 20 estimators and 100 bootstrap replicates")
 
     population = int(eligible_population if eligible_population is not None else len(df))
-    if population < len(df) or population <= 0:
-        raise ValueError("eligible_population must be positive and at least the dataset size")
+    if population <= 0:
+        raise ValueError("eligible_population must be positive")
     budget_cap = 1.0 if contact_cost == 0 else min(1.0, math.floor((campaign_budget + 1e-12) / contact_cost) / population)
 
     fractions = sorted(set(float(v) for v in contact_fractions))
@@ -374,9 +374,17 @@ def score_frozen_profit_policy(customers: pd.DataFrame, artifact: dict) -> pd.Da
         raise ValueError("Frozen model artifact is missing fitted estimators")
     predictions = _predict_policy_inputs({learner: models}, customers)[learner]
     score, _, _ = predictions
+    contact_fraction = float(artifact["contact_fraction_cap"])
+    if "campaign_budget" in artifact and "contact_cost_assumption" in artifact and len(customers):
+        cost_for_budget = float(artifact["contact_cost_assumption"])
+        current_budget_cap = (
+            1.0 if cost_for_budget == 0
+            else min(1.0, math.floor((float(artifact["campaign_budget"]) + 1e-12) / cost_for_budget) / len(customers))
+        )
+        contact_fraction = min(contact_fraction, current_budget_cap)
     policy = _policy_from_score(
         score,
-        float(artifact["contact_fraction_cap"]),
+        contact_fraction,
         float(artifact["economic_break_even_uplift_spend"])
         if artifact.get("economic_break_even_uplift_spend") is not None
         else np.inf,
