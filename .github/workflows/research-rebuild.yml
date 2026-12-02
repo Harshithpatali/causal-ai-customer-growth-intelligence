@@ -2,14 +2,13 @@ name: Rebuild research data and model artifacts
 
 on:
   workflow_dispatch:
+  # Full historical benchmark rebuilds are intentionally limited to raw-data
+  # changes. Model/code changes use isolated CI and must not repeatedly expose
+  # existing randomized holdouts as part of routine tuning.
   push:
     branches: [main, research/policy-reliability-business-evaluation, research/cross-fitted-policy-validation]
     paths:
       - "data/raw/hillstrom.csv"
-      - "src/**"
-      - "scripts/**"
-      - "tests/**"
-      - ".github/workflows/research-rebuild.yml"
 
 permissions:
   contents: write
