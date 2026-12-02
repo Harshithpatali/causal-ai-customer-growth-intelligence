@@ -28,6 +28,7 @@ def build_documents():
     repeated_uplift = read_report("repeated_seed_benchmark.json")
     uplift = read_report("uplift_benchmark.json")
     advanced = read_report("advanced_statistics.json")
+    policy_reliability = read_report("policy_reliability.json")
     profile = read_report("dataset_profile.json") if (ROOT / "reports" / "dataset_profile.json").exists() else None
 
     spend = repeated_spend["summary"]
@@ -89,6 +90,58 @@ def build_documents():
         )
 
     ate = advanced["spend"]
+    reliability_overall = policy_reliability["overall_policy_comparison"]
+    reliability_stability = policy_reliability["ranking_stability"]
+    reliability_budget_rows = []
+    for row in policy_reliability["budget_evaluation"]["results"]:
+        contrast = row["difference_vs_email_everyone"]
+        stability = row["ranking_stability"]
+        reliability_budget_rows.append(
+            f"| {row['contact_budget']:.1%} | {money(row['policy_value_ipw'])} "
+            f"| {money(row['email_everyone_value_ipw'])} "
+            f"| {money(contrast['difference_per_customer'])} "
+            f"[{money(contrast['ci_lower'])}, {money(contrast['ci_upper'])}] "
+            f"| {stability['mean_top_budget_jaccard']:.3f} |"
+        )
+    reliability_subgroup_rows = []
+    for dimension, groups in policy_reliability["global_policy_by_subgroup"].items():
+        for label, values in groups.items():
+            contrast = values["global_policy_minus_email_everyone"]
+            reliability_subgroup_rows.append(
+                f"| {dimension} | {label} | {values['n']:,} "
+                f"| {money(contrast['difference_per_customer'])} "
+                f"[{money(contrast['ci_lower'])}, {money(contrast['ci_upper'])}] |"
+            )
+    reliability_section = f"""## Global-ranking T-learner policy reliability checkpoint
+
+This is a separate, pre-specified policy reliability analysis. It ranks the holdout once using a T-learner and changes only the top-k contact cutoff across budgets. Subgroup values below evaluate this same global ranking; they are not subgroup-specific re-ranking. All values are historical spend per eligible customer, not contribution margin.
+
+- Candidate decision at the reference 66.7% budget: **{reliability_overall['decision_status']}**.
+- Global policy value: {money(reliability_overall['global_policy_value_ipw'])} per eligible customer.
+- Email-everyone value: {money(reliability_overall['email_everyone_value_ipw'])} per eligible customer.
+- Difference: {money(reliability_overall['difference']['difference_per_customer'])} "
+    f"[{money(reliability_overall['difference']['ci_lower'])}, {money(reliability_overall['difference']['ci_upper'])}]."
+- Interpretation: {reliability_overall['business_interpretation']}
+
+| Contact budget | Policy IPW value | Email-everyone IPW value | Difference (95% paired bootstrap CI) | Top-budget Jaccard |
+|---:|---:|---:|---:|---:|
+{chr(10).join(reliability_budget_rows)}
+
+### Bootstrap ranking stability
+
+- Mean Spearman correlation with point ranking: {reliability_stability['mean_spearman_with_point_ranking']:.3f} (10th–90th percentile: {reliability_stability['spearman_p10']:.3f}–{reliability_stability['spearman_p90']:.3f}).
+- Mean top-66.7% Jaccard overlap: {reliability_stability['mean_top_budget_jaccard']:.3f}.
+- {reliability_stability['share_with_bootstrap_interval_crossing_zero']:.1%} of customer score bootstrap bands cross zero. These are training-resample score-stability bands, **not calibrated individual CATE confidence intervals**.
+
+### Subgroup breakdown of the global ranking
+
+These are exploratory subgroup contrasts without multiplicity correction. Do not treat them as established heterogeneous effects or customer eligibility rules.
+
+| Subgroup dimension | Level | Holdout n | Global policy minus email-everyone (95% paired bootstrap CI) |
+|---|---|---:|---:|
+{chr(10).join(reliability_subgroup_rows)}
+
+"""
     full = f"""# Full evaluation report
 
 ## Research conclusion
@@ -186,6 +239,7 @@ Ranking agreement is measured on source-row positions common to two holdouts. Th
 
 These measures assess split sensitivity, not the truth of individual treatment effects. Bootstrap intervals condition on fitted models and do not include all training or model-selection uncertainty.
 
+{reliability_section}
 ## Limitations and decision guardrails
 
 - Repeated seeds reuse the same historical randomized experiment; they are not external validation.
@@ -239,7 +293,7 @@ The repeated-seed benchmark measures split sensitivity on the same historical da
 
 ## Current evidence
 
-The latest reproducible values are maintained in [the full evaluation report](full_evaluation.md) and the machine-readable reports. The randomized average treatment effect is positive, but no model-based targeting policy has demonstrated a reliable improvement over emailing everyone. Model rankings and budget outputs are exploratory.
+The latest reproducible values are maintained in [the full evaluation report](full_evaluation.md) and the machine-readable reports. The randomized average treatment effect is positive, but the latest global-ranking T-learner policy reliability checkpoint underperforms email-everyone on the historical holdout at its 66.7% reference budget. Model rankings and budget outputs are exploratory. No policy is approved for production.
 
 ## Known risks
 
