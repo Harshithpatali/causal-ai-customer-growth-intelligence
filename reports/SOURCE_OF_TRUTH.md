@@ -58,3 +58,14 @@ The current registry records:
 - Contact costs and contribution margins are not measured; scenario net contribution is not realized profit.
 
 The randomized spend ATE and cross-fitted AIPW estimate are distinct estimators and should retain their full canonical precision when rendered. Repeated splits are not independent replication. Bootstrap intervals condition on fitted/out-of-fold predictions and do not include full model-refit or model-selection uncertainty.
+
+
+## Synthetic ground-truth validation is a separate evidence stream
+
+`scripts/run_synthetic_uplift_validation.py` runs Monte Carlo replications on newly generated randomized data with known CATE. Every replication has train, validation and test partitions; learner selection occurs on validation and evaluation occurs once on the independent test partition. Metrics include CATE rank correlation/calibration, policy regret against an oracle, IPW net-contribution bias and the difference between selected validation and test values.
+
+Synthetic metrics must never be merged into `reports/authoritative_results.json` or described as findings from Hillstrom. They validate estimator behaviour under a declared simulation only. Hillstrom remains the sole source for historical experimental estimates.
+
+## Research integrity audit
+
+Run `python scripts/audit_research_integrity.py --output /tmp/research_integrity_audit.json` to validate canonical ATE/AIPW agreement, report finiteness, holdout sealing, promotion-gate consistency, the absence of observed profit claims and documentation invariants. CI runs this after rebuilding the canonical results registry. The audit is a consistency check; it is not a substitute for reviewing the design or estimator implementations.

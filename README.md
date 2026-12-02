@@ -29,6 +29,7 @@ The deliverable is a **Streamlit research dashboard** plus a dedicated research-
 | Research Analytics & Model Validation | Repeated-split uplift comparison, paired bootstrap contrasts, AIPW/CUPED, multiplicity correction, power planning, spend prediction and conformal intervals |
 | Policy Reliability | Five contact-budget comparisons, bootstrap ranking stability and exploratory subgroup diagnostics |
 | Frozen Policy & Experiment Design | Versioned candidate T-learner, three-arm randomized experiment protocol and contribution-margin measurement requirements |
+| Decision Intelligence | Ground-truth uplift simulation, decision-grade spend diagnostics and economic sensitivity scenarios |
 
 ## Profitability decision support
 
@@ -37,6 +38,44 @@ The Campaign Planner now includes a randomized-holdout net-contribution comparis
 ## Methodology and evidence governance
 
 The authoritative estimand, identification assumptions, implemented estimators, allocation objective and limitations are documented in [Identification, validation and limitations](reports/IDENTIFICATION_AND_LIMITATIONS.md). The machine-readable executive metrics live in [the canonical results registry](reports/authoritative_results.json); the document hierarchy and rebuild workflow are described in [the results source of truth](reports/SOURCE_OF_TRUTH.md). The [model card](reports/model_card.md) and [decision brief](docs/DECISION_BRIEF.md) are synchronized summaries, not independent sources of numeric truth.
+
+## Ground-truth model validation and evidence boundaries
+
+The repository includes a **known-ground-truth Monte Carlo validation** for T/S/X/R uplift learners. It generates fresh randomized three-arm datasets with a deliberately heterogeneous treatment effect, a zero-inflated purchase process and a heavy-tailed positive-spend outcome. Each replication uses separate train, validation and test partitions: model selection is performed on validation data, and the selected policy is evaluated once on that replication's untouched test sample. Because the synthetic data-generating process is known, the run can report CATE rank correlation, calibration, regret against an oracle policy, IPW policy-value bias and validation-selection optimism.
+
+Run it with:
+
+~~~bash
+python scripts/run_synthetic_uplift_validation.py --n 4000 --replications 5 --estimators 60
+~~~
+
+The output is written to `reports/synthetic_uplift_validation.json`. Monte Carlo replications are fresh simulated experiments, unlike repeated random splits of Hillstrom. This test checks whether the implementation can recover treatment-effect structure under the specified simulation; it **does not** establish that individual effects are recoverable in the historical Hillstrom data or in a future campaign.
+
+## Spend prediction: what the data can and cannot tell us
+
+The Hillstrom source contains pre-treatment customer history and a single campaign-window spend outcome; it has no repeated customer-time observations or future-period spend target. Consequently, this repository can evaluate cross-sectional expected-spend prediction and treatment-effect ranking, but cannot establish whether historical spend predicts **future incremental spend**. The two-part hurdle analysis separates purchase occurrence from positive-spend severity. Current holdout occurrence discrimination is weak, positive-spend severity is evaluated on a small number of purchasers, and overall spend R² is approximately zero. Better point prediction must not be confused with better uplift ranking or policy value.
+
+The Decision Intelligence page separates these questions, displays the occurrence/severity diagnostics, and explores contribution-margin/contact-cost assumptions against randomized-holdout IPW policy values. Scenario output is not realized profit and the grid does not incorporate uncertainty in financial assumptions.
+
+## Research integrity audit
+
+Run the automated evidence-governance checks with:
+
+~~~bash
+python scripts/audit_research_integrity.py --output /tmp/research_integrity_audit.json
+~~~
+
+The audit checks canonical ATE/AIPW agreement, finite report values, sealed-test flags, explicit promotion gates, the no-profit-claim rule and key documentation links. The standard CI workflow runs this audit after rebuilding and checking the canonical results registry.
+
+
+
+### Research notes and operating guides
+
+- [Spend-prediction diagnosis](reports/SPEND_PREDICTION_DIAGNOSIS.md)
+- [Known-ground-truth uplift validation](reports/SYNTHETIC_GROUND_TRUTH_VALIDATION.md)
+- [Economic sensitivity interpretation](reports/ECONOMIC_SENSITIVITY.md)
+- [Research integrity audit](reports/RESEARCH_INTEGRITY_AUDIT.md)
+- [Portfolio and research positioning](reports/PORTFOLIO_AND_RESEARCH.md)
 
 ## Dataset
 
@@ -199,6 +238,7 @@ Community Cloud currently hibernates apps after 12 hours without traffic (not 30
 pip install -r requirements-dev.txt
 pytest -q
 python -m compileall -q app.py src scripts tests
+python scripts/audit_research_integrity.py --output /tmp/research_integrity_audit.json
 ```
 
 Runtime dependencies stay in `requirements.txt`; test tooling is isolated in `requirements-dev.txt`. GitHub Actions installs the development requirements, compiles the Python modules, runs the automated unit tests, and checks dependency consistency. The full 64,000-row rebuild is isolated in the dedicated research workflow; the CI workflow remains a fast compile, unit-test and dependency-consistency check.
@@ -217,7 +257,9 @@ src/causal_ai/pipeline.py    Reproducible analysis pipeline
 scripts/run_pipeline.py     One-command model training
 scripts/run_uplift_benchmark.py
                              Meta-learner and creative benchmark runner
-reports/                     Evaluation report and data profile
+reports/                     Evaluation reports, canonical results and validation snapshots
+src/causal_ai/simulation_validation.py
+                             Known-ground-truth Monte Carlo validation
 tests/                       Statistical and modelling tests
 configs/                      Reproducible analysis assumptions
 ```

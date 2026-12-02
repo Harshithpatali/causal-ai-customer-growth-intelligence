@@ -38,3 +38,5 @@ jobs:
         run: |
           python scripts/build_authoritative_results.py
           git diff --exit-code reports/authoritative_results.json
+      - name: Audit research integrity and evidence governance
+        run: python scripts/audit_research_integrity.py --output /tmp/research_integrity_audit.json

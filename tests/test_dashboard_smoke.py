@@ -89,3 +89,12 @@ def test_research_analytics_page_renders_from_published_reports():
         app = AppTest.from_file(REPO_ROOT / "app.py", default_timeout=30).run()
         app.switch_page("pages/2_Research_Analytics.py").run()
         assert not app.exception
+
+
+
+def test_decision_intelligence_page_renders():
+    app = AppTest.from_file(
+        REPO_ROOT / "pages" / "5_Decision_Intelligence.py",
+        default_timeout=30,
+    ).run()
+    assert not app.exception

@@ -55,3 +55,10 @@ The latest reproducible values are maintained in [the full evaluation report](fu
 3. Pre-specify a primary business outcome (preferably incremental contribution margin, not spend alone), guardrails, and stopping rules.
 4. Report intention-to-treat effects, policy-value contrasts, uncertainty, subgroup checks, and implementation costs.
 5. Require replicated positive incremental value and operational monitoring before any production claim.
+
+
+## Additional model validation
+
+A known-ground-truth Monte Carlo suite is available at `scripts/run_synthetic_uplift_validation.py`. It tests the implemented meta-learners under a simulated randomized data-generating process with heterogeneous effects, zero inflation and heavy-tailed positive spend. It reports treatment-effect rank correlation and calibration, policy regret against an oracle, IPW bias and optimism from selecting among learners on validation data. These synthetic results are implementation diagnostics, not empirical estimates about Hillstrom customers.
+
+The Hillstrom data do not contain a repeated future-period spend target. The standalone hurdle model is therefore a cross-sectional outcome predictor, not a future-spend forecaster. Purchase occurrence and positive-spend severity must be reported separately; weak occurrence ranking and sparse positive outcomes limit the usefulness of the combined point prediction. No individual score is approved for campaign targeting.
