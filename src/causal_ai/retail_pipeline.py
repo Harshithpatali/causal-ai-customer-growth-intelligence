@@ -1,4 +1,4 @@
-"""End-to-end public-data retail customer profit intelligence pipeline."""
+"""End-to-end rolling-origin retail customer intelligence pipeline."""
 from __future__ import annotations
 
 import json
@@ -13,12 +13,14 @@ from .retail_features import build_customer_snapshot
 from .retail_models import fit_retail_models
 
 
-DEFAULT_COHORTS = {
-    "train": "2010-06-01",
-    "validation": "2010-09-01",
-    "test": "2011-01-01",
-}
-DEFAULT_SCORING_DATE = "2011-09-01"
+DEFAULT_ROLLING_ORIGINS = [
+    "2010-06-01",
+    "2010-08-30",
+    "2010-11-28",
+    "2011-02-26",
+    "2011-05-27",
+]
+DEFAULT_FINAL_TEST_DATE = "2011-09-01"
 
 
 def _money(value):
@@ -101,52 +103,74 @@ def run_retail_profit_pipeline(
     model_path: str | Path = "artifacts/retail_profit_models.joblib",
     feature_days: int = 180,
     label_days: int = 90,
-    cohort_dates: dict | None = None,
-    scoring_date: str = DEFAULT_SCORING_DATE,
+    rolling_origin_dates: list[str] | None = None,
+    final_test_date: str = DEFAULT_FINAL_TEST_DATE,
+    scoring_date: str = DEFAULT_FINAL_TEST_DATE,
     seed: int = 42,
 ):
-    """Build temporal cohorts, evaluate repeat-purchase risk and score customers."""
+    """Build expanding-origin development folds and one untouched later holdout."""
     transactions, source_profile = load_online_retail_ii(data_path, download=True)
-    dates = dict(DEFAULT_COHORTS if cohort_dates is None else cohort_dates)
-    if set(dates) != {"train", "validation", "test"}:
-        raise ValueError("cohort_dates must define train, validation and test snapshots")
-    ordered_dates = [pd.Timestamp(dates[name]).normalize() for name in ("train", "validation", "test")]
-    score_cutoff = pd.Timestamp(scoring_date).normalize()
-    if not (ordered_dates[0] < ordered_dates[1] < ordered_dates[2] < score_cutoff):
-        raise ValueError("Train, validation, test and scoring snapshots must be strictly chronological")
+    origins = list(DEFAULT_ROLLING_ORIGINS if rolling_origin_dates is None else rolling_origin_dates)
+    origins = [pd.Timestamp(value).normalize() for value in origins]
+    origins = sorted(origins)
+    if len(origins) < 3 or len(set(origins)) != len(origins):
+        raise ValueError("At least three unique rolling-origin development dates are required")
+    if any(
+        (origins[index + 1] - origins[index]).days < label_days
+        for index in range(len(origins) - 1)
+    ):
+        raise ValueError("Development origins must be separated by at least the label horizon")
 
-    cohorts = {
-        name: build_customer_snapshot(
+    final_cutoff = pd.Timestamp(final_test_date).normalize()
+    score_cutoff = pd.Timestamp(scoring_date).normalize()
+    if score_cutoff != final_cutoff:
+        raise ValueError(
+            "For a clean final evaluation, scoring_date must equal final_test_date; "
+            "scoring forecasts are produced without using final-holdout labels."
+        )
+    if not all(origin + pd.Timedelta(days=label_days) <= final_cutoff for origin in origins):
+        raise ValueError("Every development label horizon must mature before the final test date")
+    if final_cutoff <= origins[-1]:
+        raise ValueError("Final holdout must be later than every development origin")
+
+    development_cohorts = {
+        origin.strftime("%Y-%m-%d"): build_customer_snapshot(
             transactions,
-            snapshot_date=date,
+            snapshot_date=origin,
             feature_days=feature_days,
             label_days=label_days,
             include_targets=True,
         )
-        for name, date in dates.items()
+        for origin in origins
     }
+    final_test = build_customer_snapshot(
+        transactions,
+        snapshot_date=final_cutoff,
+        feature_days=feature_days,
+        label_days=label_days,
+        include_targets=True,
+    )
     scoring_snapshot = build_customer_snapshot(
         transactions,
-        snapshot_date=scoring_date,
+        snapshot_date=score_cutoff,
         feature_days=feature_days,
         label_days=label_days,
         include_targets=False,
     )
+
     scores, model_report = fit_retail_models(
-        cohorts["train"],
-        cohorts["validation"],
-        cohorts["test"],
+        development_cohorts,
+        final_test,
         scoring_snapshot,
         seed=seed,
         feature_days=feature_days,
         label_days=label_days,
     )
 
-    score_date = pd.Timestamp(scoring_date).normalize()
-    recent_start = score_date - pd.Timedelta(days=feature_days)
+    recent_start = score_cutoff - pd.Timedelta(days=feature_days)
     recent = transactions.loc[
         (transactions["invoice_date"] >= recent_start)
-        & (transactions["invoice_date"] < score_date)
+        & (transactions["invoice_date"] < score_cutoff)
     ]
     gross_sales = float(recent["line_gross_revenue"].sum())
     net_sales = float(recent["line_net_revenue"].sum())
@@ -164,28 +188,37 @@ def run_retail_profit_pipeline(
     revenue_by_customer = float(scores["net_revenue_all_time"].mean())
     churn_probability_mean = float(scores["probability_of_churn_90d"].mean())
 
+    first_origin = origins[0].date().isoformat()
+    second_origin = origins[1].date().isoformat()
+    final_date_text = final_cutoff.date().isoformat()
     report = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "product": "Customer Profit Intelligence Platform",
         "industry": "E-commerce / Retail",
         "dataset": source_profile,
         "temporal_protocol": {
             "feature_window_days": int(feature_days),
             "label_horizon_days": int(label_days),
-            "train_snapshot": str(dates["train"]),
-            "validation_snapshot": str(dates["validation"]),
-            "test_snapshot": str(dates["test"]),
-            "scoring_snapshot": score_date.date().isoformat(),
-            "test_is_later_than_train_and_validation": (
-                pd.Timestamp(dates["train"]) < pd.Timestamp(dates["validation"])
-                < pd.Timestamp(dates["test"])
-            ),
-            "scoring_snapshot_is_after_test": score_date > pd.Timestamp(dates["test"]),
+            "rolling_origin_development_snapshots": [
+                origin.date().isoformat() for origin in origins
+            ],
+            "rolling_origin_validation_snapshots": [
+                origin.date().isoformat() for origin in origins[1:]
+            ],
+            "train_snapshot": first_origin,
+            "validation_snapshot": second_origin,
+            "test_snapshot": final_date_text,
+            "final_holdout_snapshot": final_date_text,
+            "scoring_snapshot": score_cutoff.date().isoformat(),
+            "final_holdout_is_after_all_development_origins": final_cutoff > origins[-1],
+            "all_development_labels_mature_before_final_holdout": True,
+            "final_holdout_used_for_model_selection_or_calibration": False,
+            "development_origins_are_separated_by_label_horizon": True,
         },
         "historical_commercial_baseline": {
             "currency": "GBP",
             "feature_period_start": recent_start.date().isoformat(),
-            "feature_period_end_exclusive": score_date.date().isoformat(),
+            "feature_period_end_exclusive": score_cutoff.date().isoformat(),
             "gross_sales": _money(gross_sales),
             "net_sales_after_returns": _money(net_sales),
             "refund_value": _money(refund_value),
@@ -198,34 +231,38 @@ def run_retail_profit_pipeline(
             "historical_repeat_customer_share": repeat_rate,
             "mean_all_time_net_revenue_per_scored_customer": _money(revenue_by_customer),
             "mean_predicted_90d_churn_probability": churn_probability_mean,
-            "monthly_sales": _monthly_sales(transactions, score_date, 365),
+            "monthly_sales": _monthly_sales(transactions, score_cutoff, 365),
             "top_products_by_net_sales": _product_performance(
-                transactions, score_date, feature_days
+                transactions, score_cutoff, feature_days
             ),
         },
         "customer_model_evaluation": model_report,
         "business_capabilities": {
-            "customer_value_and_rfm": "historical transaction measures plus a 90-day conditional revenue proxy",
-            "repeat_purchase_and_churn_risk": "temporal 90-day no-purchase classification",
-            "retention_budget": "scenario allocator; save rate and contact cost are user assumptions",
+            "customer_value_and_rfm": "historical transaction measures plus calibrated 90-day behavioural inactivity risk",
+            "repeat_purchase_and_churn_risk": "expanding-window rolling-origin classification with a final untouched later holdout",
+            "customer_revenue": "direct all-customer forecast of signed 90-day net revenue with rolling-origin calibration",
+            "retention_budget": "not enabled as a customer targeting policy; requires randomized incremental-contribution evidence",
             "customer_acquisition": "LTV:CAC affordability calculator using an assumed lifetime multiplier",
             "discount_optimization": "break-even order-volume lift calculator; no causal price elasticity is identified",
-            "marketing_incrementality": "requires a future randomized treatment/control campaign dataset",
+            "marketing_incrementality": "requires randomized treatment/control assignment and observed contribution outcomes",
         },
         "evidence_boundaries": [
             "Online Retail II has sales prices and signed quantities but no product cost/COGS; net sales are not gross profit.",
             "The dataset has no marketing treatment assignment, offer exposure, channel spend or acquisition cost.",
             "The 90-day no-purchase label is a behavioural inactivity proxy, not contractual churn.",
-            "The conditional revenue model is predictive and does not estimate the causal effect of a retention offer.",
-            "Contribution margin, retention save rate, contact cost, lifetime multiplier and CAC are scenario assumptions.",
+            "The direct revenue model predicts signed historical net sales; it does not estimate the causal effect of a retention offer.",
+            "Contribution margin, retention save rate, contact cost, lifetime multiplier and CAC are not observed.",
             "Discount response and price elasticity cannot be causally identified from observed transaction prices alone.",
             "All monetary fields are GBP as recorded in the UCI source; there is no inflation or currency normalization.",
+            "Final holdout labels are excluded from model selection, probability calibration, revenue calibration and customer-score fitting.",
         ],
         "recommended_next_measurements": [
             "Product COGS, fulfilment, payment, refund handling and service costs",
             "Customer acquisition source, campaign spend and first-touch attribution",
-            "Offer eligibility, treatment assignment, exposure and contact cost",
-            "Randomized retention/discount holdouts with a fixed 90-day contribution outcome",
+            "Offer eligibility, randomized assignment, exposure and per-contact cost",
+            "One complete outcome record for every randomized eligible customer, including zero-purchase customers",
+            "Fixed 90-day customer contribution outcome after returns and all agreed variable costs",
+            "Randomized retention/discount holdouts with a pre-registered primary contribution outcome",
             "Longer observation windows for customer lifetime value and cohort payback",
         ],
     }
@@ -246,10 +283,11 @@ def run_retail_profit_pipeline(
     joblib.dump(
         {
             "report": model_report,
-            "customer_scores_modelled_at": score_date.isoformat(),
+            "customer_scores_modelled_at": score_cutoff.isoformat(),
             "customer_scores": scores,
             "feature_days": feature_days,
             "label_days": label_days,
+            "final_holdout_used_for_fitting": False,
         },
         model_file,
     )
