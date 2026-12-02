@@ -36,6 +36,12 @@ def test_policy_reliability_reports_global_subgroups_and_rank_stability(tmp_path
     )
 
     assert result["design"]["policy"].startswith("T-learner ranking selected once")
+    assert result["overall_policy_comparison"]["decision_status"] in {
+        "promising_not_validated", "underperforms", "inconclusive"
+    }
+    assert result["overall_policy_comparison"]["difference"]["ci_lower"] <= result[
+        "overall_policy_comparison"
+    ]["difference"]["ci_upper"]
     assert "recency_band" in result["global_policy_by_subgroup"]
     assert result["ranking_stability"]["n_bootstrap"] == 20
     assert 0 <= result["ranking_stability"]["mean_top_budget_jaccard"] <= 1
