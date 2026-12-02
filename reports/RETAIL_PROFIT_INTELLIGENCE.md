@@ -90,3 +90,27 @@ If discount is at least the assumed contribution margin, no finite order-volume 
 6. A fixed incremental-contribution outcome and a pre-registered analysis plan.
 
 Do not describe scenario outputs as observed profit, realized ROI or causal uplift. Do not merge retail metrics with the separate Hillstrom experiment results.
+
+
+## Predictive baseline and recommendation gate
+
+The current pipeline evaluates candidate models without selecting on the final test snapshot.
+
+### Retention
+
+- Validation compares a one-feature recency-only logistic benchmark, a regularized full-feature logistic model and histogram gradient boosting.
+- The final test comparison includes average precision against random/prevalence ranking, ROC-AUC, Brier score against the development-prevalence prior, probability calibration gap and top-decile targeting lift.
+- A high ranking score alone is insufficient. A material gap between average predicted risk and observed holdout prevalence is a warning that individual probabilities are not reliable enough for value calculations.
+
+### Revenue
+
+- Conditional positive-customer revenue candidates include training-set mean and median baselines, raw-scale histogram gradient boosting and a log-transformed histogram gradient boosting model.
+- Candidate selection uses validation MAE among positive-revenue customers; the later test reports every candidate, including the median baseline.
+- Unconditional 90-day expected revenue is compared with a development-mean forecast, a zero-revenue forecast and a simple historical run-rate forecast based on the prior feature window.
+- MAE, RMSE, WAPE, mean actual and mean predicted values are reported. A model that loses to a simple baseline is not treated as an improvement, even if it has attractive segment-level predictions.
+
+### Release policy
+
+Customer-level retention allocation is withheld unless all predictive checks pass: retention ranking must beat the prevalence and recency-only references, Brier must beat the development prior, probability calibration gap must be within 10 percentage points, top-decile lift must exceed one, conditional revenue must beat the median baseline, and expected revenue must beat the mean, historical run-rate and zero baselines.
+
+Passing these checks is only a predictive-quality gate. It does not demonstrate incremental campaign contribution, realized ROI or causal uplift. Those require randomized treatment/control assignments, offer exposure and a contribution outcome built from actual variable costs.
