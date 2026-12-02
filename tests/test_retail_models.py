@@ -48,7 +48,7 @@ def test_rolling_origin_pipeline_calibrates_and_keeps_final_holdout_out_of_fitti
         for index, date in enumerate(DEVELOPMENT_DATES)
     }
     final_test = _cohort(220, 777, "2011-09-01", churn_shift=0.05)
-    scoring_columns = ["customer_id", "snapshot_date", *RETAIL_FEATURES]
+    scoring_columns = ["customer_id", "snapshot_date", *RETAIL_REVENUE_FEATURES]
     scoring = final_test[scoring_columns].copy()
 
     scores, report = fit_retail_models(
@@ -108,7 +108,7 @@ def test_rolling_origin_rejects_development_labels_that_overlap_final_holdout():
     }
     development["2011-07-01"] = _cohort(120, 299, "2011-07-01")
     final_test = _cohort(140, 333, "2011-09-01")
-    scoring = final_test[["customer_id", "snapshot_date", *RETAIL_FEATURES]].copy()
+    scoring = final_test[["customer_id", "snapshot_date", *RETAIL_REVENUE_FEATURES]].copy()
 
     with pytest.raises(ValueError, match="mature before the final holdout"):
         fit_retail_models(development, final_test, scoring, label_days=90)
