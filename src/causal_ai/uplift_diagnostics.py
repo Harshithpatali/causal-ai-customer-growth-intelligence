@@ -184,8 +184,10 @@ def run_uplift_diagnostics(train, validation, seed_list=(11,23,37,53,71),
                 "uplift_deciles": _uplift_deciles(random_score, a, y, TREATMENT_PROPENSITY),
             }
             seed_results.append({"seed": primary_seed, "results": metric_results})
-            stability_seeds = list(seed_list[1:]) if split_name == "validation" else []
+            stability_seeds = list(seed_list) if split_name == "validation" else []
             for seed in stability_seeds:
+                if int(seed) == primary_seed:
+                    continue
                 seed_scores.append(_oof_scores_one_seed(
                     frame, config, int(seed), n_estimators, folds
                 ))
