@@ -46,6 +46,8 @@ def test_temporal_model_pipeline_selects_on_validation_and_scores_later_customer
     assert 0 <= evaluation["test_recency_baseline_metrics"]["roc_auc"] <= 1
     assert isinstance(evaluation["baseline_checks"], dict)
     assert "expected_revenue_beats_historical_run_rate_baseline" in evaluation["baseline_checks"]
+    assert "expected_revenue_beats_zero_baseline" in evaluation["baseline_checks"]
+    assert "retention_probability_calibration_gap_within_10pp" in evaluation["baseline_checks"]
     assert evaluation["test_cohort_n"] == 300
     assert len(scores) == 120
     assert scores["probability_of_churn_90d"].between(0, 1).all()
