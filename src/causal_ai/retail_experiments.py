@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from scipy.stats import chisquare, t as student_t, ttest_ind
-from scipy.stats import norm
+from scipy.stats import binomtest, norm, t as student_t, ttest_ind
 
 
 COST_COMPONENTS = (
@@ -210,7 +209,6 @@ def analyze_randomized_retention_experiment(
         bootstrap_effects, [tail, 1 - tail]
     ).astype(float)
 
-    observed_counts = np.asarray([n_treatment, n_control], dtype=float)
     if "assignment_probability" in data.columns:
         assignment_probability = pd.to_numeric(
             data["assignment_probability"], errors="coerce"
@@ -220,19 +218,47 @@ def analyze_randomized_retention_experiment(
             or np.any((assignment_probability <= 0) | (assignment_probability >= 1))
         ):
             raise ValueError("assignment_probability must be finite and strictly between zero and one")
-        expected_treatment_count = float(assignment_probability.sum())
-        expected_control_count = float((1.0 - assignment_probability).sum())
         expected_share_reported = float(assignment_probability.mean())
-        sample_ratio_source = "sum of per-customer assignment probabilities"
+        sample_ratio_source = "per-customer assignment probabilities"
     else:
-        expected_treatment_count = float(len(data) * expected_treatment_share)
-        expected_control_count = float(len(data) * (1 - expected_treatment_share))
+        assignment_probability = np.repeat(
+            float(expected_treatment_share), len(data)
+        )
         expected_share_reported = float(expected_treatment_share)
         sample_ratio_source = "configured expected_treatment_share"
-    expected_counts = np.asarray(
-        [expected_treatment_count, expected_control_count], dtype=float
+
+    # Exact binomial SRM when each unit has the same assignment probability.
+    # With heterogeneous assignment probabilities, the treatment count follows
+    # a Poisson-binomial distribution; use a variance-corrected normal score.
+    expected_treatment_count = float(assignment_probability.sum())
+    treatment_count_variance = float(
+        np.sum(assignment_probability * (1.0 - assignment_probability))
     )
-    srm_statistic, srm_p_value = chisquare(observed_counts, f_exp=expected_counts)
+    if np.allclose(assignment_probability, assignment_probability[0], rtol=0.0, atol=1e-12):
+        srm_probability = float(assignment_probability[0])
+        srm_result = binomtest(
+            n_treatment, n=len(data), p=srm_probability, alternative="two-sided"
+        )
+        srm_statistic = (
+            float((n_treatment - expected_treatment_count) / np.sqrt(treatment_count_variance))
+            if treatment_count_variance > 0 else 0.0
+        )
+        srm_p_value = float(srm_result.pvalue)
+        srm_method = "exact_two_sided_binomial"
+    else:
+        if treatment_count_variance <= 0:
+            raise ValueError("Assignment probabilities imply zero treatment-count variance")
+        standard_deviation = float(np.sqrt(treatment_count_variance))
+        deviation = float(n_treatment - expected_treatment_count)
+        # Continuity correction for an integer-valued treatment count.
+        corrected_deviation = (
+            deviation - 0.5 if deviation > 0
+            else deviation + 0.5 if deviation < 0
+            else 0.0
+        )
+        srm_statistic = float(corrected_deviation / standard_deviation)
+        srm_p_value = float(2.0 * norm.sf(abs(srm_statistic)))
+        srm_method = "poisson_binomial_normal_approximation_with_continuity_correction"
     sample_ratio_mismatch = bool(srm_p_value < sample_ratio_mismatch_alpha)
     sufficiently_sized = bool(
         n_treatment >= minimum_arm_size and n_control >= minimum_arm_size
@@ -279,7 +305,8 @@ def analyze_randomized_retention_experiment(
             "welch_t_statistic": welch_statistic,
             "welch_degrees_of_freedom": welch_df,
             "welch_two_sided_p_value": p_value,
-            "sample_ratio_mismatch_chi_square": float(srm_statistic),
+            "sample_ratio_mismatch_statistic": float(srm_statistic),
+            "sample_ratio_mismatch_method": srm_method,
             "sample_ratio_mismatch_p_value": float(srm_p_value),
             "sample_ratio_mismatch": sample_ratio_mismatch,
             "bootstrap_interval_excludes_zero": ci_excludes_zero,
