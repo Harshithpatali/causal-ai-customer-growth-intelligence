@@ -1,17 +1,11 @@
-# Active public retail data
+# Data management
 
-The active project dataset is **UCI Online Retail II** (dataset 502, CC BY 4.0).
+The public source is [UCI Online Retail II, dataset 502](https://archive.ics.uci.edu/dataset/502/online+retail+ii), CC BY 4.0.
 
-The pipeline downloads the official workbook automatically to:
+Run `python scripts/run_retail_profit_pipeline.py`. On first run, the official workbook is downloaded and saved as:
 
-    data/raw/online_retail_ii.xlsx
+`data/raw/online_retail_ii.xlsx`
 
-Run:
+The `raw/` and `processed/` directories are intentionally git-ignored. Do not commit raw workbooks, private customer data, uploaded company files or row-level predictions. The downloader validates the ZIP and extracted workbook before saving it.
 
-    python scripts/run_retail_profit_pipeline.py
-
-The workbook is a local/CI working input and is excluded from Git. Do not commit downloaded raw workbooks or private customer/company records.
-
-The retail pipeline loads and validates the source, then generates its aggregate report, customer modelling outputs and financial sensitivity analysis. See the repository README and `docs/PUBLIC_ECONOMICS_SCENARIO.md` for the dataset boundaries and scenario assumptions.
-
-The earlier Hillstrom email experiment is archived separately under `archive/hillstrom/`. It is not an input to the active retail application.
+`templates/` contains empty schemas for a future private-company integration. Populate them only with authorized, anonymized test data in a restricted environment.
