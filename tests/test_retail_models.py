@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from causal_ai.retail_features import RETAIL_FEATURES
 from causal_ai.retail_models import fit_retail_models
@@ -28,7 +29,8 @@ def _cohort(n, seed, snapshot_date, churn_shift=0.0):
     )
     churn = (rng.random(n) < probability).astype(int)
     revenue = np.where(churn == 0, rng.gamma(2.0, 55.0, size=n), 0.0)
-    revenue[rng.random(n) < 0.025] = -rng.uniform(1.0, 80.0, size=(rng.random(n) < 0.025).sum())
+    negative_mask = rng.random(n) < 0.025
+    revenue[negative_mask] = -rng.uniform(1.0, 80.0, size=negative_mask.sum())
     data["customer_id"] = [f"{seed}-{i}" for i in range(n)]
     data["snapshot_date"] = pd.Timestamp(snapshot_date)
     data["churn_90d"] = churn
@@ -84,13 +86,9 @@ def test_rolling_origin_rejects_development_labels_that_overlap_final_holdout():
         date: _cohort(120, 200 + index, date)
         for index, date in enumerate(DEVELOPMENT_DATES)
     }
-    development["2011-05-27"] = _cohort(120, 299, "2011-06-15")
+    development["2011-07-01"] = _cohort(120, 299, "2011-07-01")
     final_test = _cohort(140, 333, "2011-09-01")
     scoring = final_test[["customer_id", "snapshot_date", *RETAIL_FEATURES]].copy()
 
-    try:
+    with pytest.raises(ValueError, match="mature before the final holdout"):
         fit_retail_models(development, final_test, scoring, label_days=90)
-    except ValueError as exc:
-        assert "mature before the final holdout" in str(exc)
-    else:
-        raise AssertionError("Expected an overlapping development outcome window to be rejected")
