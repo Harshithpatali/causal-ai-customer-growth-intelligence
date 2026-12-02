@@ -101,7 +101,7 @@ def _aggregate(results, seeds):
     }
     # Compare rankings only on source-row positions shared by two holdouts.
     stability = {}
-    for learner in ("T-learner", "S-learner", "X-learner", "R-learner"):
+    for learner in learner_names:
         pair_rows = []
         for i in range(len(results)):
             left = results[i]["ranking_stability_inputs"][learner]
