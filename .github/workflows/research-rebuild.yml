@@ -64,6 +64,11 @@ jobs:
       - name: Evaluate global policy by subgroup and bootstrap ranking stability
         run: python scripts/run_policy_reliability.py --seed 42 --bootstrap 100
 
+      - name: Freeze candidate policy and generate prospective experiment design
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: python scripts/run_policy_experiment_design.py --seed 42 --contact-fraction 0.6666666667
+
       - name: Run repeated-seed spend prediction and arm-stratified conformal calibration
         run: python scripts/run_repeated_spend_prediction.py --seeds 21,42,63,84,105
 
@@ -88,6 +93,10 @@ jobs:
           test -s reports/uplift_benchmark.json
           test -s reports/repeated_seed_benchmark.json
           test -s reports/policy_reliability.json
+          test -s reports/frozen_policy_spec.json
+          test -s reports/policy_experiment_design.json
+          test -s reports/prospective_policy_experiment_protocol.md
+          test -s artifacts/frozen_targeting_policy.joblib
           test -s reports/spend_prediction_repeated_seed.json
           test -s reports/research_summary.json
           python -m compileall -q app.py pages src scripts tests
@@ -100,6 +109,8 @@ jobs:
           git add -f artifacts/uplift_model.joblib artifacts/spend_forecaster.joblib artifacts/metrics.json artifacts/summary.json artifacts/model_manifest.json
           git add -f reports/advanced_statistics.json reports/uplift_benchmark.json reports/repeated_seed_benchmark.json reports/repeated_seed_diagnostics.html reports/policy_reliability.json reports/spend_prediction.json reports/spend_prediction_repeated_seed.json reports/research_summary.json
           git add -f reports/full_evaluation.md reports/model_card.md
+          git add -f reports/frozen_policy_spec.json reports/policy_experiment_design.json reports/prospective_policy_experiment_protocol.md
+          git add -f artifacts/frozen_targeting_policy.joblib
           if git diff --cached --quiet; then
             echo "Generated outputs are unchanged; no artifact commit required."
           else
