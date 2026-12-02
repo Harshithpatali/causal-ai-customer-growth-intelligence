@@ -1,8 +1,9 @@
 name: Rebuild research data and model artifacts
 
 on:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, research/policy-reliability-business-evaluation]
     paths:
       - "data/raw/hillstrom.csv"
       - "src/**"
@@ -27,7 +28,7 @@ jobs:
       - name: Check out main
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -103,5 +104,5 @@ jobs:
             echo "Generated outputs are unchanged; no artifact commit required."
           else
             git commit -m "model: rebuild research benchmarks and calibrated artifacts"
-            git push origin HEAD:main
+            git push origin HEAD:${{ github.ref_name }}
           fi
