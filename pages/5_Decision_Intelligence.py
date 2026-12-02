@@ -107,6 +107,19 @@ else:
         "Treat this as cross-sectional outcome prediction, not future-spend forecasting."
     )
 
+    importance = spend.get("feature_permutation_importance", spend.get("importance", []))
+    if isinstance(importance, list) and importance:
+        st.write("**Permutation importance for spend MAE**")
+        st.dataframe(
+            pd.DataFrame(importance).head(5),
+            use_container_width=True,
+            hide_index=True,
+        )
+        st.caption(
+            "Historical spend is the strongest baseline feature in this run, but its holdout MAE "
+            "increase is small. It predicts observed campaign-window spend, not future incremental spend."
+        )
+
 st.divider()
 st.subheader("Randomized-holdout policy evidence")
 if policy_error:
@@ -219,12 +232,13 @@ if simulation is None:
     st.caption("Run locally: python scripts/run_synthetic_uplift_validation.py --n 4000 --replications 5 --estimators 60")
 else:
     summary = simulation.get("summary_across_independent_replications", {})
-    cols = st.columns(4)
+    cols = st.columns(5)
     fields = [
         ("Spearman rank correlation", "spearman_rank_correlation"),
         ("CATE RMSE", "cate_rmse"),
         ("Oracle regret", "oracle_regret"),
         ("IPW net-contribution bias", "test_ipw_net_contribution_bias"),
+        ("Validation–test optimism", "selection_optimism_validation_minus_test"),
     ]
     for col, (label, key) in zip(cols, fields):
         item = summary.get(key, {})
@@ -241,6 +255,17 @@ else:
         "Monte Carlo replications use newly generated data. The variation across replications "
         "includes sampling, fitting and validation-selection variability. Synthetic recovery "
         "does not establish real-world individual-effect identifiability."
+    )
+    interval_crossings = sum(
+        row.get("test_ipw_ci_lower", 0) <= 0 <= row.get("test_ipw_ci_upper", 0)
+        for row in simulation.get("replications", [])
+    )
+    replication_n = len(simulation.get("replications", []))
+    rank_mean = summary.get("spearman_rank_correlation", {}).get("mean")
+    st.caption(
+        f"Current run: mean CATE rank correlation {rank_mean:.3f}; "
+        f"{interval_crossings}/{replication_n} test policy intervals include zero. "
+        "This is a diagnostic of limited recovery under this declared DGP, not evidence of model superiority."
     )
 
 st.divider()

@@ -13,10 +13,10 @@ def test_economic_sensitivity_uses_one_common_policy_value_scale():
         contact_costs=(0.1,),
     )
     row = result["rows"][0]
-    assert row["model_net_contribution_vs_no_email"] == pytest.approx(0.295)
+    assert row["model_net_contribution_vs_no_email"] == pytest.approx(0.055)
     assert row["email_everyone_net_contribution_vs_no_email"] == pytest.approx(0.14)
-    assert row["model_minus_email_everyone"] == pytest.approx(0.155)
-    assert row["model_point_estimate_superior"] is True
+    assert row["model_minus_email_everyone"] == pytest.approx(-0.085)
+    assert row["model_point_estimate_superior"] is False
 
 
 def test_economic_sensitivity_rejects_invalid_assumptions():
