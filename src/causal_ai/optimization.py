@@ -1,54 +1,48 @@
-import numpy as np
+"""Compatibility interface for the customer contribution optimizer.
+
+New application code should import from :mod:`profit_optimization`. This
+module is retained temporarily for callers of the original public function.
+"""
+from __future__ import annotations
+
+from .profit_optimization import estimate_customer_contribution, allocate_contribution_budget
 
 
 def optimize_budget(scored, budget, contact_cost=0.05, contribution_margin=0.4):
-    """Build an illustrative equal-cost contact allocation scenario.
-
-    estimated_incremental_spend is treated as incremental revenue per customer.
-    contribution_margin is a fraction in [0, 1]. Net contribution is estimated
-    incremental revenue * margin - contact cost. These are assumptions, not
-    observed costs or validated customer-level profit predictions.
-    """
-    if not np.isfinite(budget) or not np.isfinite(contact_cost) or not np.isfinite(contribution_margin):
-        raise ValueError("Budget, contact cost and contribution margin must be finite")
-    if budget < 0 or contact_cost < 0:
-        raise ValueError("Budget and contact cost must be non-negative")
-    if not 0 <= contribution_margin <= 1:
-        raise ValueError("Contribution margin must be a fraction between 0 and 1")
-    if "estimated_incremental_spend" not in scored.columns:
-        raise ValueError("scored must contain estimated_incremental_spend")
-
-    frame = scored.copy()
-    uplift = frame["estimated_incremental_spend"].astype(float)
-    frame["modelled_incremental_revenue"] = uplift
-    frame["expected_incremental_contribution"] = uplift * contribution_margin
-    frame["contact_cost"] = float(contact_cost)
-    frame["expected_net_contribution"] = frame["expected_incremental_contribution"] - contact_cost
-    frame["expected_incremental_profit"] = frame["expected_net_contribution"]
-
-    eligible = frame[frame["expected_net_contribution"] > 0].sort_values(
-        "expected_net_contribution", ascending=False
-    ).copy()
-    capacity = len(eligible) if contact_cost == 0 else int(np.floor((budget + 1e-12) / contact_cost))
-    selected = eligible.head(capacity).copy()
+    """Legacy equal-contact-cost wrapper; returns the historical result keys."""
+    enriched = estimate_customer_contribution(
+        scored,
+        uplift_col="estimated_incremental_spend",
+        contribution_margin=contribution_margin,
+        contact_cost=contact_cost,
+    )
+    result = allocate_contribution_budget(
+        enriched, budget=budget, conservative=False, minimum_net_contribution=0.0
+    )
+    recommendations = result["recommendations"].copy()
+    recommendations["modelled_incremental_revenue"] = recommendations[
+        "estimated_incremental_revenue"
+    ]
+    recommendations["contact_cost"] = recommendations["contact_cost_assumption"]
+    recommendations["expected_incremental_profit"] = recommendations[
+        "expected_net_contribution"
+    ]
+    selected = recommendations.loc[
+        recommendations["recommended_action"] == "CONTACT"
+    ].copy()
     selected["recommended_action"] = "Send email (scenario)"
-    frame["recommended_action"] = "Do not target (scenario)"
-    frame.loc[selected.index, "recommended_action"] = "Send email (scenario)"
-
-    contact_spend = float(len(selected) * contact_cost)
-    gross_incremental_revenue = float(selected["modelled_incremental_revenue"].sum())
-    expected_contribution = float(selected["expected_incremental_contribution"].sum())
-    net_contribution = float(selected["expected_net_contribution"].sum())
+    recommendations.loc[
+        recommendations["recommended_action"] == "CONTACT", "recommended_action"
+    ] = "Send email (scenario)"
+    recommendations.loc[
+        recommendations["recommended_action"] == "DO_NOT_CONTACT", "recommended_action"
+    ] = "Do not target (scenario)"
     return {
-        "recommendations": frame.sort_values("expected_net_contribution", ascending=False),
-        "selected": selected, "customers_targeted": int(len(selected)),
-        "marketing_cost": contact_spend,
-        "gross_incremental_revenue": gross_incremental_revenue,
-        "expected_incremental_contribution": expected_contribution,
-        "expected_net_contribution": net_contribution,
-        "expected_incremental_profit": net_contribution,
-        "budget": float(budget),
-        "unused_budget": float(max(0, budget-contact_spend)),
+        **result,
+        "recommendations": recommendations,
+        "selected": selected,
+        "gross_incremental_revenue": float(selected["modelled_incremental_revenue"].sum()),
+        "expected_incremental_profit": result["expected_net_contribution"],
         "contribution_margin": float(contribution_margin),
         "contact_cost": float(contact_cost),
     }
