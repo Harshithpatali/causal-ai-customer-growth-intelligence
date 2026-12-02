@@ -213,6 +213,17 @@ def _bootstrap_difference(y, treatment, policy_a, policy_b, propensity,
     }
 
 
+def _rank_consensus(scores):
+    """Average percentile ranks so differently scaled uplift learners can be combined."""
+    if not scores:
+        raise ValueError("At least one learner score is required for rank consensus")
+    ranked = [
+        pd.Series(np.asarray(score, dtype=float)).rank(pct=True, method="average").to_numpy()
+        for score in scores.values()
+    ]
+    return np.mean(np.vstack(ranked), axis=0)
+
+
 def _top_fraction_policy(score, fraction):
     score = np.asarray(score, dtype=float)
     n_select = int(np.ceil(len(score) * fraction))
@@ -284,6 +295,10 @@ def run_uplift_benchmark(
     uplift_scores["R-learner"] = _fit_r_learner(
         train, test, seed + 50, n_estimators=160
     )
+    uplift_scores["Consensus rank ensemble"] = _rank_consensus({
+        name: uplift_scores[name]
+        for name in ("T-learner", "S-learner", "X-learner", "R-learner")
+    })
     y = test["spend"].astype(float).to_numpy()
     a = (test["segment"] != "No E-Mail").astype(int).to_numpy()
     propensity = 2.0 / 3.0
@@ -537,6 +552,7 @@ def run_uplift_benchmark(
             "S-learner": "One ExtraTrees expected-spend model with treatment indicator; predict each row under treatment=1 and treatment=0, then subtract.",
             "X-learner": "T-learner outcome models impute treated and control conditional effects; separate ExtraTrees effect models are combined using known pooled propensity e=2/3.",
             "R-learner": "Robinson residualization with a three-fold cross-fitted marginal outcome nuisance and known randomized propensity; a weighted ExtraTrees effect model estimates the residual treatment response. DR values use the T-learner outcome nuisance models.",
+            "Consensus rank ensemble": "Mean percentile rank of the T-, S-, X- and R-learner scores. This rank aggregation avoids mixing incompatible raw score scales and is evaluated as a candidate policy, not treated as a separate causal estimator.",
             "policy_value": "Holdout Horvitz-Thompson IPW and doubly-robust policy values. DR outcome nuisance models are trained on the independent training split and evaluated on the randomized holdout.",
             "policy_contrast": "Paired difference of per-row IPW contributions on the same randomized holdout.",
             "bootstrap": "Paired nonparametric bootstrap resampling holdout rows; percentile 95% interval. This quantifies holdout sampling uncertainty conditional on the fitted policies, not model-training uncertainty.",
