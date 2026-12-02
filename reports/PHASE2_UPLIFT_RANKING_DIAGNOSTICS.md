@@ -11,13 +11,17 @@ does not materialize the reserved test rows.
 - Each train/validation partition is split into three treatment-stratified folds.
 - For every fold, all T/S/X/R models and their nuisance models are fitted on
   the other folds and predict only the held-out fold.
-- The process repeats across seeds 11, 23, 37, 53 and 71.
-- AUUC/Qini and uplift-decile summaries are descriptive diagnostics calculated
-  from the OOF ranking. They are not used to select or promote a model.
-- Ranking stability is summarized by pairwise Spearman correlation and
-  top-20%-selection Jaccard overlap across seeds.
-- Baselines are fixed before outcome scoring: random, shortest recency first,
-  and highest historical spend first.
+- Detailed AUUC/Qini curves and uplift-by-decile tables use the primary-seed
+  (11) OOF ranking for each learner and each baseline.
+- Five OOF fits (seeds 11, 23, 37, 53 and 71) are run independently on both
+  training and validation data for every learner/configuration.
+- Ranking stability uses all ten pairwise seed comparisons: Spearman rank
+  correlation and top-20%-selection Jaccard overlap.
+- AUUC is the area under the cumulative inverse-propensity incremental-gain
+  curve. Qini is the area between that curve and the random-targeting line;
+  both use the known randomized pooled treatment propensity (2/3).
+- Baselines are fixed before outcome scoring: a deterministic random ranking,
+  shortest recency first, and highest historical spend first.
 
 ## Interpretation limits
 

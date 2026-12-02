@@ -25,9 +25,19 @@ def _treatment_vector(frame: pd.DataFrame) -> np.ndarray:
     return (frame["segment"] != "No E-Mail").astype(int).to_numpy()
 
 
+def _trapezoid(y: np.ndarray, x: np.ndarray) -> float:
+    """Portable trapezoidal integration for cumulative gain curves."""
+    return float(np.sum((y[1:] + y[:-1]) * 0.5 * np.diff(x)))
+
+
 def _rank_auc(scores: np.ndarray, treatment: np.ndarray, outcome: np.ndarray,
               propensity: float) -> dict:
-    """Compute normalized cumulative uplift AUUC and Qini on one OOF sample."""
+    """Compute AUUC and Qini from an inverse-propensity cumulative gain curve.
+
+    Sorting the randomized-trial pseudo-outcome T*Y/e - (1-T)*Y/(1-e)
+    by an OOF uplift score estimates incremental outcome from targeting each
+    prefix of the population.
+    """
     scores = np.asarray(scores, dtype=float)
     treatment = np.asarray(treatment, dtype=int)
     outcome = np.asarray(outcome, dtype=float)
@@ -40,44 +50,29 @@ def _rank_auc(scores: np.ndarray, treatment: np.ndarray, outcome: np.ndarray,
         raise ValueError("Invalid randomized propensity or treatment vector")
     if treatment.sum() == 0 or treatment.sum() == n:
         raise ValueError("Ranking sample must include both randomized arms")
+
     order = np.argsort(-scores, kind="mergesort")
     a, y = treatment[order], outcome[order]
-    k = np.arange(1, n + 1, dtype=float)
-    x = np.concatenate(([0.0], k / n))
-    cumulative_treat_y = np.cumsum(a * y)
-    cumulative_control_y = np.cumsum((1-a) * y)
-    cumulative_treat_n = np.cumsum(a)
-    cumulative_control_n = np.cumsum(1-a)
+    pseudo_uplift = a * y / propensity - (1 - a) * y / (1 - propensity)
+    cumulative_gain = np.concatenate(([0.0], np.cumsum(pseudo_uplift) / n))
+    x = np.concatenate(([0.0], np.arange(1, n + 1, dtype=float) / n))
 
-    # Standard randomized-trial Qini gain: contacted population's
-    # treated-minus-control outcome contrast relative to random targeting.
-    tau_hat = outcome[treatment == 1].mean() - outcome[treatment == 0].mean()
-    qini_gain = (
-        cumulative_treat_y / propensity
-        - cumulative_control_y / (1-propensity)
-        - (k / n) * n * tau_hat
-    )
-    qini_curve = np.concatenate(([0.0], qini_gain / n))
-    qini_area = float(np.trapezoid(qini_curve, x))
-
-    # Normalized cumulative treated/control mean difference at each depth.
-    treated_mean = cumulative_treat_y / np.maximum(cumulative_treat_n, 1)
-    control_mean = cumulative_control_y / np.maximum(cumulative_control_n, 1)
-    uplift_curve = treated_mean - control_mean
-    uplift_curve[(cumulative_treat_n == 0) | (cumulative_control_n == 0)] = 0.0
-    uplift_curve = np.concatenate(([0.0], uplift_curve))
-    auuc = float(np.trapezoid(uplift_curve, x))
-    random_area = float(tau_hat)
+    overall_ate = float(pseudo_uplift.mean())
+    random_gain = x * overall_ate
+    qini_curve = cumulative_gain - random_gain
+    auuc = _trapezoid(cumulative_gain, x)
+    qini_area = _trapezoid(qini_curve, x)
+    random_auuc = float(overall_ate / 2.0)
     return {
-        "auuc": auuc,
-        "qini": qini_area,
-        "overall_randomized_ate": float(tau_hat),
-        "random_policy_auuc_reference": random_area,
-        "auuc_above_random_reference": float(auuc-random_area),
+        "auuc": float(auuc),
+        "qini": float(qini_area),
+        "overall_randomized_ate_ipw": overall_ate,
+        "random_policy_auuc_reference": random_auuc,
+        "auuc_above_random_reference": float(auuc - random_auuc),
         "population_fraction": x.tolist(),
-        "uplift_curve": uplift_curve.tolist(),
+        "cumulative_incremental_gain_curve": cumulative_gain.tolist(),
+        "qini_curve": qini_curve.tolist(),
     }
-
 
 
 def _uplift_deciles(scores, treatment, outcome, propensity):
@@ -154,10 +149,12 @@ def run_uplift_diagnostics(train, validation, seed_list=(11,23,37,53,71),
         if missing or frame[list(required)].isna().any().any():
             raise ValueError(f"{label} missing or null diagnostic inputs: {missing}")
     results = {}
-    rng = np.random.default_rng(90210)
-    for split_name, frame in (("train", train.reset_index(drop=True)),
-                              ("validation", validation.reset_index(drop=True))):
+    for split_index, (split_name, frame) in enumerate((
+        ("train", train.reset_index(drop=True)),
+        ("validation", validation.reset_index(drop=True)),
+    )):
         a, y = _treatment_vector(frame), frame["spend"].astype(float).to_numpy()
+        random_score = np.random.default_rng(90210 + split_index).normal(size=len(frame))
         split_result = {}
         for config in MODEL_CONFIGS:
             seed_scores = []
@@ -178,13 +175,12 @@ def run_uplift_diagnostics(train, validation, seed_list=(11,23,37,53,71),
                     "ranking": _rank_auc(baseline_score, a, y, TREATMENT_PROPENSITY),
                     "uplift_deciles": _uplift_deciles(baseline_score, a, y, TREATMENT_PROPENSITY),
                 }
-            random_score = rng.normal(size=len(frame))
             metric_results["baseline:random"] = {
                 "ranking": _rank_auc(random_score, a, y, TREATMENT_PROPENSITY),
                 "uplift_deciles": _uplift_deciles(random_score, a, y, TREATMENT_PROPENSITY),
             }
             seed_results.append({"seed": primary_seed, "results": metric_results})
-            stability_seeds = list(seed_list) if split_name == "validation" else []
+            stability_seeds = list(seed_list)
             for seed in stability_seeds:
                 if int(seed) == primary_seed:
                     continue
@@ -199,11 +195,20 @@ def run_uplift_diagnostics(train, validation, seed_list=(11,23,37,53,71),
                 ]
                 stability[learner] = {
                     "pairwise_seed_comparisons": len(pairwise),
-                    "mean_spearman_rank_correlation": float(np.mean([v["spearman_rank_correlation"] for v in pairwise])),
-                    "mean_top_20pct_jaccard": float(np.mean([v["top_k_jaccard"] for v in pairwise])),
+                    "mean_spearman_rank_correlation": (
+                        float(np.mean([v["spearman_rank_correlation"] for v in pairwise]))
+                        if pairwise else None
+                    ),
+                    "mean_top_20pct_jaccard": (
+                        float(np.mean([v["top_k_jaccard"] for v in pairwise]))
+                        if pairwise else None
+                    ),
                 }
             split_result[config["name"]] = {
-                "seed_results": seed_results, "ranking_stability": stability,
+                "detailed_metrics_seed": primary_seed,
+                "stability_seeds": [int(v) for v in seed_list],
+                "seed_results": seed_results,
+                "ranking_stability": stability,
             }
         results[split_name] = split_result
     return {

@@ -140,6 +140,13 @@ def test_rank_metrics_and_deciles_are_finite_and_ordered():
     result = _rank_auc(scores,treatment,outcome,2/3)
     assert np.isfinite(result["auuc"])
     assert np.isfinite(result["qini"])
+    assert result["random_policy_auuc_reference"] == pytest.approx(
+        result["overall_randomized_ate_ipw"] / 2.0
+    )
+    assert result["auuc_above_random_reference"] == pytest.approx(result["qini"])
+    assert result["cumulative_incremental_gain_curve"][0] == 0.0
+    assert result["qini_curve"][0] == 0.0
+    assert result["qini_curve"][-1] == pytest.approx(0.0, abs=1e-10)
     deciles = _uplift_deciles(scores,treatment,outcome,2/3)
     assert [row["decile"] for row in deciles] == list(range(1,11))
     stability = _rank_stability(scores,scores,0.2)
