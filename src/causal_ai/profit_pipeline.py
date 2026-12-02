@@ -9,7 +9,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import KFold, cross_val_predict, train_test_split
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
 
 from .benchmarking import SEGMENTS, _check_frame, _dr_policy_contributions, _regressor
 from .data import FEATURES
@@ -17,6 +17,12 @@ from .data import FEATURES
 PROPENSITY = 2.0 / 3.0
 DEFAULT_CONTACT_FRACTIONS = (0.05, 0.10, 0.15, 0.20, 0.25, 1.0 / 3.0, 0.50, 2.0 / 3.0, 0.75, 1.0)
 LEARNERS = ("T-learner", "S-learner", "X-learner", "R-learner")
+# Small, predeclared validation grid: the existing forest and a more
+# regularized alternative. The randomized test split is not used for tuning.
+MODEL_CONFIGS = (
+    {"name": "extra_trees_baseline", "min_samples_leaf": 8, "max_features": 0.9},
+    {"name": "extra_trees_regularized", "min_samples_leaf": 20, "max_features": 0.8},
+)
 
 
 def _split_indices(data: pd.DataFrame, seed: int):
@@ -36,8 +42,21 @@ def _split_indices(data: pd.DataFrame, seed: int):
     return train, validation, test
 
 
-def _fit_candidate_learners(train: pd.DataFrame, seed: int, n_estimators: int):
-    """Fit T/S/X/R learners on training rows only; return serializable estimators."""
+def _fit_candidate_learners(
+    train: pd.DataFrame, seed: int, n_estimators: int, model_config: dict | None = None
+):
+    """Fit T/S/X/R learners on training rows only with one fixed forest config."""
+    config = model_config or MODEL_CONFIGS[0]
+    min_samples_leaf = int(config["min_samples_leaf"])
+    max_features = float(config["max_features"])
+    if min_samples_leaf < 2 or not 0 < max_features <= 1:
+        raise ValueError("Invalid ExtraTrees model configuration")
+
+    def make_regressor(model_seed, include_treatment=False):
+        return _regressor(
+            model_seed, include_treatment=include_treatment, n_estimators=n_estimators,
+            min_samples_leaf=min_samples_leaf, max_features=max_features,
+        )
     x = train[FEATURES].copy()
     y = train["spend"].astype(float).to_numpy()
     treatment = (train["segment"] != "No E-Mail").astype(int).to_numpy()
@@ -45,26 +64,29 @@ def _fit_candidate_learners(train: pd.DataFrame, seed: int, n_estimators: int):
     if control_mask.sum() < 10 or treated_mask.sum() < 10:
         raise ValueError("Training split needs at least 10 pooled control and treated rows")
 
-    m0 = _regressor(seed, n_estimators=n_estimators)
-    m1 = _regressor(seed + 1, n_estimators=n_estimators)
+    m0 = make_regressor(seed)
+    m1 = make_regressor(seed + 1)
     m0.fit(x.loc[control_mask], y[control_mask])
     m1.fit(x.loc[treated_mask], y[treated_mask])
 
     xs = x.copy()
     xs["__treatment"] = treatment
-    s_model = _regressor(seed + 2, include_treatment=True, n_estimators=n_estimators)
+    s_model = make_regressor(seed + 2, include_treatment=True)
     s_model.fit(xs, y)
 
     tau_treated = y[treated_mask] - m0.predict(x.loc[treated_mask])
     tau_control = m1.predict(x.loc[control_mask]) - y[control_mask]
-    tau1_model = _regressor(seed + 3, n_estimators=n_estimators)
-    tau0_model = _regressor(seed + 4, n_estimators=n_estimators)
+    tau1_model = make_regressor(seed + 3)
+    tau0_model = make_regressor(seed + 4)
     tau1_model.fit(x.loc[treated_mask], tau_treated)
     tau0_model.fit(x.loc[control_mask], tau_control)
 
+    # Preserve the randomized pooled-arm ratio in every nuisance-model fold.
+    treatment_folds = list(StratifiedKFold(
+        n_splits=3, shuffle=True, random_state=seed + 6
+    ).split(x, treatment))
     outcome_oof = cross_val_predict(
-        _regressor(seed + 5, n_estimators=n_estimators), x, y,
-        cv=KFold(n_splits=3, shuffle=True, random_state=seed + 6), n_jobs=1,
+        make_regressor(seed + 5), x, y, cv=treatment_folds, n_jobs=1,
     )
     residual_treatment = treatment - PROPENSITY
     pseudo_outcome = (y - outcome_oof) / residual_treatment
@@ -226,17 +248,27 @@ def run_profit_oriented_pipeline(
     if any(min(values.get(segment, 0) for segment in SEGMENTS) < 10 for values in counts.values()):
         raise ValueError("Every split needs at least 10 observations from every randomized arm")
 
-    models = _fit_candidate_learners(train, seed, n_estimators)
-    validation_predictions = _predict_policy_inputs(models, validation)
+    models_by_config = {}
+    for config_index, config in enumerate(MODEL_CONFIGS):
+        models_by_config[config["name"]] = _fit_candidate_learners(
+            train, seed + config_index * 1000, n_estimators, model_config=config
+        )
+
     candidates = []
-    for learner_index, learner in enumerate(LEARNERS):
-        score, mu0, mu1 = validation_predictions[learner]
-        for fraction_index, fraction in enumerate(fractions):
-            evaluation = _evaluate_policy(
-                validation, score, mu0, mu1, fraction, contribution_margin, contact_cost,
-                n_bootstrap, seed + learner_index * 10000 + fraction_index * 100,
-            )
-            candidates.append({"learner": learner, "contact_fraction_cap": fraction, **evaluation})
+    for config_index, config in enumerate(MODEL_CONFIGS):
+        model_config_name = config["name"]
+        validation_predictions = _predict_policy_inputs(models_by_config[model_config_name], validation)
+        for learner_index, learner in enumerate(LEARNERS):
+            score, mu0, mu1 = validation_predictions[learner]
+            for fraction_index, fraction in enumerate(fractions):
+                evaluation = _evaluate_policy(
+                    validation, score, mu0, mu1, fraction, contribution_margin, contact_cost,
+                    n_bootstrap, seed + config_index * 100000 + learner_index * 10000 + fraction_index * 100,
+                )
+                candidates.append({
+                    "learner": learner, "model_config": model_config_name,
+                    "contact_fraction_cap": fraction, **evaluation,
+                })
 
     viable = [row for row in candidates if row["incremental_net_contribution_vs_email_nobody"]["ci_lower"] > 0]
     if viable:
@@ -245,11 +277,13 @@ def run_profit_oriented_pipeline(
             row["incremental_net_contribution_vs_email_nobody"]["estimate"],
             -row["contact_fraction_cap"],
         ))
-        selected_learner, selected_fraction = selected["learner"], selected["contact_fraction_cap"]
+        selected_learner = selected["learner"]
+        selected_model_config = selected["model_config"]
+        selected_fraction = selected["contact_fraction_cap"]
         selection_status = "validation_selected_candidate"
     else:
         selected = None
-        selected_learner, selected_fraction = None, 0.0
+        selected_learner, selected_model_config, selected_fraction = None, None, 0.0
         selection_status = "validation_rejected_all_targeting_policies"
 
     # Test outcomes are not read until learner, threshold and budget fraction are frozen.
@@ -271,7 +305,8 @@ def run_profit_oriented_pipeline(
             "reason": "No candidate had a positive validation 95% lower confidence bound versus email-nobody.",
         }
     else:
-        test_score, test_mu0, test_mu1 = _predict_policy_inputs(models, test)[selected_learner]
+        selected_models = models_by_config[selected_model_config]
+        test_score, test_mu0, test_mu1 = _predict_policy_inputs(selected_models, test)[selected_learner]
         test_evaluation = _evaluate_policy(
             test, test_score, test_mu0, test_mu1, selected_fraction,
             contribution_margin, contact_cost, n_bootstrap, seed + 900000,
@@ -287,7 +322,8 @@ def run_profit_oriented_pipeline(
                 artifact = {
                     "policy_version": "profit-oriented-hillstrom-v1",
                     "learner": selected_learner,
-                    "models": models[selected_learner],
+                    "models": selected_models[selected_learner],
+                    "model_config": next(c for c in MODEL_CONFIGS if c["name"] == selected_model_config),
                     "features": list(FEATURES),
                     "contact_fraction_cap": selected_fraction,
                     "economic_break_even_uplift_spend": contact_cost / contribution_margin if contribution_margin > 0 else None,
@@ -333,8 +369,10 @@ def run_profit_oriented_pipeline(
         },
         "model_development": {
             "learners": list(LEARNERS), "training_rows_only": int(len(train)),
+            "model_configurations": [dict(config) for config in MODEL_CONFIGS],
+            "selected_model_config": selected_model_config,
             "features": list(FEATURES),
-            "r_learner": "inner 3-fold cross-fitted outcome regression and known-propensity Robinson residualization, fitted only inside training split",
+            "r_learner": "inner 3-fold treatment-stratified cross-fitted outcome regression and known-propensity Robinson residualization, fitted only inside training split",
             "validation_selection": "Select the budget-feasible learner/contact fraction with the largest validation 95% lower confidence bound versus email-nobody; reject all if no lower bound is positive.",
             "validation_candidates": candidates, "selected_candidate": selected, "selection_status": selection_status,
         },
