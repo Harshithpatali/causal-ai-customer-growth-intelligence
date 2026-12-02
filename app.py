@@ -12,7 +12,11 @@ import streamlit as st
 from causal_ai.data import load_data, validate_data
 from causal_ai.modeling import load_models, score_customers
 from causal_ai.statistics import two_proportion_test, mean_difference
-from causal_ai.profit_optimization import (\n    estimate_customer_contribution,\n    allocate_contribution_budget,\n    evaluate_policy_net_contribution,\n)
+from causal_ai.profit_optimization import (
+    estimate_customer_contribution,
+    allocate_contribution_budget,
+    evaluate_policy_net_contribution,
+)
 
 
 st.set_page_config(
@@ -139,9 +143,10 @@ if manifest_path.exists():
 
 scored = get_scored_data()
 
-# These are the same experiment estimators and trained-model outputs used by the research view.
-ate_conv = two_proportion_test(df.conversion, df.treatment)
-ate_spend = mean_difference(df.spend, df.treatment)
+# Executive ATE figures come from the canonical results registry.
+# The data-science workbench may calculate exploratory user-selected tests.
+ate_conv = canonical_results["average_treatment_effect"]["conversion"]
+ate_spend = canonical_results["average_treatment_effect"]["spend"]
 comparison = metrics.get("policy_vs_all_email_ipw", {})
 policy_values = metrics.get("policy_value_ipw", {})
 all_email = metrics.get("all_email_value_ipw", {})
