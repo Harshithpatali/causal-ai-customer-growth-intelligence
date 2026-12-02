@@ -211,10 +211,27 @@ def analyze_randomized_retention_experiment(
     ).astype(float)
 
     observed_counts = np.asarray([n_treatment, n_control], dtype=float)
-    expected_counts = np.asarray([
-        len(data) * expected_treatment_share,
-        len(data) * (1 - expected_treatment_share),
-    ], dtype=float)
+    if "assignment_probability" in data.columns:
+        assignment_probability = pd.to_numeric(
+            data["assignment_probability"], errors="coerce"
+        ).to_numpy(dtype=float)
+        if (
+            not np.isfinite(assignment_probability).all()
+            or np.any((assignment_probability <= 0) | (assignment_probability >= 1))
+        ):
+            raise ValueError("assignment_probability must be finite and strictly between zero and one")
+        expected_treatment_count = float(assignment_probability.sum())
+        expected_control_count = float((1.0 - assignment_probability).sum())
+        expected_share_reported = float(assignment_probability.mean())
+        sample_ratio_source = "sum of per-customer assignment probabilities"
+    else:
+        expected_treatment_count = float(len(data) * expected_treatment_share)
+        expected_control_count = float(len(data) * (1 - expected_treatment_share))
+        expected_share_reported = float(expected_treatment_share)
+        sample_ratio_source = "configured expected_treatment_share"
+    expected_counts = np.asarray(
+        [expected_treatment_count, expected_control_count], dtype=float
+    )
     srm_statistic, srm_p_value = chisquare(observed_counts, f_exp=expected_counts)
     sample_ratio_mismatch = bool(srm_p_value < sample_ratio_mismatch_alpha)
     sufficiently_sized = bool(
@@ -241,7 +258,8 @@ def analyze_randomized_retention_experiment(
             "treatment_units": n_treatment,
             "control_units": n_control,
             "treatment_share_observed": float(n_treatment / len(data)),
-            "treatment_share_expected": float(expected_treatment_share),
+            "treatment_share_expected": expected_share_reported,
+            "sample_ratio_expected_count_source": sample_ratio_source,
             "minimum_arm_size": int(minimum_arm_size),
         },
         "arm_means": {
