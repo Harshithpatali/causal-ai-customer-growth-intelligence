@@ -7,12 +7,13 @@ The existing single holdout benchmark is useful, but its policy estimates depend
 ## Procedure
 
 1. Preserve the original three randomized arms and stratify folds by the original arm label.
-2. For each fold, fit the T-, S- and X-learners on the other folds.
-3. Predict each held-out observation's uplift score and potential outcomes under no email and pooled email.
-4. Pool the out-of-fold predictions and rank observations separately for each learner.
-5. Evaluate top-k policies at 10%, 25%, 50%, 66.7%, 75% and 100% contact budgets.
-6. Estimate policy value using both the known-propensity Horvitz-Thompson estimator and a cross-fitted doubly-robust score.
-7. Compare each policy with email-everyone and email-nobody using paired row-level bootstrap intervals.
+2. For each outer fold, fit T-, S-, X- and R-learners on the other folds and generate held-out predictions.
+3. Fit an R-learner using an inner cross-fitted pooled outcome regression, the known randomized propensity, and a weighted residual-on-residual effect model.
+4. Predict each held-out observation's uplift score and potential outcomes under no email and pooled email.
+5. Pool the out-of-fold predictions and rank observations separately for each learner.
+6. Evaluate top-k policies at 10%, 25%, 50%, 66.7%, 75% and 100% contact budgets.
+7. Estimate policy value using both the known-propensity Horvitz-Thompson estimator and a cross-fitted doubly-robust score.
+8. Compare each policy with email-everyone and email-nobody using paired row-level bootstrap intervals.
 
 ## Estimators
 
@@ -23,6 +24,14 @@ $$
 \frac{\mathbb{1}(A_i=\pi(X_i))Y_i}
 {e^{\pi(X_i)}(1-e)^{1-\pi(X_i)}}.
 $$
+
+The R-learner uses the Robinson residualization objective. With known assignment propensity e=2/3, define r_i=A_i-e and estimate m(X)=E[Y|X] out of fold. The effect function is fitted by minimizing
+
+$
+\sum_i \left\{(Y_i-\widehat m_{-i}(X_i))-r_i\tau(X_i)\right\}^2,
+$
+
+which is implemented as a weighted regression of $(Y_i-\widehat m_{-i}(X_i))/r_i$ with sample weight $r_i^2$. The R-learner's policy value is evaluated with the same held-out design-based estimator; its doubly-robust nuisance functions are the cross-fitted T-learner potential-outcome predictions.
 
 The doubly-robust policy score is
 
