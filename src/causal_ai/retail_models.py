@@ -402,6 +402,9 @@ def fit_retail_models(
         "retention_brier_beats_development_prevalence": (
             retention_test_metrics["brier_score"] < test_prior_baseline["brier_score"]
         ),
+        "retention_probability_calibration_gap_within_10pp": (
+            abs(retention_test_metrics["predicted_minus_observed_prevalence"]) <= 0.10
+        ),
         "retention_top_decile_lift_above_one": (
             retention_test_metrics["top_decile_lift"] > 1.0
         ),
@@ -418,6 +421,9 @@ def fit_retail_models(
         ),
         "expected_revenue_beats_historical_run_rate_baseline": (
             expected_revenue_metrics["mae"] < run_rate_baseline_metrics["mae"]
+        ),
+        "expected_revenue_beats_zero_baseline": (
+            expected_revenue_metrics["mae"] < zero_baseline_metrics["mae"]
         ),
     }
 
@@ -453,6 +459,9 @@ def fit_retail_models(
             ),
             "test_forecast_mae_improvement_vs_run_rate_baseline": float(
                 run_rate_baseline_metrics["mae"] - expected_revenue_metrics["mae"]
+            ),
+            "test_forecast_mae_improvement_vs_zero_baseline": float(
+                zero_baseline_metrics["mae"] - expected_revenue_metrics["mae"]
             ),
             "baseline_checks": benchmark_checks,
             "recommendations_pass_predictive_benchmarks": bool(all(benchmark_checks.values())),
