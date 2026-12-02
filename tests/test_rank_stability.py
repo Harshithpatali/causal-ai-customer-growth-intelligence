@@ -27,7 +27,7 @@ def test_rank_stability_covers_all_learners_and_valid_ranges(tmp_path):
     result = run_rank_stability(
         _frame(), n_bootstrap=10, n_estimators=20, artifact_path=output
     )
-    assert set(result["learners"]) == {"T-learner", "S-learner", "X-learner", "R-learner"}
+    assert set(result["learners"]) == {"T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble"}
     for row in result["learners"].values():
         assert -1 <= row["mean_spearman_vs_point_ranking"] <= 1
         assert 0 <= row["mean_top_budget_jaccard"] <= 1
