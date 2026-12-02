@@ -1106,3 +1106,8 @@ The model/feature/budget grid remains exploratory. Holm adjustment addresses the
 ### Consensus ranking experiment
 
 To test whether combining partially different uplift rankings reduces sensitivity to any one learner, the benchmark now includes a **consensus rank ensemble**. It converts each T/S/X/R score vector to within-sample percentile ranks and averages those ranks. This avoids averaging raw scores with different scales. The consensus is evaluated as a separate targeting policy on the same holdouts and out-of-fold folds; it is not assumed to be better. Its rank correlation, top-budget Jaccard overlap and paired policy-value contrasts are reported alongside the individual learners. A stability gain is useful only if policy value is not sacrificed.
+
+
+## Profit-oriented policy pipeline
+
+A leakage-safe T/S/X/R pipeline with a stratified train/validation/untouched-test design is documented in reports/PROFIT_ORIENTED_PIPELINE.md. It selects thresholds from finance-supplied contribution margin, contact cost and campaign budget, then applies a one-shot promotion gate against both randomized baselines. The workflow is manual because the final test must not be repeatedly inspected during tuning.
