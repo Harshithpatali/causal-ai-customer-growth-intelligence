@@ -402,6 +402,9 @@ def fit_retail_models(
         "retention_brier_beats_development_prevalence": (
             retention_test_metrics["brier_score"] < test_prior_baseline["brier_score"]
         ),
+        "retention_brier_beats_recency_baseline": (
+            retention_test_metrics["brier_score"] < recency_test_metrics["brier_score"]
+        ),
         "retention_probability_calibration_gap_within_10pp": (
             abs(retention_test_metrics["predicted_minus_observed_prevalence"]) <= 0.10
         ),
