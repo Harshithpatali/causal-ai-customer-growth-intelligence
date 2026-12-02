@@ -1,4 +1,4 @@
-"""Retail customer profit intelligence: value, retention and scenario planning."""
+"""Retail customer intelligence with separate predictive and causal evidence."""
 from __future__ import annotations
 
 import json
@@ -18,8 +18,8 @@ st.set_page_config(
 )
 st.title("Customer Profit Intelligence")
 st.caption(
-    "E-commerce decision support built on public transaction data. "
-    "Historical sales are observed; contribution, retention impact and acquisition economics are scenarios."
+    "Observed transaction performance and temporally validated customer forecasts. "
+    "Actual contribution and retention impact require company cost data and randomized experiments."
 )
 
 
@@ -50,7 +50,7 @@ if SCORES_PATH.exists():
 if report is None:
     st.info(
         "The public retail pipeline has not been run in this repository yet. "
-        "Run the local pipeline or launch the Retail Profit Intelligence public-data build workflow in GitHub Actions."
+        "Run the local pipeline or launch the Retail Profit Intelligence public-data build workflow."
     )
     st.code(
         "pip install -r requirements-dev.txt\n"
@@ -63,7 +63,7 @@ if report is not None:
     evaluation = report["customer_model_evaluation"]["temporal_evaluation"]
     source = report["dataset"]
 
-    st.subheader("Commercial baseline")
+    st.subheader("Observed commercial baseline")
     st.caption(
         "Observed transaction window: "
         + baseline["feature_period_start"]
@@ -92,174 +92,140 @@ if report is not None:
         st.dataframe(product_frame, use_container_width=True, hide_index=True)
 
     st.divider()
-    st.subheader("90-day retention risk — temporal holdout")
+    st.subheader("Rolling-origin model development")
+    rolling = evaluation.get("rolling_origin_validation", {})
+    fold_rows = rolling.get("folds", [])
+    r1, r2, r3 = st.columns(3)
+    r1.metric("Expanding-window folds", format(rolling.get("fold_count", len(fold_rows)), ","))
+    r2.metric("Selected retention model", evaluation.get("selected_retention_model", "—"))
+    r3.metric("Selected net-revenue model", evaluation.get("selected_revenue_model", "—"))
+    if fold_rows:
+        selected_retention = evaluation.get("selected_retention_model")
+        selected_revenue = evaluation.get("selected_revenue_model")
+        compact_folds = []
+        for fold in fold_rows:
+            retention_fold = fold.get("retention_candidates", {}).get(selected_retention, {})
+            revenue_fold = fold.get("revenue_candidates", {}).get(selected_revenue, {})
+            compact_folds.append({
+                "Validation origin": fold.get("validation_snapshot"),
+                "Training snapshots": len(fold.get("training_snapshots", [])),
+                "Training rows": fold.get("training_rows"),
+                "Validation rows": fold.get("validation_rows"),
+                "Retention AP": retention_fold.get("average_precision"),
+                "Retention Brier": retention_fold.get("brier_score"),
+                "Revenue MAE (GBP)": revenue_fold.get("mae"),
+            })
+        st.dataframe(pd.DataFrame(compact_folds), use_container_width=True, hide_index=True)
+    st.caption(
+        "Every fold trains only on earlier snapshots whose 90-day labels have matured. "
+        "Candidate selection and calibration use development folds; the final later holdout is never used to fit them."
+    )
+
+    st.divider()
+    st.subheader("Final untouched temporal holdout")
     retention = evaluation["test_retention_metrics"]
     a, b, c, d = st.columns(4)
-    a.metric("Test ROC-AUC", format(retention["roc_auc"], ".3f"))
-    b.metric("Test average precision", format(retention["average_precision"], ".3f"))
-    c.metric("Test Brier score", format(retention["brier_score"], ".4f"))
-    d.metric("Top-decile churn lift", format(retention["top_decile_lift"], ".2f") + "×")
-    st.write(
-        "Selected model: **"
-        + evaluation["selected_retention_model"]
-        + "** · Selection metric: validation average precision · "
-        + format(evaluation["test_cohort_n"], ",")
-        + " customers in the later test snapshot."
-    )
+    a.metric("Holdout ROC-AUC", format(retention["roc_auc"], ".3f"))
+    b.metric("Holdout average precision", format(retention["average_precision"], ".3f"))
+    c.metric("Holdout Brier score", format(retention["brier_score"], ".4f"))
+    d.metric("Top-decile inactivity lift", format(retention["top_decile_lift"], ".2f") + "×")
     st.caption(
-        "The target is no positive-net purchase in the next 90 days. This is a behavioural "
-        "inactivity proxy, not contractual churn. Predicting inactivity is not the same as "
-        "proving that a retention offer will change a customer's behaviour."
+        "Holdout snapshot: "
+        + str(evaluation.get("final_holdout_snapshot", report["temporal_protocol"].get("test_snapshot", "—")))
+        + " · "
+        + format(evaluation.get("test_cohort_n", 0), ",")
+        + " customers. The target is no positive-net purchase in the following 90 days; it is a behavioural inactivity proxy, not contractual churn."
     )
 
-    expected_revenue = evaluation["test_expected_revenue_metrics"]
-    mean_baseline = evaluation["test_mean_baseline_revenue_metrics"]
-    r1, r2, r3 = st.columns(3)
-    r1.metric("90-day expected-revenue MAE", money(expected_revenue["mae"]))
-    r2.metric("Mean baseline MAE", money(mean_baseline["mae"]))
-    r3.metric(
-        "MAE improvement vs baseline",
-        money(evaluation["test_forecast_mae_improvement_vs_mean_baseline"]),
-    )
-    st.caption(
-        "Revenue is a predictive target that includes signed returns. It is not contribution "
-        "margin, profit, or a causal estimate."
-    )
-
-    st.subheader("Simple-baseline checks")
     prior_baseline = evaluation.get("test_prior_baseline_metrics", {})
     recency_baseline = evaluation.get("test_recency_baseline_metrics", {})
-    conditional_metrics = evaluation.get("test_conditional_revenue_metrics") or {}
-    conditional_baselines = evaluation.get("test_conditional_revenue_candidate_metrics", {})
-    median_conditional = conditional_baselines.get("conditional_median_baseline", {})
+    expected_revenue = evaluation["test_expected_revenue_metrics"]
+    mean_baseline = evaluation["test_mean_baseline_revenue_metrics"]
     run_rate_baseline = evaluation.get("test_historical_run_rate_baseline_revenue_metrics", {})
-    gate_checks = evaluation.get("baseline_checks", {})
-    q1, q2, q3, q4 = st.columns(4)
-    q1.metric("Prior Brier baseline", format(prior_baseline.get("brier_score", float("nan")), ".4f"))
-    q2.metric("Recency-only AP", format(recency_baseline.get("average_precision", float("nan")), ".3f"))
-    q3.metric("Conditional revenue MAE", money(conditional_metrics.get("mae")))
-    q4.metric("Median conditional MAE", money(median_conditional.get("mae")))
     zero_baseline = evaluation.get("test_zero_baseline_revenue_metrics", {})
-    q5, q6, q7 = st.columns(3)
-    q5.metric("Expected-revenue run-rate MAE", money(run_rate_baseline.get("mae")))
-    q6.metric("Zero-revenue baseline MAE", money(zero_baseline.get("mae")))
-    q7.metric(
+    median_baseline = evaluation.get("test_median_baseline_revenue_metrics", {})
+    st.subheader("Direct 90-day net-revenue forecast")
+    st.caption(
+        "This model directly predicts signed future net revenue for every customer, including return-only outcomes. "
+        "It does not multiply a repeat probability by an unstable conditional-value estimate."
+    )
+    rv1, rv2, rv3 = st.columns(3)
+    rv1.metric("Selected model MAE", money(expected_revenue["mae"]))
+    rv2.metric("Development-mean MAE", money(mean_baseline["mae"]))
+    rv3.metric("Historical run-rate MAE", money(run_rate_baseline.get("mae")))
+    rv4, rv5, rv6 = st.columns(3)
+    rv4.metric("Zero-revenue MAE", money(zero_baseline.get("mae")))
+    rv5.metric("Development-median MAE", money(median_baseline.get("mae")))
+    rv6.metric(
         "MAE improvement vs run-rate",
         money(evaluation.get("test_forecast_mae_improvement_vs_run_rate_baseline")),
     )
+    st.caption(
+        "A lower MAE is better. Net revenue is not contribution margin or profit; all forecast metrics are evaluated on the final time-based holdout."
+    )
+
+    st.subheader("Predictive release checks")
+    gate_checks = evaluation.get("baseline_checks", {})
     benchmark_labels = {
-        "retention_average_precision_beats_random_prevalence": "Retention ranking beats prevalence baseline",
+        "retention_average_precision_beats_random_prevalence": "Retention ranking beats prevalence reference",
         "retention_average_precision_beats_recency_baseline": "Retention ranking beats recency-only model",
         "retention_brier_beats_development_prevalence": "Retention Brier beats development-prior baseline",
         "retention_brier_beats_recency_baseline": "Retention Brier beats recency-only model",
-        "retention_probability_calibration_gap_within_10pp": "Retention probability calibration gap is within 10 percentage points",
+        "retention_probability_calibration_gap_within_10pp": "Retention calibration gap is within 10 percentage points",
         "retention_top_decile_lift_above_one": "Retention top-decile lift exceeds 1.0",
-        "conditional_revenue_beats_median_baseline": "Conditional revenue beats median baseline",
-        "expected_revenue_beats_development_mean_baseline": "Expected revenue beats development-mean baseline",
-        "expected_revenue_beats_historical_run_rate_baseline": "Expected revenue beats historical run-rate baseline",
-        "expected_revenue_beats_zero_baseline": "Expected revenue beats zero-revenue baseline",
+        "expected_revenue_beats_development_mean_baseline": "Revenue forecast beats development-mean baseline",
+        "expected_revenue_beats_development_median_baseline": "Revenue forecast beats development-median baseline",
+        "expected_revenue_beats_historical_run_rate_baseline": "Revenue forecast beats historical run-rate baseline",
+        "expected_revenue_beats_zero_baseline": "Revenue forecast beats zero-revenue baseline",
     }
     failed_checks = [
         label for key, label in benchmark_labels.items()
         if not gate_checks.get(key, False)
     ]
+    checks_frame = pd.DataFrame([
+        {"Predictive check": label, "Passed": bool(gate_checks.get(key, False))}
+        for key, label in benchmark_labels.items()
+    ])
+    st.dataframe(checks_frame, use_container_width=True, hide_index=True)
     if evaluation.get("recommendations_pass_predictive_benchmarks", False):
         st.success(
-            "All predictive benchmark checks passed on the historical holdout. "
-            "This still does not establish incremental campaign contribution or causal uplift."
+            "Predictive benchmark checks passed. This is not evidence of incremental campaign contribution or causal uplift."
         )
     else:
         st.warning(
-            "Predictive benchmark gate NOT PASSED. Customer-level retention allocations are "
-            "withheld. Failed checks: " + "; ".join(failed_checks)
+            "Predictive release gate NOT PASSED. Customer-level retention and revenue recommendations remain disabled. "
+            "Failed checks: " + "; ".join(failed_checks)
         )
 
     st.divider()
-    st.subheader("Retention campaign budget planner")
-    if customer_scores is not None and not customer_scores.empty:
-        with st.form("retention_scenario"):
-            left, right = st.columns(2)
-            with left:
-                margin = st.slider(
-                    "Contribution margin assumption",
-                    min_value=0.05, max_value=0.90, value=0.35, step=0.05,
-                )
-                save_rate = st.slider(
-                    "Assumed save rate among contacted at-risk customers",
-                    min_value=0.0, max_value=0.50, value=0.10, step=0.01,
-                )
-            with right:
-                contact_cost = st.number_input(
-                    "Cost per retention contact (GBP)",
-                    min_value=0.0, value=0.25, step=0.05,
-                )
-                budget = st.number_input(
-                    "Retention campaign budget (GBP)",
-                    min_value=0.0, value=1000.0, step=100.0,
-                )
-            st.form_submit_button("Calculate scenario allocation")
-
-        from causal_ai.retail_economics import allocate_retention_budget
-
-        if not evaluation.get("recommendations_pass_predictive_benchmarks", False):
-            st.warning(
-                "Allocation output is withheld because the predictive models have not passed "
-                "all simple-baseline checks. This panel is not currently a customer targeting recommendation."
-            )
-        else:
-            allocation = allocate_retention_budget(
-                customer_scores,
-                budget=budget,
-                contribution_margin=margin,
-                assumed_save_rate=save_rate,
-                contact_cost=contact_cost,
-            )
-            roi = (
-                allocation["expected_net_contribution"] / allocation["marketing_cost"]
-                if allocation["marketing_cost"] > 0 else None
-            )
-            s1, s2, s3, s4 = st.columns(4)
-            s1.metric("Customers selected", format(allocation["customers_targeted"], ","))
-            s2.metric("Campaign spend", money(allocation["marketing_cost"]))
-            s3.metric("Scenario net contribution", money(allocation["expected_net_contribution"]))
-            s4.metric("Scenario contribution ROI", format(roi, ".2f") + "×" if roi is not None else "—")
-            selected = allocation["selected"]
-            selected_columns = [
-                "customer_id",
-                "probability_of_churn_90d",
-                "predicted_revenue_if_repeat_90d",
-                "scenario_incremental_revenue",
-                "expected_net_contribution",
-            ]
-            st.dataframe(
-                selected[selected_columns].head(25),
-                use_container_width=True,
-                hide_index=True,
-            )
-            st.warning(
-                "This is a scenario allocator, not an experimentally validated retention policy. "
-                "The save rate is an input assumption. Do not send offers based on these scores "
-                "until a randomized retention test measures incremental contribution."
-            )
-        st.caption(
-            "The saved customer-score file is generated from the public UCI sample. "
-            "Never commit or publicly expose real company customer-level scores or identifiers."
-        )
-    else:
-        st.info(
-            "Customer-level scores are not available. Run the public-data pipeline locally "
-            "to generate the customer-score file for scenario allocation."
-        )
+    st.subheader("Randomized retention experiment")
+    st.write(
+        "The public transaction dataset cannot tell us which customers were offered retention campaigns or what those offers changed. "
+        "Do not convert inactivity probabilities into treatment effects or campaign ROI."
+    )
+    st.markdown(
+        "The company experiment analysis estimates **incremental 90-day contribution per eligible randomized customer** "
+        "using original treatment assignment (intent to treat), including customers with zero purchases."
+    )
+    st.code(
+        "python scripts/analyze_retention_experiment.py "
+        "--input /secure/path/retention_experiment.csv "
+        "--output /secure/path/retention_experiment_itt.json",
+        language="bash",
+    )
+    st.caption(
+        "The input is one row per eligible randomized customer and includes net revenue after discounts/returns, "
+        "COGS, fulfilment, payment, service, refund-handling and campaign costs. Keep company data and identifiers out of this public repository."
+    )
 
     st.divider()
-    st.subheader("Customer acquisition affordability")
+    st.subheader("Customer acquisition affordability — assumption only")
     if not evaluation.get("recommendations_pass_predictive_benchmarks", False):
         st.warning(
-            "The predictive revenue model has not passed all simple-baseline checks. "
-            "Treat CAC affordability figures below as illustrative arithmetic, not an acquisition bid."
+            "The revenue model has not passed all predictive benchmarks. Treat this calculator as illustrative arithmetic, not an acquisition bid."
         )
     default_revenue = (
-        float(customer_scores["predicted_unconditional_revenue_90d"].mean())
+        max(0.0, float(customer_scores["predicted_unconditional_revenue_90d"].mean()))
         if customer_scores is not None
         and "predicted_unconditional_revenue_90d" in customer_scores.columns
         else 25.0
@@ -270,7 +236,7 @@ if report is not None:
             min_value=0.0, value=default_revenue, step=5.0,
         )
         acquisition_margin = st.slider(
-            "Contribution margin for acquisition scenario",
+            "Contribution margin assumption",
             min_value=0.05, max_value=0.90, value=0.35, step=0.05,
             key="acquisition_margin",
         )
@@ -306,11 +272,11 @@ if report is not None:
     )
     st.caption(
         "The source has no acquisition channel, acquisition spend or long-run customer history. "
-        "This is an affordability calculator using explicit assumptions, not observed CAC or LTV."
+        "This is an affordability calculator using assumptions, not observed CAC or LTV."
     )
 
     st.divider()
-    st.subheader("Discount break-even calculator")
+    st.subheader("Discount break-even calculator — assumption only")
     with st.form("discount_scenario"):
         discount_margin = st.slider(
             "Assumed contribution margin before discount",
@@ -333,8 +299,7 @@ if report is not None:
     else:
         st.error(discount_result["interpretation"])
     st.caption(
-        "This is unit-economics arithmetic, not estimated price elasticity. The transaction "
-        "dataset has no randomized price or discount assignment."
+        "This is unit-economics arithmetic, not estimated price elasticity. The transaction dataset has no randomized price assignment."
     )
 
     st.divider()
@@ -345,22 +310,22 @@ if report is not None:
     )
     st.markdown(
         "- [UCI Online Retail II dataset](https://archive.ics.uci.edu/dataset/502/online+retail+ii)\n"
-        "- [Research and model limitations](../reports/RETAIL_PROFIT_INTELLIGENCE.md)\n"
+        "- [Rolling-origin model evaluation](../reports/RETAIL_PROFIT_INTELLIGENCE.md)\n"
+        "- [Company data contract](../docs/RETAIL_COMPANY_DATA_CONTRACT.md)\n"
+        "- [Randomized experiment protocol](../docs/RETAIL_RANDOMIZED_EXPERIMENT_PROTOCOL.md)\n"
         "- [Commercial data requirements](../reports/RETAIL_DATA_REQUIREMENTS.md)"
     )
 
 else:
     st.subheader("Business capabilities")
     st.markdown(
-        "- Customer value and RFM analytics\n"
-        "- 90-day repeat-purchase and behavioural churn risk\n"
-        "- Budget-constrained retention scenarios\n"
-        "- CAC affordability and payback scenarios\n"
-        "- Discount break-even analysis\n"
-        "- Product and return performance"
+        "- Observed customer, product, sales and return analytics\n"
+        "- Expanding-window retention risk validation and calibration\n"
+        "- Direct 90-day net-revenue forecasting with baseline comparisons\n"
+        "- Randomized retention experiment analysis for company data\n"
+        "- CAC affordability and discount break-even arithmetic"
     )
     st.warning(
-        "COGS, acquisition costs, marketing exposure and randomized offer outcomes are not in "
-        "the public dataset. The commercial profit layer must remain scenario-based until those "
-        "inputs are supplied."
+        "The public dataset has no COGS, acquisition costs, randomized campaign assignments or offer outcomes. "
+        "Actual contribution and causal retention impact require company data."
     )
