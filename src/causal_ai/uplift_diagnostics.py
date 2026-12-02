@@ -38,31 +38,36 @@ def _rank_auc(scores: np.ndarray, treatment: np.ndarray, outcome: np.ndarray,
         raise ValueError("Ranking inputs must be finite")
     if not 0 < propensity < 1 or not np.isin(treatment, [0, 1]).all():
         raise ValueError("Invalid randomized propensity or treatment vector")
+    if treatment.sum() == 0 or treatment.sum() == n:
+        raise ValueError("Ranking sample must include both randomized arms")
     order = np.argsort(-scores, kind="mergesort")
     a, y = treatment[order], outcome[order]
-    treat_total = max(int(a.sum()), 1)
-    control_total = max(int((1-a).sum()), 1)
-    cumulative_treat = np.cumsum(a * y / propensity)
-    cumulative_control = np.cumsum((1-a) * y / (1-propensity))
-    k = np.arange(1, n+1, dtype=float)
-    treated_fraction = np.cumsum(a) / k
-    control_fraction = 1.0 - treated_fraction
-    # Inverse-propensity cumulative response-per-contact lift.
-    treated_mean = cumulative_treat / np.maximum(np.cumsum(a), 1)
-    control_mean = cumulative_control / np.maximum(np.cumsum(1-a), 1)
-    uplift_curve = treated_mean - control_mean
-    uplift_curve[np.cumsum(a) == 0] = 0.0
-    uplift_curve[np.cumsum(1-a) == 0] = 0.0
+    k = np.arange(1, n + 1, dtype=float)
+    x = np.concatenate(([0.0], k / n))
+    cumulative_treat_y = np.cumsum(a * y)
+    cumulative_control_y = np.cumsum((1-a) * y)
+    cumulative_treat_n = np.cumsum(a)
+    cumulative_control_n = np.cumsum(1-a)
 
-    # Random-policy reference at each population fraction is the overall ATE.
-    overall_ate = (
-        (a*y).sum()/max(a.sum(),1) - ((1-a)*y).sum()/max((1-a).sum(),1)
+    # Standard randomized-trial Qini gain: contacted population's
+    # treated-minus-control outcome contrast relative to random targeting.
+    tau_hat = outcome[treatment == 1].mean() - outcome[treatment == 0].mean()
+    qini_gain = (
+        cumulative_treat_y / propensity
+        - cumulative_control_y / (1-propensity)
+        - (k / n) * n * tau_hat
     )
-    x = k / n
+    qini_curve = np.concatenate(([0.0], qini_gain / n))
+    qini_area = float(np.trapezoid(qini_curve, x))
+
+    # Normalized cumulative treated/control mean difference at each depth.
+    treated_mean = cumulative_treat_y / np.maximum(cumulative_treat_n, 1)
+    control_mean = cumulative_control_y / np.maximum(cumulative_control_n, 1)
+    uplift_curve = treated_mean - control_mean
+    uplift_curve[(cumulative_treat_n == 0) | (cumulative_control_n == 0)] = 0.0
+    uplift_curve = np.concatenate(([0.0], uplift_curve))
     auuc = float(np.trapezoid(uplift_curve, x))
-    random_area = float(overall_ate * x[-1])
-    qini_curve = cumulative_treat - (np.cumsum(a)/n) * (y[a==1].sum()/propensity if a.sum() else 0)
-    qini_area = float(np.trapezoid(qini_curve / n, x))
+    random_area = float(tau_hat)
     return {
         "auuc": auuc,
         "qini": qini_area,
