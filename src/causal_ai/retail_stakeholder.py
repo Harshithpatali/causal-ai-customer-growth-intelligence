@@ -30,6 +30,7 @@ def build_stakeholder_context(
     evidence_limits,
     product_demand_forecast=None,
     company_evidence: dict[str, Any] | None = None,
+    public_economics_scenario: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Whitelist aggregate evidence; never pass transaction or customer-level rows."""
     context = {
@@ -99,6 +100,49 @@ def build_stakeholder_context(
         ],
         "evidence_limits": [str(item)[:180] for item in list(evidence_limits)[:8]],
     }
+    if public_economics_scenario and public_economics_scenario.get("status") == "available":
+        provenance = public_economics_scenario.get("data_provenance", {})
+        sensitivity = public_economics_scenario.get("recent_180_day_sensitivity", [])
+        scenario_rows = []
+        for row in sensitivity[:3]:
+            scenario_rows.append({
+                "case": row.get("scenario"),
+                "gross_revenue": _finite(row.get("gross_revenue")),
+                "net_revenue_after_returns": _finite(row.get("net_revenue_after_returns")),
+                "estimated_operating_contribution": _finite(row.get("estimated_operating_contribution")),
+                "estimated_contribution_margin": _finite(row.get("estimated_contribution_margin_on_gross_revenue")),
+                "assumed_cogs_rate": _finite(row.get("assumed_cogs_rate")),
+                "assumed_return_cogs_recovery_rate": _finite(row.get("assumed_return_cogs_recovery_rate")),
+                "currency": row.get("currency", "GBP"),
+            })
+        evaluation = public_economics_scenario.get("base_case_model_evaluation", {})
+        purchase = evaluation.get("purchase", {})
+        contribution = evaluation.get("contribution", {})
+        purchase_metrics = purchase.get("holdout_metrics", {})
+        contribution_metrics = contribution.get("holdout_metrics", {})
+        baseline_metrics = contribution.get("baseline_metrics", {})
+        context["public_data_economics_scenario"] = {
+            "interpretation": "Illustrative sensitivity only: UCI transaction events are observed, but contribution costs and financial labels are generated from assumptions. Not actual company profit or production financial forecast accuracy.",
+            "transaction_events": provenance.get("transaction_events"),
+            "financial_cost_provenance": provenance.get("cogs_fulfilment_payment_service_and_return_handling_costs"),
+            "actual_company_finance_data_available": bool(provenance.get("actual_company_finance_data_available", False)),
+            "recent_180_day_sensitivity": scenario_rows,
+            "base_case_model_evaluation": {
+                "status": evaluation.get("status"),
+                "final_holdout_snapshot": evaluation.get("final_holdout_snapshot"),
+                "purchase_model": purchase.get("selected_model"),
+                "purchase_average_precision": _finite(purchase_metrics.get("average_precision")),
+                "purchase_prevalence_baseline": _finite(purchase_metrics.get("average_precision_baseline")),
+                "contribution_model": contribution.get("selected_model"),
+                "scenario_contribution_mae": _finite(contribution_metrics.get("mae")),
+                "run_rate_baseline_mae": _finite(baseline_metrics.get("historical_run_rate", {}).get("mae")),
+                "mean_baseline_mae": _finite(baseline_metrics.get("mean_baseline", {}).get("mae")),
+                "financial_target_provenance": evaluation.get("financial_target_provenance", "not_applicable"),
+            },
+            "operational_recommendations_enabled": False,
+            "customer_targeting_enabled": False,
+            "budget_allocation_enabled": False,
+        }
     if company_evidence:
         data = company_evidence.get("data_summary", {})
         models = company_evidence.get("model_report", {})
@@ -175,7 +219,7 @@ def generate_stakeholder_explanation(
                     "Call out failed predictive release gates and uncertainty. If evidence is missing, say "
                     "what data the company must collect. Give a concise executive summary, 3-5 insights, "
                     "near-term actions with KPIs, forecast caveats and a short limitations section. "
-                    "Never imply correlation proves causation. Do not request or reveal customer identities."
+                    "Never imply correlation proves causation. Treat public-data contribution scenarios as assumption-based illustrations, never as actual company profit or verified financial performance. Explain this clearly. Do not request or reveal customer identities."
                 ),
             },
             {

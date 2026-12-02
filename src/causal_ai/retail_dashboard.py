@@ -672,7 +672,7 @@ def _render_optimization(analytics, forecast, currency, company_result=None, inv
 
 
 
-def _render_action_plan(analytics, forecast, model_evidence, dataset_name, currency, company_result=None, inventory_plan=None):
+def _render_action_plan(analytics, forecast, model_evidence, dataset_name, currency, company_result=None, inventory_plan=None, public_economics_scenario=None):
     st.header("6. Business action plan")
     st.write("Prioritize actions by the quality of the evidence, the business risk and the next measurement needed.")
     limits = [
@@ -729,7 +729,7 @@ def _render_action_plan(analytics, forecast, model_evidence, dataset_name, curre
         "Groq turns the verified aggregate evidence into a management-ready narrative. Python remains responsible for metrics, statistical tests, forecasts and business rules."
     )
     st.info(
-        "Only aggregate KPIs, short monthly summaries, top product/market summaries, model validation metrics and the action plan are sent to Groq. Raw transaction rows, customer identifiers and customer-level prediction scores are not included."
+        "Only aggregate KPIs, short monthly summaries, top product/market summaries, model validation metrics, clearly labelled public-data cost scenarios and the action plan are sent to Groq. Raw transaction rows, customer identifiers and customer-level prediction scores are not included."
     )
     try:
         configured_key = st.secrets.get("GROQ_API_KEY", "")
@@ -748,7 +748,7 @@ def _render_action_plan(analytics, forecast, model_evidence, dataset_name, curre
             "- What happened in sales, returns, products and customer behaviour\n"
             "- What the short-horizon forecast does and does not say\n"
             "- Operational actions and measurable KPIs\n"
-            "- Failed model gates, assumptions and missing company data\n"
+            "- Failed model gates, assumption-based contribution scenarios and missing company data\n"
             "- What management should measure next"
         )
     if not api_key:
@@ -767,6 +767,7 @@ def _render_action_plan(analytics, forecast, model_evidence, dataset_name, curre
             evidence_limits=limits,
             product_demand_forecast=forecast.get('product_demand', []),
             company_evidence=company_result,
+            public_economics_scenario=public_economics_scenario,
         )
         with st.spinner("Writing the stakeholder explanation from aggregate evidence..."):
             try:
@@ -977,6 +978,7 @@ def run_dashboard():
         _render_action_plan(
             analytics, forecast, model_evidence, dataset_name, currency,
             company_result, inventory_plan,
+            report.get("public_economics_scenario") if is_reference and company_result is None else None,
         )
 
     if uploaded_file is not None and stage != STAGES[0]:
