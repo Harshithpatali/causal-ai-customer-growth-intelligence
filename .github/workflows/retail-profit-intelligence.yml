@@ -16,6 +16,7 @@ on:
       - "src/causal_ai/retail_dashboard.py"
       - "src/causal_ai/retail_stakeholder.py"
       - "src/causal_ai/retail_company.py"
+      - "src/causal_ai/retail_scenarios.py"
       - "src/causal_ai/retail_experiments.py"
       - "scripts/run_retail_profit_pipeline.py"
       - "scripts/analyze_retention_experiment.py"
@@ -52,7 +53,7 @@ jobs:
       - name: Compile source and tests
         run: python -m compileall -q app.py src scripts tests
       - name: Run retail unit and integration tests
-        run: pytest -q tests/test_retail_data.py tests/test_retail_features.py tests/test_retail_models.py tests/test_retail_economics.py tests/test_retail_experiments.py tests/test_retail_analytics.py tests/test_retail_stakeholder.py tests/test_retail_company.py tests/test_retail_pipeline_page.py
+        run: pytest -q tests/test_retail_data.py tests/test_retail_features.py tests/test_retail_models.py tests/test_retail_economics.py tests/test_retail_experiments.py tests/test_retail_analytics.py tests/test_retail_stakeholder.py tests/test_retail_company.py tests/test_retail_scenarios.py tests/test_retail_pipeline_page.py
       - name: Download UCI Online Retail II and build retail intelligence
         run: |
           python scripts/run_retail_profit_pipeline.py \
@@ -92,6 +93,13 @@ jobs:
           assert "future_net_revenue_90d" not in scores.columns
           assert report["dataset"]["cost_data_available"] is False
           assert report["dataset"]["marketing_treatment_available"] is False
+          scenario = report["public_economics_scenario"]
+          assert scenario["status"] == "available"
+          assert len(scenario["recent_180_day_sensitivity"]) == 3
+          assert scenario["decision_policy"]["customer_targeting_enabled"] is False
+          assert scenario["decision_policy"]["budget_allocation_enabled"] is False
+          assert scenario["data_provenance"]["actual_company_finance_data_available"] is False
+          assert scenario["base_case_model_evaluation"]["operational_recommendations_enabled"] is False
           PY
       - name: Publish workflow artifacts
         uses: actions/upload-artifact@v4

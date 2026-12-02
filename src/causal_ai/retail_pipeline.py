@@ -12,6 +12,7 @@ from .retail_data import load_online_retail_ii
 from .retail_features import build_customer_snapshot
 from .retail_models import fit_retail_models
 from .retail_analytics import summarize_transactions
+from .retail_scenarios import build_public_economics_scenario
 
 
 DEFAULT_ROLLING_ORIGINS = [
@@ -192,8 +193,13 @@ def run_retail_profit_pipeline(
     first_origin = origins[0].date().isoformat()
     second_origin = origins[1].date().isoformat()
     final_date_text = final_cutoff.date().isoformat()
+    public_economics_scenario = build_public_economics_scenario(
+        transactions, evaluate_models=True, feature_days=feature_days,
+        label_days=label_days, seed=seed,
+    )
+
     report = {
-        "schema_version": "2.0",
+        "schema_version": "2.1",
         "product": "Customer Profit Intelligence Platform",
         "industry": "E-commerce / Retail",
         "dataset": source_profile,
@@ -239,6 +245,7 @@ def run_retail_profit_pipeline(
             ),
         },
         "customer_model_evaluation": model_report,
+        "public_economics_scenario": public_economics_scenario,
         "business_capabilities": {
             "customer_value_and_rfm": "historical transaction measures plus calibrated 90-day behavioural inactivity risk",
             "repeat_purchase_and_churn_risk": "expanding-window rolling-origin classification with a final untouched later holdout",

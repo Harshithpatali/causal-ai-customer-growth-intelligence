@@ -77,3 +77,10 @@ The company-specific model requires transaction-level customer history plus sign
 The contribution target includes customers with no future orders as zero where they have no future transaction lines. It does not include campaign-contact costs for non-buyers; estimate campaign economics with the randomized experiment protocol and retain all assigned customers, including non-purchasers. Never interpret predictive scores as incremental treatment effects.
 
 Optional inventory data follows data/templates/company_inventory_snapshot_template.csv; reorder suggestions include on-hand and on-order quantities and clearly identify their recent-sales-velocity assumption.
+
+
+## Portfolio financial scenario (public data only)
+
+When company records are unavailable, do not fabricate company-specific finance data or imply that public sales are profit. The portfolio pipeline instead builds deterministic conservative/base/upside cost scenarios from observed UCI order events. See docs/PUBLIC_ECONOMICS_SCENARIO.md for the assumptions and limitations.
+
+The public scenario can exercise the contribution modelling code path, but its contribution labels are assumption-generated. Report the holdout MAE as scenario-model performance only. The operational gate remains false until finance-approved costs and company outcomes are available. Do not synthesize treatment assignment, campaign exposure, marketing costs or inventory-on-hand to create a false appearance of company evidence.

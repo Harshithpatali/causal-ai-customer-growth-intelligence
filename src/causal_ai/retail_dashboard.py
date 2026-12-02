@@ -542,6 +542,75 @@ def _render_forecasting(analytics, forecast, model_evidence, currency, is_refere
 
 
 
+
+def _render_public_economics_scenario(report):
+    scenario = report.get("public_economics_scenario")
+    if not scenario or scenario.get("status") != "available":
+        return
+    st.divider()
+    st.subheader("Public-data contribution scenario")
+    st.warning(
+        "The transaction events are observed UCI data; COGS, fulfilment, payment, service and return-handling costs are assumptions. "
+        "These are scenario estimates, not actual company profit. This portfolio demonstration never enables operational targeting."
+    )
+    provenance = scenario.get("data_provenance", {})
+    left, middle, right = st.columns(3)
+    left.metric("Actual company finance data", "No")
+    middle.metric("Scenario cases", str(len(scenario.get("recent_180_day_sensitivity", []))))
+    right.metric("Operational recommendation gate", "Disabled")
+
+    rows = []
+    for item in scenario.get("recent_180_day_sensitivity", []):
+        rows.append({
+            "Scenario": item.get("scenario", "").title(),
+            "Gross revenue": _money(item.get("gross_revenue"), "GBP"),
+            "Net revenue": _money(item.get("net_revenue_after_returns"), "GBP"),
+            "Estimated contribution": _money(item.get("estimated_operating_contribution"), "GBP"),
+            "Contribution margin": _pct(item.get("estimated_contribution_margin_on_gross_revenue")),
+            "Assumed COGS rate": _pct(item.get("assumed_cogs_rate")),
+            "Return COGS recovery": _pct(item.get("assumed_return_cogs_recovery_rate")),
+        })
+    if rows:
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.caption(
+            "Sensitivity period: trailing 180 days. Conservative/base/upside cases vary cost assumptions against the same observed transactions. "
+            "They are not confidence intervals or probabilistic forecasts."
+        )
+
+    evaluation = scenario.get("base_case_model_evaluation", {})
+    st.markdown("**Base-case temporal model evaluation**")
+    if evaluation.get("status") != "evaluated":
+        st.info(evaluation.get("reason", "The scenario model evaluation is unavailable for this dataset."))
+        return
+    purchase = evaluation.get("purchase", {})
+    contribution = evaluation.get("contribution", {})
+    purchase_metrics = purchase.get("holdout_metrics", {})
+    contribution_metrics = contribution.get("holdout_metrics", {})
+    baseline_metrics = contribution.get("baseline_metrics", {})
+    a, b, c, d = st.columns(4)
+    a.metric("Purchase AP", f"{float(purchase_metrics.get('average_precision', 0.0)):.3f}")
+    b.metric("Purchase prevalence baseline", f"{float(purchase_metrics.get('average_precision_baseline', 0.0)):.3f}")
+    c.metric("Contribution MAE (scenario)", _money(contribution_metrics.get("mae"), "GBP"))
+    run_rate = baseline_metrics.get("historical_run_rate", {}).get("mae")
+    d.metric("Run-rate baseline MAE", _money(run_rate, "GBP"))
+    st.caption(
+        f"Final holdout: {evaluation.get('final_holdout_snapshot')} · "
+        f"Purchase model: {purchase.get('selected_model')} · "
+        f"Contribution model: {contribution.get('selected_model')}"
+    )
+    st.info(
+        "Interpretation: purchase labels are observed public transaction behaviour, while contribution labels are generated using the base cost assumptions. "
+        "Contribution MAE therefore evaluates the scenario target only. Operational customer targeting, campaign budgeting and inventory decisions remain disabled."
+    )
+    st.caption(
+        "Data provenance: "
+        + str(provenance.get("transaction_events", "public data"))
+        + "; financial costs: "
+        + str(provenance.get("cogs_fulfilment_payment_service_and_return_handling_costs", "assumptions"))
+        + "."
+    )
+
+
 def _render_optimization(analytics, forecast, currency, company_result=None, inventory_plan=None):
     st.header("5. Optimization & planning")
     st.write("Use forecast demand and transparent operational inputs. Scenario outputs are not observed profit or causal campaign effects.")
@@ -753,6 +822,7 @@ def run_dashboard():
         help="CSV or Excel transaction data. Data is analysed in memory for this session.",
     )
     with st.sidebar.expander("Company contribution and inventory data", expanded=False):
+        st.caption("Optional private-data pathway. The public portfolio scenario runs without company records.")
         company_file = st.file_uploader(
             "Cost-enriched customer transaction lines (CSV)",
             type=["csv"],
@@ -899,6 +969,8 @@ def run_dashboard():
         _render_forecasting(analytics, forecast, model_evidence, currency, is_reference)
         if company_result is not None:
             _render_company_model_evidence(company_result)
+        if is_reference:
+            _render_public_economics_scenario(report)
     elif stage == STAGES[4]:
         _render_optimization(analytics, forecast, currency, company_result, inventory_plan)
     elif stage == STAGES[5]:
