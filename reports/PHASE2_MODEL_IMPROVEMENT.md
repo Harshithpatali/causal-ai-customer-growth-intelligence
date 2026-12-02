@@ -49,3 +49,23 @@ before making claims about incremental business value or production use.
 The Hillstrom dataset records spend, not contribution margin or email delivery
 cost. Any conversion from spend uplift to net contribution remains a scenario
 calculation based on explicitly supplied assumptions.
+
+## Reproduce the validation-only selection
+
+Run:
+
+```bash
+python scripts/run_phase2_model_improvement.py \
+  --campaign-budget 320 \
+  --contribution-margin 0.40 \
+  --contact-cost 0.01 \
+  --eligible-population 64000 \
+  --seed 42 --estimators 100 --bootstrap 300
+```
+
+The runner writes `reports/phase2_model_improvement.json` and, only when a
+candidate passes the validation screening rule,
+`artifacts/phase2_validation_candidate.joblib`. The artifact is labelled
+`validation_only_candidate_not_tested` and is not production-approved. The
+workflow runs this train/validation-only protocol and verifies that no test
+predictions or test policy evaluation are present in the report.
