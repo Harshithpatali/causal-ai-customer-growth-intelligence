@@ -130,7 +130,51 @@ def _fit_binary_learners(train: pd.DataFrame, test: pd.DataFrame, seed: int):
         importances["X-learner"][feature] = (
             importances["X-learner"][feature] + x_importance[feature]
         ) / 2
-    return scores, importances
+    potential_outcomes = {
+        "T-learner": (m0.predict(x_eval), m1.predict(x_eval)),
+        "S-learner": (s_model.predict(x0), s_model.predict(x1)),
+        "X-learner": (m0.predict(x_eval), m1.predict(x_eval)),
+    }
+    return scores, importances, potential_outcomes
+
+
+def _dr_policy_contributions(y, treatment, policy, mu0, mu1, propensity):
+    """Doubly-robust score for a deterministic policy on a randomized holdout."""
+    y = np.asarray(y, dtype=float)
+    treatment = np.asarray(treatment, dtype=int)
+    policy = np.asarray(policy, dtype=int)
+    mu0, mu1 = np.asarray(mu0, dtype=float), np.asarray(mu1, dtype=float)
+    if not (len(y) == len(treatment) == len(policy) == len(mu0) == len(mu1)):
+        raise ValueError("DR policy inputs must have equal lengths")
+    if not 0 < propensity < 1:
+        raise ValueError("propensity must be strictly between zero and one")
+    observed_mu = np.where(treatment == 1, mu1, mu0)
+    policy_mu = np.where(policy == 1, mu1, mu0)
+    policy_p = np.where(policy == 1, propensity, 1.0-propensity)
+    return policy_mu + (treatment == policy) * (y-observed_mu) / policy_p
+
+
+def _bootstrap_dr_difference(y, treatment, policy_a, policy_b, mu0, mu1,
+                             propensity, n_bootstrap=1000, seed=2026):
+    contributions = (
+        _dr_policy_contributions(y, treatment, policy_a, mu0, mu1, propensity)
+        - _dr_policy_contributions(y, treatment, policy_b, mu0, mu1, propensity)
+    )
+    rng = np.random.default_rng(seed)
+    n = len(contributions)
+    draws = np.asarray([
+        np.mean(contributions[rng.integers(0, n, n)])
+        for _ in range(n_bootstrap)
+    ])
+    lower, upper = np.quantile(draws, [0.025, 0.975])
+    return {
+        "estimate": float(np.mean(contributions)),
+        "bootstrap_ci_lower": float(lower),
+        "bootstrap_ci_upper": float(upper),
+        "bootstrap_standard_error": float(np.std(draws, ddof=1)),
+        "bootstrap_replicates": int(n_bootstrap),
+        "method": "paired percentile bootstrap of held-out DR policy-score differences; nuisance models fitted on the independent training split",
+    }
 
 
 def _bootstrap_difference(y, treatment, policy_a, policy_b, propensity,
@@ -231,7 +275,7 @@ def run_uplift_benchmark(
         stratify=data["segment"],
     )
     train, test = data.iloc[train_idx].copy(), data.iloc[test_idx].copy()
-    uplift_scores, feature_importance = _fit_binary_learners(train, test, seed)
+    uplift_scores, feature_importance, potential_outcomes = _fit_binary_learners(train, test, seed)
     y = test["spend"].astype(float).to_numpy()
     a = (test["segment"] != "No E-Mail").astype(int).to_numpy()
     propensity = 2.0 / 3.0
@@ -245,10 +289,19 @@ def run_uplift_benchmark(
 
     ranking_results = {}
     policies = {}
+    dr_policy_contrasts = {}
+    dr_mu0, dr_mu1 = potential_outcomes["T-learner"]
     for name, score in rankings.items():
         policy = _top_fraction_policy(score, propensity)
         policies[name] = policy
         value = evaluate_policy_ipw(y, a, policy, propensity)
+        dr_value = float(np.mean(_dr_policy_contributions(
+            y, a, policy, dr_mu0, dr_mu1, propensity
+        )))
+        dr_policy_contrasts[name + " vs Email everyone"] = _bootstrap_dr_difference(
+            y, a, policy, np.ones(len(y), dtype=int), dr_mu0, dr_mu1,
+            propensity, n_bootstrap=n_bootstrap, seed=seed+1900
+        )
         curve = qini_curve(y, a, score, propensity=propensity)
         ranking_results[name] = {
             "cumulative_curve": {
@@ -258,6 +311,10 @@ def run_uplift_benchmark(
             },
             "contact_share": float(policy.mean()),
             "policy_value_ipw": value,
+            "policy_value_dr": {
+                "value": dr_value,
+                "estimator": "doubly-robust held-out policy value; nuisance outcome models trained on the independent training split",
+            },
             "auuc_ht": curve["auuc"],
             "qini_ht": curve["qini"],
             "qini_definition": (
@@ -398,7 +455,7 @@ def run_uplift_benchmark(
             "T-learner": "Separate ExtraTrees expected-spend outcome models in pooled email and control arms; uplift = mu1(x)-mu0(x).",
             "S-learner": "One ExtraTrees expected-spend model with treatment indicator; predict each row under treatment=1 and treatment=0, then subtract.",
             "X-learner": "T-learner outcome models impute treated and control conditional effects; separate ExtraTrees effect models are combined using known pooled propensity e=2/3.",
-            "policy_value": "Holdout Horvitz-Thompson IPW value: mean[I(A=policy(X))*Y / P(A=policy(X))].",
+            "policy_value": "Holdout Horvitz-Thompson IPW and doubly-robust policy values. DR outcome nuisance models are trained on the independent training split and evaluated on the randomized holdout.",
             "policy_contrast": "Paired difference of per-row IPW contributions on the same randomized holdout.",
             "bootstrap": "Paired nonparametric bootstrap resampling holdout rows; percentile 95% interval. This quantifies holdout sampling uncertainty conditional on the fitted policies, not model-training uncertainty.",
             "qini": "Area between sorted cumulative HT pseudo-outcome gain and the straight-line random-ranking reference.",
@@ -415,6 +472,7 @@ def run_uplift_benchmark(
             "history_correlation": "Spearman association between predicted uplift score and pre-treatment historical spend; association does not establish why a policy ranks customers well.",
         },
         "bootstrap_policy_contrasts_vs_email_everyone": bootstrap,
+        "doubly_robust_policy_contrasts_vs_email_everyone": dr_policy_contrasts,
         "pairwise_ranking_policy_bootstrap_contrasts": pairwise_ranking_bootstrap,
         "multi_treatment_average_effects": creative_effects,
         "multi_treatment_targeting": creative_policy,

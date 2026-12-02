@@ -2,6 +2,7 @@
 from __future__ import annotations
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
@@ -23,7 +24,7 @@ def _preprocessor():
     ], remainder="drop")
 
 
-class TwoPartSpendModel:
+class TwoPartSpendModel(RegressorMixin, BaseEstimator):
     """Estimate P(spend>0|X) and E(spend|spend>0,X) separately."""
     def __init__(self, seed=42):
         self.seed = int(seed)
