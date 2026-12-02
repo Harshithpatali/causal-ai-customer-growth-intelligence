@@ -36,7 +36,7 @@ The deliverable is a **Streamlit research dashboard** plus a dedicated research-
 - **Features:** recency, history segment, historical spend, prior mens/womens purchases, ZIP category, new-customer flag, and channel.
 - **Outcomes:** visit, conversion, and spend.
 
-The raw CSV is downloaded on first run to `data/raw/hillstrom.csv`; it is not committed to Git. The dataset has no unique customer identifier. Exact duplicate rows are retained because row equality alone does not establish duplicate customer identity. Review the upstream data terms before redistributing the dataset.
+The committed `data/raw/hillstrom.csv` is the source of truth for every reproducible rebuild. Run `python scripts/prepare_dataset.py` to regenerate `data/processed/hillstrom_processed.csv` and its SHA-256 dataset profile. The raw CSV is never overwritten. The dataset has no unique customer identifier. Exact duplicate rows are retained because row equality alone does not establish duplicate customer identity. Review the upstream data terms before redistributing the dataset.
 
 Dataset source description: https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html
 
@@ -149,7 +149,7 @@ python scripts/run_pipeline.py
 streamlit run app.py
 ```
 
-On first launch, the app downloads the dataset if it is not present. Run the modelling pipeline once to generate `artifacts/uplift_model.joblib` and evaluation metrics. Streamlit Community Cloud can run the pipeline from the dashboard using **Train causal models now** when artifacts are absent.
+The committed raw dataset is used directly. Run `python scripts/prepare_dataset.py` before the modelling commands to regenerate processed data. The dashboard loads the committed model and reports; it does not need to download or rewrite the source dataset.
 
 ## Groq-powered AI Business Reports
 
@@ -176,9 +176,9 @@ The project is designed for **Streamlit Community Cloud**; no separate backend s
 5. Before the first app launch, open GitHub → **Actions** → **Train and persist uplift model** → **Run workflow**. This one-time manual workflow downloads the public Hillstrom dataset, trains the model in Python 3.12, and commits the reusable model, evaluation metrics, and training manifest to `artifacts/`.
 6. Streamlit loads the saved `artifacts/uplift_model.joblib` and `artifacts/metrics.json` at runtime. **The dashboard never trains the model.** Retrain only when you intentionally change the model, features, data, or training procedure; run the workflow again to replace the saved artifacts.
 
-The raw dataset remains downloaded at runtime rather than committed. The serialized model and metrics are versioned in GitHub, so Streamlit restarts do not require model retraining. The scikit-learn version is pinned to keep the training and serving environments compatible.
+The raw source dataset is committed at `data/raw/hillstrom.csv`; processed data, serialized models and evaluation reports are versioned in GitHub. The research rebuild workflow runs when source code, tests or the raw dataset changes, regenerates the processed table, executes the full benchmark suite, runs tests, and commits updated outputs. The scikit-learn version is pinned to keep training and serving environments compatible.
 
-To refresh the model intentionally, rerun the **Train and persist uplift model** workflow from the Actions tab. It also writes `artifacts/model_manifest.json` with the training timestamp, source commit, package versions, and SHA-256 checksums for the dataset and model.
+To refresh the research outputs, push a change to the analysis source, tests or raw dataset on `main`. The **Rebuild research data and model artifacts** workflow regenerates and commits the outputs. The model manifest records the training timestamp, source commit, package versions, and SHA-256 checksums.
 
 ## Streamlit Community Cloud availability
 
@@ -192,7 +192,7 @@ pytest -q
 python -m compileall -q app.py src scripts tests
 ```
 
-Runtime dependencies stay in `requirements.txt`; test tooling is isolated in `requirements-dev.txt`. GitHub Actions installs the development requirements, compiles the Python modules, runs the automated unit tests, and checks dependency consistency. The full 64,000-row model pipeline is kept out of CI to keep checks fast and deterministic.
+Runtime dependencies stay in `requirements.txt`; test tooling is isolated in `requirements-dev.txt`. GitHub Actions installs the development requirements, compiles the Python modules, runs the automated unit tests, and checks dependency consistency. The full 64,000-row rebuild is isolated in the dedicated research workflow; the CI workflow remains a fast compile, unit-test and dependency-consistency check.
 
 ## Repository structure
 

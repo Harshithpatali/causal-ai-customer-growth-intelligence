@@ -89,12 +89,34 @@ def run_spend_prediction(df: pd.DataFrame, seed: int = 42, alpha: float = 0.10,
     model.fit(X_train, y_train)
     calibration_pred = np.maximum(0.0, model.predict(X_cal))
     calibration_residuals = np.abs(y_cal - calibration_pred)
-    # Finite-sample split-conformal "higher" quantile.
-    rank = min(len(calibration_residuals), int(np.ceil((len(calibration_residuals) + 1) * (1-alpha))))
-    radius = float(np.sort(calibration_residuals)[rank - 1])
+    t_cal = treatment[calibration_idx]
+
+    # Keep the pooled finite-sample radius as a fallback and compatibility field.
+    def conformal_radius(residuals):
+        if len(residuals) == 0:
+            return None
+        rank = min(len(residuals), int(np.ceil((len(residuals) + 1) * (1-alpha))))
+        return float(np.sort(residuals)[rank - 1])
+
+    pooled_radius = conformal_radius(calibration_residuals)
+    arm_calibration = {}
+    arm_radii = {}
+    for arm, label in ((0, "control"), (1, "email")):
+        residuals = calibration_residuals[t_cal == arm]
+        # A small calibration stratum is unstable; fall back transparently.
+        used_fallback = len(residuals) < 100
+        radius_for_arm = pooled_radius if used_fallback else conformal_radius(residuals)
+        arm_radii[arm] = radius_for_arm
+        arm_calibration[label] = {
+            "calibration_n": int(len(residuals)),
+            "calibration_radius": float(radius_for_arm),
+            "used_pooled_fallback": bool(used_fallback),
+        }
+
     prediction = np.maximum(0.0, model.predict(X_test))
-    lower = np.maximum(0.0, prediction - radius)
-    upper = prediction + radius
+    test_radii = np.where(t_test == 1, arm_radii[1], arm_radii[0]).astype(float)
+    lower = np.maximum(0.0, prediction - test_radii)
+    upper = prediction + test_radii
 
     # Mean-only benchmark fitted on the training partition, never the test set.
     baseline_pred = np.repeat(float(y_train.mean()), len(test_idx))
@@ -104,10 +126,14 @@ def run_spend_prediction(df: pd.DataFrame, seed: int = 42, alpha: float = 0.10,
         "nominal_coverage": float(1-alpha),
         "empirical_coverage": float(np.mean((y_test >= lower) & (y_test <= upper))),
         "mean_width": float(np.mean(upper-lower)),
-        "calibration_radius": radius,
+        "calibration_radius": float(pooled_radius),
         "calibration_n": int(len(calibration_idx)),
         "test_n": int(len(test_idx)),
-        "method": "split conformal with absolute residuals and finite-sample higher quantile",
+        "calibration_by_randomized_arm": arm_calibration,
+        "method": (
+            "stratified split conformal by randomized assignment arm, with pooled "
+            "fallback when an arm has fewer than 100 calibration observations"
+        ),
     }
 
     by_arm = {}
@@ -116,6 +142,9 @@ def run_spend_prediction(df: pd.DataFrame, seed: int = 42, alpha: float = 0.10,
         by_arm["email" if arm == 1 else "control"] = {
             **_metrics(y_test[mask], prediction[mask]),
             "conformal_coverage": float(np.mean((y_test[mask] >= lower[mask]) & (y_test[mask] <= upper[mask]))),
+            "conformal_mean_width": float(np.mean((upper-lower)[mask])),
+            "conformal_calibration_radius": float(arm_radii[arm]),
+            "calibration_n": int((t_cal == arm).sum()),
             "n": int(mask.sum()),
         }
 

@@ -32,6 +32,10 @@ def test_spend_prediction_uses_disjoint_splits_and_reports_conformal_coverage():
     assert split["train"] > split["calibration"] > 0
     assert 0 <= report["model_metrics"]["conformal_interval"]["empirical_coverage"] <= 1
     assert report["model_metrics"]["conformal_interval"]["mean_width"] >= 0
+    arm_calibration = report["model_metrics"]["conformal_interval"]["calibration_by_randomized_arm"]
+    assert set(arm_calibration) == {"control", "email"}
+    assert all(item["calibration_n"] > 0 for item in arm_calibration.values())
+    assert all("conformal_mean_width" in item for item in report["by_randomized_arm"].values())
     assert len(report["feature_permutation_importance"]) == len(FEATURES)
 
 
