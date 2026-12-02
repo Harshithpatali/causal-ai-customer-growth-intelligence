@@ -44,6 +44,14 @@ def test_policy_reliability_reports_global_subgroups_and_rank_stability(tmp_path
     ]["difference"]["ci_upper"]
     assert "recency_band" in result["global_policy_by_subgroup"]
     assert result["ranking_stability"]["n_bootstrap"] == 20
+    budget = result["budget_evaluation"]
+    assert budget["budgets"] == pytest.approx([0.10, 0.25, 0.50, 2 / 3, 0.75])
+    assert len(budget["results"]) == 5
+    for row in budget["results"]:
+        assert row["difference_vs_email_everyone"]["ci_lower"] <= row[
+            "difference_vs_email_everyone"
+        ]["ci_upper"]
+        assert 0 <= row["ranking_stability"]["mean_top_budget_jaccard"] <= 1
     assert 0 <= result["ranking_stability"]["mean_top_budget_jaccard"] <= 1
     assert len(result["customer_score_stability"]) == result["design"]["n_holdout"]
     assert report_path.exists()
