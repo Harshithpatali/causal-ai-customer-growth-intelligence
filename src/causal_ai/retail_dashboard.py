@@ -590,12 +590,16 @@ def _render_optimization(analytics, forecast, currency, company_result=None, inv
     st.caption("This is unit-economics arithmetic under assumptions, not an estimate of price elasticity.")
     st.divider()
     if company_result is not None:
-        st.divider()
         _render_company_inventory_plan(inventory_plan)
     st.subheader("Marketing budget allocation")
-    st.warning(
-        "Do not allocate retention or discount budgets from customer inactivity scores alone. The UCI data has no treatment assignment, contact cost or contribution margin. Collect company cost data and run a randomized holdout to estimate incremental contribution first."
-    )
+    if company_result is None:
+        st.warning(
+            "Do not allocate retention or discount budgets from UCI inactivity scores. The public data has no treatment assignment or contribution costs. Collect company cost data and run a randomized holdout first."
+        )
+    else:
+        st.warning(
+            "Company transaction data supports predictive purchase/contribution estimates, not causal treatment uplift. Use a randomized retention holdout to estimate incremental contribution after campaign-contact costs, including non-purchasers."
+        )
 
 
 
