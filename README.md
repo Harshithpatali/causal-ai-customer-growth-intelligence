@@ -483,7 +483,7 @@ That last point is fundamental: we never observe both potential outcomes for the
 
 ## 7. Uplift modelling: T-, S- and X-learners
 
-The benchmark compares three meta-learning approaches. All use pre-treatment customer features and are evaluated on the same stratified train/holdout split for a given seed.
+The benchmark compares four meta-learning approaches: T-, S-, X- and R-learners. All use pre-treatment customer features and are evaluated on the same stratified train/holdout split for a given seed.
 
 ### T-learner
 
