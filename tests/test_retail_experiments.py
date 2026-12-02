@@ -13,7 +13,7 @@ def _experiment(n=200, treatment_share=0.5, seed=42):
     treatment = np.zeros(n, dtype=int)
     treatment[: int(n * treatment_share)] = 1
     rng.shuffle(treatment)
-    revenue = rng.normal(100 + 22 * treatment, 25, size=n)
+    revenue = rng.normal(100 + 50 * treatment, 25, size=n)
     # Retain non-purchasers in the assigned cohort.
     revenue[rng.random(n) < 0.12] = 0.0
     return pd.DataFrame({
