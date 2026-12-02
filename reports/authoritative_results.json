@@ -30,10 +30,19 @@
       "ate": 0.5967960667278983,
       "ci_lower": 0.3761852701533674,
       "ci_upper": 0.8174068633024292,
-      "p_value": 1.1483719230445045e-07
+      "p_value": 1.1483719230445045e-7
     },
     "aipw_spend_ate": 0.59388004024604,
-    "interpretation": "Pooled email assignment increased average spend in this historical randomized experiment; this is not profit."
+    "interpretation": "Pooled email assignment increased average spend in this historical randomized experiment; this is not profit.",
+    "aipw_spend": {
+      "ate": 0.59388004024604,
+      "standard_error": 0.11249615496662714,
+      "ci_lower": 0.3733916281122141,
+      "ci_upper": 0.814368452379866,
+      "p_value": 1.2980994203110527e-7,
+      "n": 64000,
+      "estimator": "augmented inverse-probability weighting"
+    }
   },
   "uplift_policy_evaluation": {
     "repeated_seed_count": 5,
@@ -44,7 +53,7 @@
       0.5,
       0.6666666667,
       0.75,
-      1.0
+      1
     ],
     "any_policy_with_positive_95ci_vs_email_everyone": false,
     "decision": "No tested targeting policy demonstrated superiority to email-everyone.",
@@ -56,7 +65,7 @@
     "mae_improvement_fraction": 0.02869743203506645,
     "baseline_rmse": 15.475919632784578,
     "model_rmse": 15.477361804151325,
-    "rmse_improvement_fraction": -9.318808839587602e-05,
+    "rmse_improvement_fraction": -0.00009318808839587602,
     "model_r2": -0.00018838479865923574,
     "conformal_nominal_coverage": 0.9,
     "conformal_empirical_coverage": 0.90078125

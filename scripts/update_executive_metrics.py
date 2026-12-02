@@ -14,9 +14,9 @@ def render_aipw_statement(snapshot: dict) -> str:
     """Render the AIPW estimate and interval using only canonical registry fields."""
     result = snapshot["average_treatment_effect"]["aipw_spend"]
     return (
-        f"The cross-fitted AIPW spend ATE is **+${result['ate']:.4f} per customer** "
-        f"(95% CI +${result['ci_lower']:.4f} to +${result['ci_upper']:.4f}; "
-        f"p = {result['p_value']:.3g})."
+        f"The cross-fitted AIPW spend ATE is **+${result['ate']:.5f} per customer** "
+        f"(95% CI +${result['ci_lower']:.5f} to +${result['ci_upper']:.5f}; "
+        f"p = {result['p_value']:.2e})."
     )
 
 

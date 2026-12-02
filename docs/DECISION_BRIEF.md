@@ -27,7 +27,7 @@ The latest reproducible advanced-statistics report gives the following pooled em
 | Spend per customer | $1.2496 | $0.6528 | +$0.5968 | [+$0.3762, +$0.8174] |
 
 The spend p-value is approximately 1.15e-7. <!-- AIPW_RESULT_START -->
-The AIPW spend estimate is +$0.5943 (95% CI +$0.3739 to +$0.8148), closely agreeing with the unadjusted randomized estimate.
+The cross-fitted AIPW spend ATE is **+$0.59388 per customer** (95% CI +$0.37339 to +$0.81437; p = 1.30e-07).
 <!-- AIPW_RESULT_END --> Baseline balance is strong: the largest absolute standardized mean difference is about 0.015.
 
 **Interpretation:** assignment to the pooled email treatment increased average spend in this sample. This is spend, not profit. The dataset does not record email delivery cost or contribution margin, and the experiment is historical rather than a forecast of current campaign performance.
