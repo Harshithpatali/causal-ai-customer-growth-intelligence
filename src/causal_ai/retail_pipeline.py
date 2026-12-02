@@ -11,6 +11,7 @@ import pandas as pd
 from .retail_data import load_online_retail_ii
 from .retail_features import build_customer_snapshot
 from .retail_models import fit_retail_models
+from .retail_analytics import summarize_transactions
 
 
 DEFAULT_ROLLING_ORIGINS = [
@@ -215,6 +216,7 @@ def run_retail_profit_pipeline(
             "final_holdout_used_for_model_selection_or_calibration": False,
             "development_origins_are_separated_by_label_horizon": True,
         },
+        "commercial_analytics": summarize_transactions(transactions),
         "historical_commercial_baseline": {
             "currency": "GBP",
             "feature_period_start": recent_start.date().isoformat(),
