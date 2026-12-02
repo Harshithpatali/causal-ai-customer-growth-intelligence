@@ -1002,3 +1002,34 @@ The dataset has no chronological observations or repeated customer outcomes. The
 
 The logical order is important: understand the randomized experiment first, estimate the average effect, investigate possible heterogeneity, evaluate a decision policy on untouched randomized data, then communicate uncertainty and business limitations. A more complex model is not automatically a better business decision.
 
+
+## Policy reliability and business decision checks
+
+The policy-reliability report adds a separate view of how a **single global
+targeting rule** behaves across customer groups. The policy is ranked once on
+the complete randomized holdout and then evaluated by recency, historical
+spend segment, acquisition channel, new-customer status and prior product
+purchase indicators. This is different from re-ranking customers separately
+inside each subgroup.
+
+The same analysis refits the T-learner on bootstrap samples of the training
+split. It reports customer-level score bands, top-budget selection frequency,
+rank correlation and overlap in the selected customer set. These bands measure
+model-training sensitivity; they are **not** formal confidence intervals for
+individual causal treatment effects.
+
+Run the analysis with:
+
+```bash
+python scripts/run_policy_reliability.py --seed 42 --bootstrap 100
+```
+
+The output is written to `reports/policy_reliability.json` and is displayed
+in the Streamlit **Policy reliability** page. Methodological details and
+interpretation limits are in
+[`reports/POLICY_RELIABILITY_METHOD.md`](reports/POLICY_RELIABILITY_METHOD.md).
+
+Business interpretation remains deliberately conservative: the dataset
+supports evaluation of incremental spend per customer, not realized profit.
+Contact costs and contribution margins must be entered as assumptions in the
+budget scenario tool; they are not observed in the experiment.
