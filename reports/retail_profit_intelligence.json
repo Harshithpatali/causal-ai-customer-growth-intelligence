@@ -427,6 +427,1520 @@
         "refund_share": 0.010737216922702495
       }
     ],
+    "monthly_product_demand": [
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2009-12",
+        "units_sold": 643
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-01",
+        "units_sold": 197
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-02",
+        "units_sold": 503
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-03",
+        "units_sold": 349
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-04",
+        "units_sold": 470
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-05",
+        "units_sold": 275
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-06",
+        "units_sold": 516
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-07",
+        "units_sold": 641
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-08",
+        "units_sold": 193
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-09",
+        "units_sold": 362
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-10",
+        "units_sold": 1532
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-11",
+        "units_sold": 1339
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2010-12",
+        "units_sold": 3041
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-01",
+        "units_sold": 228
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-02",
+        "units_sold": 692
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-03",
+        "units_sold": 270
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-04",
+        "units_sold": 245
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-05",
+        "units_sold": 502
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-06",
+        "units_sold": 1672
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-07",
+        "units_sold": 631
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-08",
+        "units_sold": 363
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-09",
+        "units_sold": 707
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-10",
+        "units_sold": 620
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-11",
+        "units_sold": 2174
+      },
+      {
+        "stock_code": "21137",
+        "description": "BLACK RECORD COVER FRAME",
+        "month": "2011-12",
+        "units_sold": 1464
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2009-12",
+        "units_sold": 2924
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-01",
+        "units_sold": 8
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-03",
+        "units_sold": 14
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-04",
+        "units_sold": 19
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-05",
+        "units_sold": 58
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-06",
+        "units_sold": 376
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-07",
+        "units_sold": 193
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-08",
+        "units_sold": 251
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-09",
+        "units_sold": 1076
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-10",
+        "units_sold": 2859
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-11",
+        "units_sold": 5027
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2010-12",
+        "units_sold": 2752
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-02",
+        "units_sold": 2
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-03",
+        "units_sold": 85
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-04",
+        "units_sold": 11
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-05",
+        "units_sold": 12
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-06",
+        "units_sold": 337
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-07",
+        "units_sold": 374
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-08",
+        "units_sold": 480
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-09",
+        "units_sold": 2064
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-10",
+        "units_sold": 3243
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-11",
+        "units_sold": 5919
+      },
+      {
+        "stock_code": "22086",
+        "description": "PAPER CHAIN KIT 50'S CHRISTMAS ",
+        "month": "2011-12",
+        "units_sold": 1393
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2010-03",
+        "units_sold": 682
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2010-04",
+        "units_sold": 1106
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2010-05",
+        "units_sold": 504
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2010-06",
+        "units_sold": 1290
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2010-07",
+        "units_sold": 1452
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2010-08",
+        "units_sold": 956
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2010-09",
+        "units_sold": 1966
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2010-10",
+        "units_sold": 1860
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2010-11",
+        "units_sold": 1947
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2010-12",
+        "units_sold": 2304
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-01",
+        "units_sold": 946
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-02",
+        "units_sold": 839
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-03",
+        "units_sold": 1296
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-04",
+        "units_sold": 1098
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-05",
+        "units_sold": 996
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-06",
+        "units_sold": 712
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-07",
+        "units_sold": 1076
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-08",
+        "units_sold": 775
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-09",
+        "units_sold": 730
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-10",
+        "units_sold": 1028
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-11",
+        "units_sold": 944
+      },
+      {
+        "stock_code": "22423",
+        "description": "REGENCY CAKESTAND 3 TIER",
+        "month": "2011-12",
+        "units_sold": 392
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2009-12",
+        "units_sold": 107
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-01",
+        "units_sold": 320
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-02",
+        "units_sold": 313
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-03",
+        "units_sold": 771
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-04",
+        "units_sold": 1297
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-05",
+        "units_sold": 1953
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-06",
+        "units_sold": 1015
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-07",
+        "units_sold": 6
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-08",
+        "units_sold": 3
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-09",
+        "units_sold": 961
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-10",
+        "units_sold": 930
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-11",
+        "units_sold": 509
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2010-12",
+        "units_sold": 321
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-01",
+        "units_sold": 432
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-02",
+        "units_sold": 810
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-03",
+        "units_sold": 1357
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-04",
+        "units_sold": 1611
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-05",
+        "units_sold": 3021
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-06",
+        "units_sold": 1818
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-07",
+        "units_sold": 2305
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-08",
+        "units_sold": 1379
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-09",
+        "units_sold": 952
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-10",
+        "units_sold": 501
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-11",
+        "units_sold": 821
+      },
+      {
+        "stock_code": "47566",
+        "description": "PARTY BUNTING",
+        "month": "2011-12",
+        "units_sold": 94
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2009-12",
+        "units_sold": 472
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-01",
+        "units_sold": 35
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-02",
+        "units_sold": 25
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-03",
+        "units_sold": 407
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-04",
+        "units_sold": 507
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-05",
+        "units_sold": 218
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-06",
+        "units_sold": 315
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-07",
+        "units_sold": 115
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-08",
+        "units_sold": 196
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-09",
+        "units_sold": 522
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-10",
+        "units_sold": 1002
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-11",
+        "units_sold": 1456
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2010-12",
+        "units_sold": 2285
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-01",
+        "units_sold": 1371
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-02",
+        "units_sold": 619
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-03",
+        "units_sold": 442
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-04",
+        "units_sold": 8
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-05",
+        "units_sold": 405
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-06",
+        "units_sold": 369
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-07",
+        "units_sold": 811
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-08",
+        "units_sold": 365
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-09",
+        "units_sold": 642
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-10",
+        "units_sold": 771
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-11",
+        "units_sold": 1957
+      },
+      {
+        "stock_code": "79321",
+        "description": "CHILLI LIGHTS",
+        "month": "2011-12",
+        "units_sold": 420
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2009-12",
+        "units_sold": 4621
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-01",
+        "units_sold": 1483
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-02",
+        "units_sold": 1643
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-03",
+        "units_sold": 3093
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-04",
+        "units_sold": 2713
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-05",
+        "units_sold": 2144
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-06",
+        "units_sold": 1838
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-07",
+        "units_sold": 3063
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-08",
+        "units_sold": 3139
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-09",
+        "units_sold": 4201
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-10",
+        "units_sold": 5946
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-11",
+        "units_sold": 9199
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2010-12",
+        "units_sold": 3735
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-01",
+        "units_sold": 1715
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-02",
+        "units_sold": 1619
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-03",
+        "units_sold": 2502
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-04",
+        "units_sold": 2368
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-05",
+        "units_sold": 3036
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-06",
+        "units_sold": 1516
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-07",
+        "units_sold": 1771
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-08",
+        "units_sold": 6425
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-09",
+        "units_sold": 3016
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-10",
+        "units_sold": 2663
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-11",
+        "units_sold": 5190
+      },
+      {
+        "stock_code": "84879",
+        "description": "ASSORTED COLOUR BIRD ORNAMENT",
+        "month": "2011-12",
+        "units_sold": 1274
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED WHITE SPOTTY ",
+        "month": "2009-12",
+        "units_sold": 3726
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED WHITE SPOTTY ",
+        "month": "2010-01",
+        "units_sold": 3517
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED WHITE SPOTTY ",
+        "month": "2010-02",
+        "units_sold": 2646
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED WHITE SPOTTY ",
+        "month": "2010-03",
+        "units_sold": 3191
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED WHITE SPOTTY ",
+        "month": "2010-04",
+        "units_sold": 780
+      },
+      {
+        "stock_code": "85099B",
+        "description": "RED RETROSPOT JUMBO BAG ",
+        "month": "2010-04",
+        "units_sold": 3112
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2010-05",
+        "units_sold": 1376
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED WHITE SPOTTY ",
+        "month": "2010-05",
+        "units_sold": 20
+      },
+      {
+        "stock_code": "85099B",
+        "description": "RED RETROSPOT JUMBO BAG ",
+        "month": "2010-05",
+        "units_sold": 2172
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2010-06",
+        "units_sold": 4201
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED WHITE SPOTTY ",
+        "month": "2010-06",
+        "units_sold": 10
+      },
+      {
+        "stock_code": "85099B",
+        "description": "RED RETROSPOT JUMBO BAG ",
+        "month": "2010-06",
+        "units_sold": 40
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2010-07",
+        "units_sold": 3503
+      },
+      {
+        "stock_code": "85099B",
+        "description": "RED RETROSPOT JUMBO BAG ",
+        "month": "2010-07",
+        "units_sold": 10
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2010-08",
+        "units_sold": 1712
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2010-09",
+        "units_sold": 6959
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2010-10",
+        "units_sold": 4307
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2010-11",
+        "units_sold": 6147
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2010-12",
+        "units_sold": 3429
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-01",
+        "units_sold": 2625
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-02",
+        "units_sold": 2971
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-03",
+        "units_sold": 4924
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-04",
+        "units_sold": 2211
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-05",
+        "units_sold": 3470
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-06",
+        "units_sold": 3529
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-07",
+        "units_sold": 2970
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-08",
+        "units_sold": 5278
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-09",
+        "units_sold": 4177
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-10",
+        "units_sold": 5237
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-11",
+        "units_sold": 5678
+      },
+      {
+        "stock_code": "85099B",
+        "description": "JUMBO BAG RED RETROSPOT",
+        "month": "2011-12",
+        "units_sold": 1055
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2009-12",
+        "units_sold": 914
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-01",
+        "units_sold": 1011
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-02",
+        "units_sold": 1006
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-03",
+        "units_sold": 1366
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-04",
+        "units_sold": 2029
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-05",
+        "units_sold": 1573
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-06",
+        "units_sold": 1949
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-07",
+        "units_sold": 1806
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-08",
+        "units_sold": 2362
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-09",
+        "units_sold": 1848
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-10",
+        "units_sold": 1367
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-11",
+        "units_sold": 1856
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2010-12",
+        "units_sold": 634
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-01",
+        "units_sold": 1393
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-02",
+        "units_sold": 989
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-03",
+        "units_sold": 2839
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-04",
+        "units_sold": 539
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-05",
+        "units_sold": 997
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-06",
+        "units_sold": 1988
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-07",
+        "units_sold": 1071
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-08",
+        "units_sold": 2157
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-09",
+        "units_sold": 1393
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-10",
+        "units_sold": 1820
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-11",
+        "units_sold": 890
+      },
+      {
+        "stock_code": "85099F",
+        "description": "JUMBO BAG STRAWBERRY",
+        "month": "2011-12",
+        "units_sold": 301
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2009-12",
+        "units_sold": 6246
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-01",
+        "units_sold": 5402
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-02",
+        "units_sold": 2818
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-03",
+        "units_sold": 4754
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-04",
+        "units_sold": 3617
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-05",
+        "units_sold": 4396
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-06",
+        "units_sold": 4297
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-07",
+        "units_sold": 3918
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-08",
+        "units_sold": 4559
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-09",
+        "units_sold": 4291
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-10",
+        "units_sold": 4411
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-11",
+        "units_sold": 6443
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2010-12",
+        "units_sold": 5374
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-01",
+        "units_sold": 5467
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-02",
+        "units_sold": 1823
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-03",
+        "units_sold": 1918
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-04",
+        "units_sold": 3725
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-05",
+        "units_sold": 3846
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-06",
+        "units_sold": 1618
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-07",
+        "units_sold": 2971
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-08",
+        "units_sold": 2046
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-09",
+        "units_sold": 2444
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-10",
+        "units_sold": 1650
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-11",
+        "units_sold": 4861
+      },
+      {
+        "stock_code": "85123A",
+        "description": "CREAM HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-12",
+        "units_sold": 57
+      },
+      {
+        "stock_code": "85123A",
+        "description": "WHITE HANGING HEART T-LIGHT HOLDER",
+        "month": "2011-12",
+        "units_sold": 745
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2009-12",
+        "units_sold": 123
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-01",
+        "units_sold": 134
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-02",
+        "units_sold": 136
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-03",
+        "units_sold": 141
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-04",
+        "units_sold": 168
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-05",
+        "units_sold": 133
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-06",
+        "units_sold": 166
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-07",
+        "units_sold": 146
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-08",
+        "units_sold": 111
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-09",
+        "units_sold": 211
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-10",
+        "units_sold": 286
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-11",
+        "units_sold": 359
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2010-12",
+        "units_sold": 318
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-01",
+        "units_sold": 250
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-02",
+        "units_sold": 154
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-03",
+        "units_sold": 238
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-04",
+        "units_sold": 135
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-05",
+        "units_sold": 243
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-06",
+        "units_sold": 238
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-07",
+        "units_sold": 205
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-08",
+        "units_sold": 237
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-09",
+        "units_sold": 279
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-10",
+        "units_sold": 338
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-11",
+        "units_sold": 460
+      },
+      {
+        "stock_code": "POST",
+        "description": "POSTAGE",
+        "month": "2011-12",
+        "units_sold": 124
+      }
+    ],
     "country_performance": [
       {
         "country": "United Kingdom",
@@ -714,7 +2228,7 @@
     "customers_scored": 5312,
     "historical_repeat_customer_share": 0.6899472891566265,
     "mean_all_time_net_revenue_per_scored_customer": 2497.6122564006027,
-    "mean_predicted_90d_churn_probability": 0.7235737969407102,
+    "mean_predicted_90d_churn_probability": 0.723573796940712,
     "monthly_sales": [
       {
         "month": "2010-09",
@@ -988,10 +2502,10 @@
                 "average_precision_baseline": 0.4321608040201005,
                 "average_precision": 0.6449371942410312,
                 "roc_auc": 0.7351577460154914,
-                "brier_score": 0.21111846191673628,
-                "log_loss": 0.6144736159058212,
-                "mean_predicted_churn_probability": 0.5003104530517963,
-                "predicted_minus_observed_prevalence": 0.06814964903169585,
+                "brier_score": 0.21111846191673553,
+                "log_loss": 0.6144736159058205,
+                "mean_predicted_churn_probability": 0.5003104530517791,
+                "predicted_minus_observed_prevalence": 0.06814964903167864,
                 "top_decile_churn_rate": 0.7050147492625368,
                 "top_decile_lift": 1.6313713384098236,
                 "top_decile_capture_rate": 0.16347469220246238
@@ -1097,10 +2611,10 @@
                 "average_precision_baseline": 0.658842667906112,
                 "average_precision": 0.8575034955639624,
                 "roc_auc": 0.7806626010985683,
-                "brier_score": 0.23476972816486702,
-                "log_loss": 0.6777441242098498,
-                "mean_predicted_churn_probability": 0.4161920969223576,
-                "predicted_minus_observed_prevalence": -0.24265057098375442,
+                "brier_score": 0.23476972816486677,
+                "log_loss": 0.6777441242098483,
+                "mean_predicted_churn_probability": 0.41619209692235865,
+                "predicted_minus_observed_prevalence": -0.24265057098375337,
                 "top_decile_churn_rate": 0.9211136890951276,
                 "top_decile_lift": 1.3980783788981779,
                 "top_decile_capture_rate": 0.1400352733686067
@@ -1318,10 +2832,10 @@
                 "average_precision_baseline": 0.6732812186810985,
                 "average_precision": 0.8872898786388145,
                 "roc_auc": 0.8164429597619799,
-                "brier_score": 0.15624526703189662,
-                "log_loss": 0.48364735043292567,
-                "mean_predicted_churn_probability": 0.6394895914860149,
-                "predicted_minus_observed_prevalence": -0.03379162719508355,
+                "brier_score": 0.15624526703189656,
+                "log_loss": 0.4836473504329255,
+                "mean_predicted_churn_probability": 0.6394895914860156,
+                "predicted_minus_observed_prevalence": -0.033791627195082885,
                 "top_decile_churn_rate": 0.9539078156312625,
                 "top_decile_lift": 1.4168044335172278,
                 "top_decile_capture_rate": 0.14170884191723726
@@ -1477,10 +2991,10 @@
                 "average_precision_baseline": 0.4321608040201005,
                 "average_precision": 0.6449371942410312,
                 "roc_auc": 0.7351577460154914,
-                "brier_score": 0.21111846191673628,
-                "log_loss": 0.6144736159058212,
-                "mean_predicted_churn_probability": 0.5003104530517963,
-                "predicted_minus_observed_prevalence": 0.06814964903169585,
+                "brier_score": 0.21111846191673553,
+                "log_loss": 0.6144736159058205,
+                "mean_predicted_churn_probability": 0.5003104530517791,
+                "predicted_minus_observed_prevalence": 0.06814964903167864,
                 "top_decile_churn_rate": 0.7050147492625368,
                 "top_decile_lift": 1.6313713384098236,
                 "top_decile_capture_rate": 0.16347469220246238
@@ -1492,10 +3006,10 @@
                 "average_precision_baseline": 0.658842667906112,
                 "average_precision": 0.8575034955639624,
                 "roc_auc": 0.7806626010985683,
-                "brier_score": 0.23476972816486702,
-                "log_loss": 0.6777441242098498,
-                "mean_predicted_churn_probability": 0.4161920969223576,
-                "predicted_minus_observed_prevalence": -0.24265057098375442,
+                "brier_score": 0.23476972816486677,
+                "log_loss": 0.6777441242098483,
+                "mean_predicted_churn_probability": 0.41619209692235865,
+                "predicted_minus_observed_prevalence": -0.24265057098375337,
                 "top_decile_churn_rate": 0.9211136890951276,
                 "top_decile_lift": 1.3980783788981779,
                 "top_decile_capture_rate": 0.1400352733686067
@@ -1522,17 +3036,17 @@
                 "average_precision_baseline": 0.6732812186810985,
                 "average_precision": 0.8872898786388145,
                 "roc_auc": 0.8164429597619799,
-                "brier_score": 0.15624526703189662,
-                "log_loss": 0.48364735043292567,
-                "mean_predicted_churn_probability": 0.6394895914860149,
-                "predicted_minus_observed_prevalence": -0.03379162719508355,
+                "brier_score": 0.15624526703189656,
+                "log_loss": 0.4836473504329255,
+                "mean_predicted_churn_probability": 0.6394895914860156,
+                "predicted_minus_observed_prevalence": -0.033791627195082885,
                 "top_decile_churn_rate": 0.9539078156312625,
                 "top_decile_lift": 1.4168044335172278,
                 "top_decile_capture_rate": 0.14170884191723726
               }
             ],
             "mean_fold_average_precision": 0.8094581935232249,
-            "mean_fold_brier_score": 0.19515934224646958,
+            "mean_fold_brier_score": 0.1951593422464693,
             "mean_fold_roc_auc": 0.7785644610041975,
             "validation_rows": 17264
           },
@@ -1899,8 +3413,8 @@
           "average_precision_baseline": 0.6178753475440223,
           "average_precision": 0.8250465705398813,
           "roc_auc": 0.7671309768500157,
-          "brier_score": 0.18527189501499425,
-          "log_loss": 0.5516644172452514,
+          "brier_score": 0.18527189501499317,
+          "log_loss": 0.5516644172452491,
           "mean_predicted_churn_probability": 0.617864870564605,
           "predicted_minus_observed_prevalence": -1.0476979417251009e-05,
           "top_decile_churn_rate": 0.9166184134337001,
@@ -1988,10 +3502,10 @@
               "average_precision_baseline": 0.4321608040201005,
               "average_precision": 0.6449371942410312,
               "roc_auc": 0.7351577460154914,
-              "brier_score": 0.21111846191673628,
-              "log_loss": 0.6144736159058212,
-              "mean_predicted_churn_probability": 0.5003104530517963,
-              "predicted_minus_observed_prevalence": 0.06814964903169585,
+              "brier_score": 0.21111846191673553,
+              "log_loss": 0.6144736159058205,
+              "mean_predicted_churn_probability": 0.5003104530517791,
+              "predicted_minus_observed_prevalence": 0.06814964903167864,
               "top_decile_churn_rate": 0.7050147492625368,
               "top_decile_lift": 1.6313713384098236,
               "top_decile_capture_rate": 0.16347469220246238
@@ -2003,10 +3517,10 @@
               "average_precision_baseline": 0.658842667906112,
               "average_precision": 0.8575034955639624,
               "roc_auc": 0.7806626010985683,
-              "brier_score": 0.23476972816486702,
-              "log_loss": 0.6777441242098498,
-              "mean_predicted_churn_probability": 0.4161920969223576,
-              "predicted_minus_observed_prevalence": -0.24265057098375442,
+              "brier_score": 0.23476972816486677,
+              "log_loss": 0.6777441242098483,
+              "mean_predicted_churn_probability": 0.41619209692235865,
+              "predicted_minus_observed_prevalence": -0.24265057098375337,
               "top_decile_churn_rate": 0.9211136890951276,
               "top_decile_lift": 1.3980783788981779,
               "top_decile_capture_rate": 0.1400352733686067
@@ -2033,17 +3547,17 @@
               "average_precision_baseline": 0.6732812186810985,
               "average_precision": 0.8872898786388145,
               "roc_auc": 0.8164429597619799,
-              "brier_score": 0.15624526703189662,
-              "log_loss": 0.48364735043292567,
-              "mean_predicted_churn_probability": 0.6394895914860149,
-              "predicted_minus_observed_prevalence": -0.03379162719508355,
+              "brier_score": 0.15624526703189656,
+              "log_loss": 0.4836473504329255,
+              "mean_predicted_churn_probability": 0.6394895914860156,
+              "predicted_minus_observed_prevalence": -0.033791627195082885,
               "top_decile_churn_rate": 0.9539078156312625,
               "top_decile_lift": 1.4168044335172278,
               "top_decile_capture_rate": 0.14170884191723726
             }
           ],
           "mean_fold_average_precision": 0.8094581935232249,
-          "mean_fold_brier_score": 0.19515934224646958,
+          "mean_fold_brier_score": 0.1951593422464693,
           "mean_fold_roc_auc": 0.7785644610041975,
           "validation_rows": 17264
         },
@@ -2410,10 +3924,10 @@
         "average_precision_baseline": 0.5777484939759037,
         "average_precision": 0.8220226082382704,
         "roc_auc": 0.7927178534659874,
-        "brier_score": 0.18947334360535498,
-        "log_loss": 0.5628332931067044,
-        "mean_predicted_churn_probability": 0.6667383114346689,
-        "predicted_minus_observed_prevalence": 0.08898981745876522,
+        "brier_score": 0.18947334360535495,
+        "log_loss": 0.5628332931067045,
+        "mean_predicted_churn_probability": 0.6667383114346687,
+        "predicted_minus_observed_prevalence": 0.088989817458765,
         "top_decile_churn_rate": 0.9078947368421053,
         "top_decile_lift": 1.5714359211812523,
         "top_decile_capture_rate": 0.1573802541544477
@@ -2424,10 +3938,10 @@
         "average_precision_baseline": 0.5777484939759037,
         "average_precision": 0.8220226082382704,
         "roc_auc": 0.7927178534659874,
-        "brier_score": 0.20612207004845395,
-        "log_loss": 0.603297944473194,
-        "mean_predicted_churn_probability": 0.7235737969407102,
-        "predicted_minus_observed_prevalence": 0.14582530296480656,
+        "brier_score": 0.20612207004845468,
+        "log_loss": 0.6032979444731956,
+        "mean_predicted_churn_probability": 0.723573796940712,
+        "predicted_minus_observed_prevalence": 0.14582530296480833,
         "top_decile_churn_rate": 0.9078947368421053,
         "top_decile_lift": 1.5714359211812523,
         "top_decile_capture_rate": 0.1573802541544477
@@ -2459,70 +3973,70 @@
           "bin_lower": 0.0,
           "bin_upper": 0.1,
           "n": 141,
-          "mean_predicted_probability": 0.03682688809092759,
+          "mean_predicted_probability": 0.03682688809092906,
           "observed_inactivity_rate": 0.02127659574468085
         },
         {
           "bin_lower": 0.1,
           "bin_upper": 0.2,
           "n": 97,
-          "mean_predicted_probability": 0.15273451688128908,
+          "mean_predicted_probability": 0.1527345168812935,
           "observed_inactivity_rate": 0.07216494845360824
         },
         {
           "bin_lower": 0.2,
           "bin_upper": 0.30000000000000004,
           "n": 110,
-          "mean_predicted_probability": 0.2514390432053508,
+          "mean_predicted_probability": 0.25143904320535626,
           "observed_inactivity_rate": 0.09090909090909091
         },
         {
           "bin_lower": 0.30000000000000004,
           "bin_upper": 0.4,
           "n": 173,
-          "mean_predicted_probability": 0.348236958044474,
+          "mean_predicted_probability": 0.3482369580444799,
           "observed_inactivity_rate": 0.11560693641618497
         },
         {
           "bin_lower": 0.4,
           "bin_upper": 0.5,
           "n": 255,
-          "mean_predicted_probability": 0.45370712415518477,
+          "mean_predicted_probability": 0.4537071241551903,
           "observed_inactivity_rate": 0.2549019607843137
         },
         {
           "bin_lower": 0.5,
           "bin_upper": 0.6000000000000001,
           "n": 386,
-          "mean_predicted_probability": 0.5563347289565788,
+          "mean_predicted_probability": 0.5563347289565835,
           "observed_inactivity_rate": 0.30310880829015546
         },
         {
           "bin_lower": 0.6000000000000001,
           "bin_upper": 0.7000000000000001,
           "n": 689,
-          "mean_predicted_probability": 0.6557786322352285,
+          "mean_predicted_probability": 0.6557786322352319,
           "observed_inactivity_rate": 0.4426705370101596
         },
         {
           "bin_lower": 0.7000000000000001,
           "bin_upper": 0.8,
           "n": 922,
-          "mean_predicted_probability": 0.7470779074459154,
+          "mean_predicted_probability": 0.7470779074459173,
           "observed_inactivity_rate": 0.5878524945770065
         },
         {
           "bin_lower": 0.8,
           "bin_upper": 0.9,
           "n": 1488,
-          "mean_predicted_probability": 0.8657983455449677,
+          "mean_predicted_probability": 0.865798345544968,
           "observed_inactivity_rate": 0.7157258064516129
         },
         {
           "bin_lower": 0.9,
           "bin_upper": 1.0,
           "n": 1051,
-          "mean_predicted_probability": 0.9289506308406605,
+          "mean_predicted_probability": 0.9289506308406603,
           "observed_inactivity_rate": 0.8896289248334919
         }
       ],
