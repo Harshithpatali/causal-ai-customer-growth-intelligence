@@ -1,27 +1,31 @@
 name: Profit-oriented policy evaluation
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/profit-policy.yml"
   workflow_dispatch:
     inputs:
       campaign_budget:
-        description: Total campaign budget in dataset currency
+        description: Illustrative scenario budget in dataset currency (not verified business spend)
         required: true
-        default: ""
+        default: "320"
         type: string
       contribution_margin:
-        description: Finance-approved contribution margin between 0 and 1
+        description: Illustrative contribution margin assumption (not finance-approved)
         required: true
-        default: ""
+        default: "0.40"
         type: string
       contact_cost:
-        description: Fully loaded cost per contacted customer
+        description: Illustrative per-contact cost assumption
         required: true
-        default: ""
+        default: "0.01"
         type: string
       eligible_population:
-        description: Number of eligible customers in the target campaign
+        description: Illustrative eligible population assumption based on Hillstrom sample size
         required: true
-        default: ""
+        default: "64000"
         type: string
 
 permissions:
