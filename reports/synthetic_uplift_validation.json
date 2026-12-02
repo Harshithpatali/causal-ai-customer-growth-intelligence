@@ -1,0 +1,412 @@
+{
+  "schema_version": "1.0",
+  "protocol": "known_ground_truth_randomized_uplift_monte_carlo",
+  "dataset": "Synthetic three-arm randomized experiment; not Hillstrom observations",
+  "design": {
+    "n_per_replication": 4000,
+    "replications": 5,
+    "train_validation_test_split": [
+      0.6,
+      0.2,
+      0.2
+    ],
+    "pooled_email_assignment_probability": 0.6666666666666666,
+    "learners": [
+      "T-learner",
+      "S-learner",
+      "X-learner",
+      "R-learner"
+    ],
+    "selection": "Choose the learner with the highest validation IPW net contribution at the fixed budget; evaluate once on the independent test partition.",
+    "policy_contact_fraction_cap": 0.2,
+    "contribution_margin_assumption": 0.4,
+    "contact_cost_assumption": 0.1,
+    "break_even_incremental_spend": 0.25,
+    "n_estimators": 60,
+    "seed_start": 2026,
+    "fresh_randomized_dataset_each_replication": true
+  },
+  "data_generating_process": {
+    "zero_inflation": "Bernoulli purchase occurrence; non-purchasers have exactly zero spend.",
+    "positive_spend": "Log-normal positive spend with sigma 0.85 and known conditional arithmetic mean.",
+    "heterogeneous_effect_drivers": [
+      "pre-treatment historical spend",
+      "pre-treatment recency",
+      "new-customer indicator"
+    ],
+    "true_conditional_average_treatment_effect": "(P(purchase|email,X)-P(purchase|no email,X)) times the known conditional positive-spend mean",
+    "identification": "Random treatment assignment with known pooled propensity 2/3; consistency and no interference hold by construction."
+  },
+  "selection_frequency": {
+    "T-learner": 2,
+    "S-learner": 3,
+    "X-learner": 0,
+    "R-learner": 0
+  },
+  "summary_across_independent_replications": {
+    "test_ipw_net_contribution": {
+      "mean": 0.0022214021112263484,
+      "standard_deviation": 0.07908547601932017,
+      "p05": -0.07736314710116661,
+      "p95": 0.10285709818600591
+    },
+    "test_true_net_contribution": {
+      "mean": 0.03859542932798231,
+      "standard_deviation": 0.021298781197810045,
+      "p05": 0.015313605796361778,
+      "p95": 0.06268360715968557
+    },
+    "oracle_true_net_contribution": {
+      "mean": 0.0972608364079574,
+      "standard_deviation": 0.006977544966627282,
+      "p05": 0.09013957546064952,
+      "p95": 0.10612064696953842
+    },
+    "random_true_net_contribution": {
+      "mean": -0.011376385401560003,
+      "standard_deviation": 0.004646036012388974,
+      "p05": -0.016219269333081918,
+      "p95": -0.0062928465530133456
+    },
+    "email_everyone_true_net_contribution": {
+      "mean": -0.05709331513278683,
+      "standard_deviation": 0.008850099673095713,
+      "p05": -0.06659685393771102,
+      "p95": -0.046876101072138805
+    },
+    "oracle_regret": {
+      "mean": 0.058665407079975085,
+      "standard_deviation": 0.016769089168346546,
+      "p05": 0.04343703980985284,
+      "p95": 0.08005444544487925
+    },
+    "selected_contact_share": {
+      "mean": 0.1955,
+      "standard_deviation": 0.010062305898749062,
+      "p05": 0.182,
+      "p95": 0.2
+    },
+    "selected_vs_oracle_top_set_jaccard": {
+      "mean": 0.34056392544776265,
+      "standard_deviation": 0.09849537193181263,
+      "p05": 0.22224962843499985,
+      "p95": 0.4326291356859042
+    },
+    "test_true_ate": {
+      "mean": 0.10726671216803293,
+      "standard_deviation": 0.02212524918273929,
+      "p05": 0.08350786515572245,
+      "p95": 0.132809747319653
+    },
+    "test_ipw_ate": {
+      "mean": 0.021791629889727736,
+      "standard_deviation": 0.5664485703700166,
+      "p05": -0.6202607395926896,
+      "p95": 0.6149977184702462
+    },
+    "uplift_qini": {
+      "mean": 14.00352606020338,
+      "standard_deviation": 95.63387761374146,
+      "p05": -81.19278222212628,
+      "p95": 116.46121418514534
+    },
+    "uplift_auuc": {
+      "mean": 22.720178016094497,
+      "standard_deviation": 270.6643418215718,
+      "p05": -314.5805893376518,
+      "p95": 306.54053218828176
+    },
+    "cate_rmse": {
+      "mean": 1.291975151128924,
+      "standard_deviation": 0.32328912558037864,
+      "p05": 0.9779130099986458,
+      "p95": 1.6802132815988449
+    },
+    "spearman_rank_correlation": {
+      "mean": 0.28414266493445695,
+      "standard_deviation": 0.12965874361145976,
+      "p05": 0.12364278111157245,
+      "p95": 0.4018842454138253
+    },
+    "calibration_slope": {
+      "mean": 0.22289589558196288,
+      "standard_deviation": 0.1123006877545633,
+      "p05": 0.10542953317737608,
+      "p95": 0.34142290690737187
+    },
+    "calibration_intercept": {
+      "mean": 0.0680327943878463,
+      "standard_deviation": 0.07258724941418955,
+      "p05": -0.02182164492036154,
+      "p95": 0.13920732549531467
+    },
+    "decile_mean_calibration_rmse": {
+      "mean": 1.0013926172088639,
+      "standard_deviation": 0.35072263102516604,
+      "p05": 0.654952512227238,
+      "p95": 1.4016369284875636
+    },
+    "test_ipw_net_contribution_bias": {
+      "mean": -0.036374027216755964,
+      "standard_deviation": 0.08744609213004768,
+      "p05": -0.1278129521490469,
+      "p95": 0.0723009105410456
+    },
+    "selection_optimism_validation_minus_test": {
+      "mean": 0.035776366082172016,
+      "standard_deviation": 0.05109821467646864,
+      "p05": -0.027043388472811482,
+      "p95": 0.08014570533956913
+    },
+    "ate_ci_coverage_rate": 1.0
+  },
+  "replications": [
+    {
+      "replication": 1,
+      "seed": 2026,
+      "selected_learner": "T-learner",
+      "validation_candidates": {
+        "T-learner": {
+          "validation_net_contribution_estimate": 0.11883263943346786,
+          "validation_contact_share": 0.2
+        },
+        "S-learner": {
+          "validation_net_contribution_estimate": 0.08893973694557006,
+          "validation_contact_share": 0.2
+        },
+        "X-learner": {
+          "validation_net_contribution_estimate": 0.026721989792243734,
+          "validation_contact_share": 0.2
+        },
+        "R-learner": {
+          "validation_net_contribution_estimate": 0.0940081093330122,
+          "validation_contact_share": 0.2
+        }
+      },
+      "selected_validation_estimate": 0.11883263943346786,
+      "test_ipw_net_contribution": 0.036348372284204775,
+      "test_ipw_standard_error": 0.08901318969688933,
+      "test_ipw_ci_lower": -0.13811747952169828,
+      "test_ipw_ci_upper": 0.21081422409010786,
+      "test_true_net_contribution": 0.06502975965917591,
+      "oracle_true_net_contribution": 0.10808080698778186,
+      "random_true_net_contribution": -0.010209992813252793,
+      "email_everyone_true_net_contribution": -0.04556326390309917,
+      "oracle_regret": 0.04305104732860594,
+      "selected_contact_share": 0.2,
+      "oracle_contact_share": 0.2,
+      "selected_vs_oracle_top_set_jaccard": 0.44144144144144143,
+      "test_true_ate": 0.1360918402422521,
+      "test_ipw_ate": -0.19015363891072964,
+      "test_ipw_ate_ci_lower": -0.9251506559226852,
+      "test_ipw_ate_ci_upper": 0.5448433781012259,
+      "ate_ci_covers_true_ate": true,
+      "uplift_qini": 109.71345492502564,
+      "uplift_auuc": 33.65199936073381,
+      "cate_rmse": 1.7144212576133746,
+      "spearman_rank_correlation": 0.4058154319813864,
+      "calibration_slope": 0.23456162043473328,
+      "calibration_intercept": 0.02014082014057551,
+      "decile_mean_calibration_rmse": 1.4277330230443281
+    },
+    {
+      "replication": 2,
+      "seed": 3035,
+      "selected_learner": "S-learner",
+      "validation_candidates": {
+        "T-learner": {
+          "validation_net_contribution_estimate": -0.024555922963182115,
+          "validation_contact_share": 0.2
+        },
+        "S-learner": {
+          "validation_net_contribution_estimate": 0.022507201683040465,
+          "validation_contact_share": 0.2
+        },
+        "X-learner": {
+          "validation_net_contribution_estimate": 0.014467364534520888,
+          "validation_contact_share": 0.2
+        },
+        "R-learner": {
+          "validation_net_contribution_estimate": 0.0004101811224909557,
+          "validation_contact_share": 0.2
+        }
+      },
+      "selected_validation_estimate": 0.022507201683040465,
+      "test_ipw_net_contribution": -0.04026592044191465,
+      "test_ipw_standard_error": 0.08331408274457262,
+      "test_ipw_ci_lower": -0.203561522621277,
+      "test_ipw_ci_upper": 0.12302968173744769,
+      "test_true_net_contribution": 0.03905303659250438,
+      "oracle_true_net_contribution": 0.09381840259634494,
+      "random_true_net_contribution": -0.008692590773884163,
+      "email_everyone_true_net_contribution": -0.06444599939532032,
+      "oracle_regret": 0.05476536600384056,
+      "selected_contact_share": 0.2,
+      "oracle_contact_share": 0.2,
+      "selected_vs_oracle_top_set_jaccard": 0.391304347826087,
+      "test_true_ate": 0.08888500151169922,
+      "test_ipw_ate": -0.7277875147631796,
+      "test_ipw_ate_ci_lower": -1.5507574390320467,
+      "test_ipw_ate_ci_upper": 0.09518240950568735,
+      "ate_ci_covers_true_ate": true,
+      "uplift_qini": -85.17882229101164,
+      "uplift_auuc": -376.2938281962834,
+      "cate_rmse": 0.9556353633050297,
+      "spearman_rank_correlation": 0.3861594991435808,
+      "calibration_slope": 0.3481003604444506,
+      "calibration_intercept": 0.0937608853813484,
+      "decile_mean_calibration_rmse": 0.643656956873997
+    },
+    {
+      "replication": 3,
+      "seed": 4044,
+      "selected_learner": "S-learner",
+      "validation_candidates": {
+        "T-learner": {
+          "validation_net_contribution_estimate": -0.015944661745450332,
+          "validation_contact_share": 0.2
+        },
+        "S-learner": {
+          "validation_net_contribution_estimate": -0.015845995665186283,
+          "validation_contact_share": 0.2
+        },
+        "X-learner": {
+          "validation_net_contribution_estimate": -0.09298082681353492,
+          "validation_contact_share": 0.2
+        },
+        "R-learner": {
+          "validation_net_contribution_estimate": -0.02528397015828852,
+          "validation_contact_share": 0.2
+        }
+      },
+      "selected_validation_estimate": -0.015845995665186283,
+      "test_ipw_net_contribution": -0.0866374537659796,
+      "test_ipw_standard_error": 0.11136695144813832,
+      "test_ipw_ci_lower": -0.3049166786043307,
+      "test_ipw_ci_upper": 0.13164177107237152,
+      "test_true_net_contribution": 0.05329899716172424,
+      "oracle_true_net_contribution": 0.09828000689656466,
+      "random_true_net_contribution": -0.016269971247514056,
+      "email_everyone_true_net_contribution": -0.05619529504390863,
+      "oracle_regret": 0.04498100973484042,
+      "selected_contact_share": 0.2,
+      "oracle_contact_share": 0.2,
+      "selected_vs_oracle_top_set_jaccard": 0.39737991266375544,
+      "test_true_ate": 0.10951176239022843,
+      "test_ipw_ate": -0.15077774879134473,
+      "test_ipw_ate_ci_lower": -0.8929896450268554,
+      "test_ipw_ate_ci_upper": 0.5914341474441659,
+      "ate_ci_covers_true_ate": true,
+      "uplift_qini": -7.4165343865874815,
+      "uplift_auuc": -67.72763390312537,
+      "cate_rmse": 1.1794141604123782,
+      "spearman_rank_correlation": 0.3296607237564692,
+      "calibration_slope": 0.3147130927590569,
+      "calibration_intercept": -0.032312261185595804,
+      "decile_mean_calibration_rmse": 0.9381858222252863
+    },
+    {
+      "replication": 4,
+      "seed": 5053,
+      "selected_learner": "T-learner",
+      "validation_candidates": {
+        "T-learner": {
+          "validation_net_contribution_estimate": 0.0868009711948209,
+          "validation_contact_share": 0.2
+        },
+        "S-learner": {
+          "validation_net_contribution_estimate": 0.01228490450223116,
+          "validation_contact_share": 0.18
+        },
+        "X-learner": {
+          "validation_net_contribution_estimate": 0.009218706469016302,
+          "validation_contact_share": 0.2
+        },
+        "R-learner": {
+          "validation_net_contribution_estimate": 0.027810760712301638,
+          "validation_contact_share": 0.2
+        }
+      },
+      "selected_validation_estimate": 0.0868009711948209,
+      "test_ipw_net_contribution": 0.11948427966145622,
+      "test_ipw_standard_error": 0.10615417768561111,
+      "test_ipw_ci_lower": -0.08857790860234155,
+      "test_ipw_ci_upper": 0.327546467925254,
+      "test_true_net_contribution": 0.021937794641406418,
+      "oracle_true_net_contribution": 0.08921986867672566,
+      "random_true_net_contribution": -0.016016461675353363,
+      "email_everyone_true_net_contribution": -0.06713456757330868,
+      "oracle_regret": 0.06728207403531924,
+      "selected_contact_share": 0.2,
+      "oracle_contact_share": 0.2,
+      "selected_vs_oracle_top_set_jaccard": 0.25984251968503935,
+      "test_true_ate": 0.08216358106672826,
+      "test_ipw_ate": 0.5452398717681131,
+      "test_ipw_ate_ci_lower": -0.20586980875996574,
+      "test_ipw_ate_ci_upper": 1.2963495522961919,
+      "ate_ci_covers_true_ate": true,
+      "uplift_qini": 118.14815400017527,
+      "uplift_auuc": 336.24410270742044,
+      "cate_rmse": 1.5433813775407264,
+      "spearman_rank_correlation": 0.1926989245351772,
+      "calibration_slope": 0.10334775387176895,
+      "calibration_intercept": 0.11275382764501347,
+      "decile_mean_calibration_rmse": 1.2972525502605057
+    },
+    {
+      "replication": 5,
+      "seed": 6062,
+      "selected_learner": "S-learner",
+      "validation_candidates": {
+        "T-learner": {
+          "validation_net_contribution_estimate": -0.02973658303038826,
+          "validation_contact_share": 0.2
+        },
+        "S-learner": {
+          "validation_net_contribution_estimate": -0.022305975679151126,
+          "validation_contact_share": 0.16
+        },
+        "X-learner": {
+          "validation_net_contribution_estimate": -0.03280593654470272,
+          "validation_contact_share": 0.19875
+        },
+        "R-learner": {
+          "validation_net_contribution_estimate": -0.05462858622784143,
+          "validation_contact_share": 0.2
+        }
+      },
+      "selected_validation_estimate": -0.022305975679151126,
+      "test_ipw_net_contribution": -0.017822267181634998,
+      "test_ipw_standard_error": 0.08384211675636406,
+      "test_ipw_ci_lower": -0.18215281602410854,
+      "test_ipw_ci_upper": 0.14650828166083857,
+      "test_true_net_contribution": 0.013657558585100617,
+      "oracle_true_net_contribution": 0.09690509688236987,
+      "random_true_net_contribution": -0.0056929104977956405,
+      "email_everyone_true_net_contribution": -0.05212744974829735,
+      "oracle_regret": 0.08324753829726925,
+      "selected_contact_share": 0.1775,
+      "oracle_contact_share": 0.2,
+      "selected_vs_oracle_top_set_jaccard": 0.21285140562248997,
+      "test_true_ate": 0.11968137562925663,
+      "test_ipw_ate": 0.6324371801457795,
+      "test_ipw_ate_ci_lower": -0.11821046944759273,
+      "test_ipw_ate_ci_upper": 1.3830848297391518,
+      "ate_ci_covers_true_ate": true,
+      "uplift_qini": -65.24862194658488,
+      "uplift_auuc": 187.72625011172704,
+      "cate_rmse": 1.06702359677311,
+      "spearman_rank_correlation": 0.10637874525567126,
+      "calibration_slope": 0.11375665039980458,
+      "calibration_intercept": 0.14582069995788996,
+      "decile_mean_calibration_rmse": 0.700134733640202
+    }
+  ],
+  "interpretation": [
+    "Monte Carlo variation across fresh datasets includes sampling, model-fitting and validation-selection variability.",
+    "Per-replication test intervals condition on that replication's fitted and validation-selected policy.",
+    "CATE calibration and oracle-policy regret are measurable here only because the synthetic ground truth is known.",
+    "Synthetic recovery does not prove that individual treatment effects are identifiable in the historical Hillstrom sample.",
+    "A prospective randomized policy experiment is still required before deployment."
+  ]
+}
