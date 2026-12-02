@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "src/causal_ai/uplift_diagnostics.py"
+      - "src/causal_ai/profit_pipeline.py"
+      - "src/causal_ai/benchmarking.py"
       - "scripts/run_phase2_uplift_diagnostics.py"
       - "tests/test_profit_pipeline.py"
       - ".github/workflows/phase2-uplift-diagnostics.yml"
