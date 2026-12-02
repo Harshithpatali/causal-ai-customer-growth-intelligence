@@ -25,7 +25,7 @@ def test_equal_cost_allocation_is_budget_feasible_and_conservative():
 
 
 def test_variable_cost_knapsack_is_globally_optimal_not_greedy():
-    # Density-greedy chooses item 1 ($10 net / $4 cost); exact selection takes 2+3.
+    # Density-greedy chooses item 1 ($8 net / $4 cost); exact selection takes items 2+3 ($9 net).
     frame = pd.DataFrame({
         "estimated_incremental_spend": [12.0, 7.0, 6.0],
         "margin": [1.0, 1.0, 1.0],
