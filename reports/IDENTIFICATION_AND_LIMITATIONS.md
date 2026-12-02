@@ -85,3 +85,8 @@ The budget optimizer is an illustrative equal-cost scenario. It multiplies model
 ## Summary
 
 The defensible portfolio story is not "AI finds the most profitable customers." It is: "I analyzed a real randomized marketing experiment, estimated a positive average treatment effect, built and evaluated a two-part uplift learner, and reported that it failed to beat the email-everyone policy on the available holdout. I then made the identification assumptions and next validation requirements explicit." This is a stronger and more credible research result than claiming unverified targeting lift.
+
+
+## Current implementation scope
+
+The repository implements T-, S-, X- and R-learners, a rank-consensus ensemble, cross-fitted AIPW nuisance estimation, and doubly-robust policy-value scoring. These are meta-learners and policy estimators; they do not imply that a causal forest or a standalone DR-learner has been implemented. Model-implied scores are not observed individual treatment effects.

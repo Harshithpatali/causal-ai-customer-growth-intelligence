@@ -25,14 +25,14 @@ The hurdle predictor estimates outcome levels. It is not itself a causal model a
 
 ## Uplift models and policy estimators
 
-T-, S-, and X-learners rank customers by model-implied expected-spend differences. Random, recency-first, and historical-spend-first strategies are comparison baselines. Policies are evaluated across multiple contact budgets, with subgroup and creative-specific diagnostics.
+T-, S-, X- and R-learners, plus a rank-consensus ensemble, produce model-implied expected-spend uplift scores. Random, recency-first, and historical-spend-first strategies are comparison baselines. The cross-fitted policy analysis constructs top-k decisions separately within each held-out fold; the independent train/holdout benchmark remains a separate evaluation. Subgroup and creative-specific diagnostics are exploratory.
 
 Policy values are reported using:
 - Horvitz-Thompson inverse-propensity weighting (IPW).
 - A doubly-robust (DR) score using outcome nuisance models trained on the training partition and evaluated on the independent randomized holdout.
 - Paired bootstrap intervals for policy contrasts against emailing everyone.
 
-The repeated-seed benchmark measures split sensitivity on the same historical data, not independent replication. Bootstrap intervals condition on fitted models and do not capture all model-training or model-selection uncertainty.
+The repeated-seed benchmark measures split sensitivity on the same historical data, not independent replication. Cross-fitted Qini diagnostics use within-fold percentile ranks because raw score scales differ across fold-specific models. Bootstrap intervals condition on fitted models and do not capture all model-training or model-selection uncertainty.
 
 ## Current evidence
 

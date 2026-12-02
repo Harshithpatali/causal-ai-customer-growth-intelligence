@@ -10,8 +10,8 @@ The existing single holdout benchmark is useful, but its policy estimates depend
 2. For each outer fold, fit T-, S-, X- and R-learners on the other folds and generate held-out predictions.
 3. Fit an R-learner using an inner cross-fitted pooled outcome regression, the known randomized propensity, and a weighted residual-on-residual effect model.
 4. Predict each held-out observation's uplift score and potential outcomes under no email and pooled email.
-5. Pool the out-of-fold predictions and rank observations separately for each learner.
-6. Evaluate top-k policies at 10%, 25%, 50%, 66.7%, 75% and 100% contact budgets.
+5. Rank observations separately within each held-out fold for each learner. The fold's model and top-k threshold use only the other folds for training and held-out-fold covariates for ranking.
+6. Evaluate fold-specific top-k policies at 10%, 25%, 50%, 66.7%, 75% and 100% contact budgets, then aggregate their row-level policy scores.
 7. Estimate policy value using both the known-propensity Horvitz-Thompson estimator and a cross-fitted doubly-robust score.
 8. Compare each policy with email-everyone and email-nobody using paired row-level bootstrap intervals.
 
@@ -46,11 +46,11 @@ $$
 
 where $\widehat\mu_0$ and $\widehat\mu_1$ are generated out of fold and $p_1=e$, $p_0=1-e$.
 
-The paired contrast is computed from row-level policy-score differences, preserving covariance between policies evaluated on the same randomized observations.
+The paired contrast is computed from row-level policy-score differences, preserving covariance between policies evaluated on the same randomized observations. Each fold's policy is fixed without using outcomes from that fold. Qini/AUUC scores use within-fold percentile ranks before aggregation, so raw score scales from different fitted fold models are never compared.
 
 ## Interpretation guardrails
 
-- Cross-fitting reduces own-observation overfitting in nuisance and uplift predictions; it does not create a new experiment.
+- Cross-fitting reduces own-fold outcome leakage in nuisance predictions, uplift scores and policy thresholds; it does not create a new experiment.
 - The bootstrap intervals condition on the generated out-of-fold predictions. They do not capture uncertainty from re-running the entire training and model-selection procedure.
 - Selecting the best model or contact budget after inspecting this report creates selection optimism. Treat the grid as exploratory.
 - The historical outcome is spend, not contribution margin or profit.

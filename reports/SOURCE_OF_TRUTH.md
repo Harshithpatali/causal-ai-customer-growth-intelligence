@@ -2,11 +2,7 @@
 
 ## Canonical output
 
-Generate the single portfolio-facing results snapshot with:
-
-```bash
-python scripts/build_authoritative_results.py
-```
+Generate the portfolio-facing results snapshot with python scripts/build_authoritative_results.py. Verify it without rewriting the file using python scripts/build_authoritative_results.py --check. This check compares parsed JSON values, so equivalent number representations do not create false CI failures.
 
 The generated file is `reports/authoritative_results.json`. It is the canonical
 machine-readable summary for the current Hillstrom experiment. The generator

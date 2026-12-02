@@ -25,8 +25,11 @@ must not be used as covariates for the total assignment effect.
    nuisance predictions.
 5. Keep average effects, outcome prediction and heterogeneous-effect ranking
    as distinct estimands and tasks.
-6. Generate uplift scores out of fold and evaluate fixed policies with the
-   known assignment propensity using IPW and doubly-robust estimators.
+6. Generate uplift scores out of fold. Construct each fold's top-k policy using
+   only that held-out fold's covariates and scores; do not pool raw scores across
+   separately fitted fold models.
+7. Evaluate fold-specific policies with the known assignment propensity using
+   IPW and doubly-robust estimators.
 7. Compare policy value with email-everyone using paired row-level uncertainty.
 8. Keep repeated split sensitivity separate from independent experimental
    replication.

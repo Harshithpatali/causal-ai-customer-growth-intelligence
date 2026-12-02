@@ -4,7 +4,8 @@ A **data-science research project** using the Kevin Hillstrom / MineThatData ran
 
 The deliverable is a **Streamlit research dashboard** plus a dedicated research-analytics page. It is intentionally Python- and statistics-focused: no separate API service or frontend framework is required.
 
-**Decision-maker brief:** [Email experiment decision brief](docs/DECISION_BRIEF.md) — surfaces the positive randomized average effect while keeping the unproven uplift targeting policy separate.
+**Decision-maker brief:** [Email experiment decision brief](docs/DECISION_BRIEF.md) — surfaces the positive randomized average effect while keeping the unproven uplift targeting policy separate.  
+**Statistical audit:** [Phase 1 integrity audit](reports/PHASE_1_STATISTICAL_INTEGRITY_AUDIT.md) — documents estimator validation, cross-fit policy construction, reporting and CI corrections.
 
 > **Research conclusion:** Email has a positive average effect in this experiment. The current customer-level uplift model has weak outcome prediction (holdout spend R² is close to zero), and its targeting policy has **not demonstrated superiority** to emailing everyone. Individual scores and budget allocations are exploratory analyses, not validated causal effects or production recommendations.
 
