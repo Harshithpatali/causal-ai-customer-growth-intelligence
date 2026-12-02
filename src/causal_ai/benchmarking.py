@@ -26,7 +26,7 @@ from .modeling import compare_policy_ipw, evaluate_policy_ipw, qini_curve
 SEGMENTS = ("No E-Mail", "Mens E-Mail", "Womens E-Mail")
 
 
-def _regressor(seed: int, include_treatment=False):
+def _regressor(seed: int, include_treatment=False, n_estimators: int = 160):
     numeric = ["recency", "history", "mens", "womens", "newbie"]
     if include_treatment:
         numeric.append("__treatment")
@@ -40,7 +40,7 @@ def _regressor(seed: int, include_treatment=False):
     return Pipeline([
         ("prep", preprocessor),
         ("model", ExtraTreesRegressor(
-            n_estimators=160, min_samples_leaf=8, max_features=0.9,
+            n_estimators=n_estimators, min_samples_leaf=8, max_features=0.9,
             random_state=seed, n_jobs=-1,
         )),
     ])
