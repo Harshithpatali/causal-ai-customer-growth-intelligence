@@ -1,6 +1,10 @@
 import pandas as pd
 import pytest
-from causal_ai.profit_optimization import estimate_customer_contribution, allocate_contribution_budget
+
+from causal_ai.profit_optimization import (
+    allocate_contribution_budget,
+    estimate_customer_contribution,
+)
 
 
 def test_customer_contribution_uses_margin_and_cost():
@@ -20,12 +24,41 @@ def test_equal_cost_allocation_is_budget_feasible_and_conservative():
     assert result["allocation_strategy"] == "exact_sort_equal_cost"
 
 
-def test_variable_cost_allocation_respects_budget():
-    frame = pd.DataFrame({"estimated_incremental_spend": [10.0, 6.0, 3.0], "margin": [0.5, 0.5, 0.5], "cost": [4.0, 1.0, 1.0]})
+def test_variable_cost_knapsack_is_globally_optimal_not_greedy():
+    # Density-greedy chooses item 1 ($10 net / $4 cost); exact selection takes 2+3.
+    frame = pd.DataFrame({
+        "estimated_incremental_spend": [12.0, 7.0, 6.0],
+        "margin": [1.0, 1.0, 1.0],
+        "cost": [4.0, 2.0, 2.0],
+    })
+    scored = estimate_customer_contribution(
+        frame, contribution_margin="margin", contact_cost="cost"
+    )
+    result = allocate_contribution_budget(scored, budget=4.0, conservative=False)
+    assert result["allocation_strategy"] == "exact_0_1_knapsack_cents"
+    assert result["selected"]["estimated_incremental_spend"].tolist() == [7.0, 6.0]
+    assert result["expected_net_contribution"] == pytest.approx(7.0)
+
+
+def test_variable_cost_knapsack_honours_contact_cap():
+    frame = pd.DataFrame({
+        "estimated_incremental_spend": [10.0, 8.0, 7.0],
+        "margin": [1.0, 1.0, 1.0],
+        "cost": [3.0, 2.0, 2.0],
+    })
     scored = estimate_customer_contribution(frame, contribution_margin="margin", contact_cost="cost")
-    result = allocate_contribution_budget(scored, budget=2.0, conservative=False)
-    assert result["marketing_cost"] <= 2.0
-    assert result["allocation_strategy"] == "greedy_net_contribution_per_cost"
+    result = allocate_contribution_budget(scored, budget=4.0, max_contacts=1, conservative=False)
+    assert result["customers_targeted"] == 1
+    assert result["selected"]["estimated_incremental_spend"].tolist() == [10.0]
+
+
+def test_fractional_cent_costs_rejected_for_exact_cents_mode():
+    frame = pd.DataFrame({"estimated_incremental_spend": [2.0], "cost": [0.015]})
+    scored = estimate_customer_contribution(
+        frame, contribution_margin=1.0, contact_cost="cost"
+    )
+    with pytest.raises(ValueError, match="two decimal places"):
+        allocate_contribution_budget(scored, budget=1.0, conservative=False)
 
 
 def test_invalid_margin_and_budget_rejected():
@@ -37,6 +70,9 @@ def test_invalid_margin_and_budget_rejected():
 
 
 def test_no_customer_selected_if_lower_bound_is_unprofitable():
-    scored = estimate_customer_contribution(pd.DataFrame({"estimated_incremental_spend": [10.0], "lo": [-2.0]}), uplift_lower_col="lo")
+    scored = estimate_customer_contribution(
+        pd.DataFrame({"estimated_incremental_spend": [10.0], "lo": [-2.0]}),
+        uplift_lower_col="lo",
+    )
     result = allocate_contribution_budget(scored, budget=100.0, conservative=True)
     assert result["customers_targeted"] == 0
