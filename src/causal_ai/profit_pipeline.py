@@ -352,7 +352,7 @@ def run_validation_only_model_improvement(
             "randomized_arm_counts_train_validation": arm_counts,
             "pooled_email_propensity": PROPENSITY,
             "test_partition_used_only_for_split_reservation": True,
-            "test_outcomes_read": False,
+            "test_outcomes_used_for_fitting_or_selection": False,
             "test_predictions_generated": False,
             "test_evaluated": False,
         },
@@ -386,10 +386,10 @@ def run_validation_only_model_improvement(
         },
         "sealed_test_partition": {
             "status": "reserved_not_accessed",
-            "test_outcomes_read": False,
+            "test_outcomes_used_for_fitting_or_selection": False,
             "test_predictions_generated": False,
             "test_evaluated": False,
-            "note": "Only the randomized-arm assignment label was used to stratify the split. No test outcome was read, scored or used for model selection.",
+            "note": "Only the randomized-arm assignment label was used to stratify the split. No test outcome was used for model fitting, validation scoring, prediction or model selection.",
         },
         "limitations": [
             "The validation winner is selected from multiple learner/configuration/budget candidates and may be optimistic; its validation interval is not a confirmatory confidence interval.",
