@@ -3,7 +3,7 @@ name: Rebuild research data and model artifacts
 on:
   workflow_dispatch:
   push:
-    branches: [main, research/policy-reliability-business-evaluation, research/cross-fitted-policy-validation]
+    branches: [main, research/policy-reliability-business-evaluation, research/cross-fitted-policy-validation, audit/phase1-statistical-integrity-20261202]
     paths:
       - "data/raw/hillstrom.csv"
       - "src/**"

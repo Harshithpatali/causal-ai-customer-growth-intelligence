@@ -38,3 +38,9 @@ def test_ipw_policy_value_is_finite():
     result = evaluate_policy_ipw(y, treatment, policy, propensity=0.5)
     assert np.isfinite(result["value"])
     assert result["ci_lower"] <= result["value"] <= result["ci_upper"]
+
+
+def test_ipw_policy_value_rejects_fractional_assignments():
+    import pytest
+    with pytest.raises(ValueError, match="binary"):
+        evaluate_policy_ipw([1.,2.,3.,4.],[0,.5,1,1],[0,1,0,1],propensity=.5)

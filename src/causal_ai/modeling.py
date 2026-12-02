@@ -55,21 +55,19 @@ def qini_curve(y, treatment, uplift, propensity=2.0/3.0):
     The Horvitz-Thompson pseudo-outcome is A*Y/e - (1-A)*Y/(1-e).
     This is an exploratory ranking diagnostic, not a profit estimate.
     """
-    y = np.asarray(y, dtype=float)
-    t = np.asarray(treatment, dtype=int)
-    u = np.asarray(uplift, dtype=float)
-    p = float(propensity)
-    if not 0 < p < 1:
-        raise ValueError("Treatment propensity must be between 0 and 1")
-    if y.ndim != 1 or t.ndim != 1 or u.ndim != 1 or not (len(y) == len(t) == len(u)):
+    y, raw_t, u = np.asarray(y, dtype=float), np.asarray(treatment, dtype=float), np.asarray(uplift, dtype=float)
+    if y.ndim != 1 or raw_t.ndim != 1 or u.ndim != 1 or not (len(y)==len(raw_t)==len(u)):
         raise ValueError("y, treatment and uplift must be one-dimensional arrays of equal length")
-    if len(y) == 0:
-        return {"fraction": [0.0, 1.0], "gain": [0.0, 0.0],
-                "random_gain": [0.0, 0.0], "qini": 0.0, "auuc": 0.0}
-    if not np.isfinite(y).all() or not np.isfinite(u).all():
-        raise ValueError("y and uplift must contain only finite values")
-    if not set(np.unique(t)).issubset({0, 1}):
+    if not len(y) or not np.isfinite(y).all() or not np.isfinite(u).all() or not np.isfinite(raw_t).all():
+        raise ValueError("At least one observation and finite y, treatment and uplift values are required")
+    if not np.isin(raw_t,[0,1]).all():
         raise ValueError("Treatment must be binary (0/1)")
+    t=raw_t.astype(int)
+    if len(np.unique(t))!=2:
+        raise ValueError("Both treatment and control observations are required")
+    p=float(propensity)
+    if not np.isfinite(p) or not 0<p<1:
+        raise ValueError("Treatment propensity must be finite and between 0 and 1")
 
     order = np.argsort(-u, kind="stable")
     y_sorted, t_sorted = y[order], t[order]
@@ -93,14 +91,18 @@ def qini_curve(y, treatment, uplift, propensity=2.0/3.0):
 
 def evaluate_policy_ipw(y, treatment, policy, propensity):
     """Evaluate a pre-specified treatment policy on randomized holdout data using IPW."""
-    y = np.asarray(y, dtype=float)
-    treatment = np.asarray(treatment, dtype=int)
-    policy = np.asarray(policy, dtype=int)
-    p = float(propensity)
-    if not 0 < p < 1:
-        raise ValueError("Treatment propensity must be between 0 and 1")
-    if not (len(y) == len(treatment) == len(policy)):
-        raise ValueError("y, treatment and policy must have equal lengths")
+    y=np.asarray(y,dtype=float)
+    raw_t,raw_policy=np.asarray(treatment,dtype=float),np.asarray(policy,dtype=float)
+    if y.ndim!=1 or raw_t.ndim!=1 or raw_policy.ndim!=1 or len(y)<2 or not (len(y)==len(raw_t)==len(raw_policy)):
+        raise ValueError("y, treatment and policy must be equal-length 1D arrays of length at least two")
+    if not np.isfinite(y).all() or not np.isfinite(raw_t).all() or not np.isfinite(raw_policy).all():
+        raise ValueError("Outcome, treatment and policy must be finite")
+    if not np.isin(raw_t,[0,1]).all() or not np.isin(raw_policy,[0,1]).all():
+        raise ValueError("Treatment and policy must be binary (0/1)")
+    treatment,policy=raw_t.astype(int),raw_policy.astype(int)
+    p=float(propensity)
+    if not np.isfinite(p) or not 0<p<1:
+        raise ValueError("Treatment propensity must be finite and between 0 and 1")
 
     selected = (treatment == policy)
     probabilities = np.where(policy == 1, p, 1-p)
@@ -121,20 +123,18 @@ def evaluate_policy_ipw(y, treatment, policy, propensity):
 def compare_policy_ipw(y, treatment, policy_a, policy_b, propensity):
     """Paired IPW contrast between two fixed policies on the same holdout rows."""
     y = np.asarray(y, dtype=float)
-    t = np.asarray(treatment, dtype=int)
-    a = np.asarray(policy_a, dtype=int)
-    b = np.asarray(policy_b, dtype=int)
-    if not (y.ndim == t.ndim == a.ndim == b.ndim == 1 and len(y) == len(t) == len(a) == len(b)):
+    raw_t,raw_a,raw_b=np.asarray(treatment,dtype=float),np.asarray(policy_a,dtype=float),np.asarray(policy_b,dtype=float)
+    if not (y.ndim==raw_t.ndim==raw_a.ndim==raw_b.ndim==1 and len(y)==len(raw_t)==len(raw_a)==len(raw_b)):
         raise ValueError("All policy comparison arrays must be one-dimensional and have equal lengths")
     if len(y) < 2:
         raise ValueError("At least two holdout observations are required")
-    p = float(propensity)
-    if not 0 < p < 1:
-        raise ValueError("Treatment propensity must be between 0 and 1")
-    if not np.isfinite(y).all():
-        raise ValueError("Outcome must contain only finite values")
-    if not set(np.unique(t)).issubset({0, 1}) or not set(np.unique(a)).issubset({0, 1}) or not set(np.unique(b)).issubset({0, 1}):
+    p=float(propensity)
+    if not np.isfinite(p) or not 0<p<1: raise ValueError("Treatment propensity must be finite and between 0 and 1")
+    if not np.isfinite(y).all() or not all(np.isfinite(v).all() for v in (raw_t,raw_a,raw_b)):
+        raise ValueError("Outcome, treatment and policies must be finite")
+    if not all(np.isin(v,[0,1]).all() for v in (raw_t,raw_a,raw_b)):
         raise ValueError("Treatment and policies must be binary (0/1)")
+    t,a,b=raw_t.astype(int),raw_a.astype(int),raw_b.astype(int)
 
     def contribution(policy):
         matched = t == policy

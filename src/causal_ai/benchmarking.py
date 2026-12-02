@@ -55,6 +55,13 @@ def _check_frame(df):
         raise ValueError("segment must contain only No E-Mail, Mens E-Mail, and Womens E-Mail")
     if df["segment"].isna().any() or df["spend"].isna().any():
         raise ValueError("segment and spend cannot contain missing values")
+    spend_values=pd.to_numeric(df["spend"],errors="coerce").to_numpy(dtype=float)
+    if not np.isfinite(spend_values).all() or np.any(spend_values<0):
+        raise ValueError("spend must contain finite non-negative numeric values")
+    for outcome in ("conversion","visit"):
+        values=pd.to_numeric(df[outcome],errors="coerce").to_numpy(dtype=float)
+        if not np.isfinite(values).all() or not np.isin(values,[0,1]).all():
+            raise ValueError(f"{outcome} must contain only finite binary values (0/1)")
     if len(df) < 60:
         raise ValueError("At least 60 rows are required for train/holdout benchmarking")
 
@@ -142,14 +149,19 @@ def _fit_binary_learners(
 
 def _dr_policy_contributions(y, treatment, policy, mu0, mu1, propensity):
     """Doubly-robust score for a deterministic policy on a randomized holdout."""
-    y = np.asarray(y, dtype=float)
-    treatment = np.asarray(treatment, dtype=int)
-    policy = np.asarray(policy, dtype=int)
-    mu0, mu1 = np.asarray(mu0, dtype=float), np.asarray(mu1, dtype=float)
-    if not (len(y) == len(treatment) == len(policy) == len(mu0) == len(mu1)):
-        raise ValueError("DR policy inputs must have equal lengths")
-    if not 0 < propensity < 1:
-        raise ValueError("propensity must be strictly between zero and one")
+    y,raw_t,raw_policy=np.asarray(y,dtype=float),np.asarray(treatment,dtype=float),np.asarray(policy,dtype=float)
+    mu0,mu1=np.asarray(mu0,dtype=float),np.asarray(mu1,dtype=float)
+    arrays=(y,raw_t,raw_policy,mu0,mu1)
+    if any(v.ndim!=1 for v in arrays) or len({len(v) for v in arrays})!=1:
+        raise ValueError("DR policy inputs must be equal-length one-dimensional arrays")
+    if any(not np.isfinite(v).all() for v in arrays):
+        raise ValueError("DR policy inputs must contain only finite values")
+    if not np.isin(raw_t,[0,1]).all() or not np.isin(raw_policy,[0,1]).all():
+        raise ValueError("Treatment and policy must be binary (0/1)")
+    propensity=float(propensity)
+    if not np.isfinite(propensity) or not 0<propensity<1:
+        raise ValueError("propensity must be finite and strictly between zero and one")
+    treatment,policy=raw_t.astype(int),raw_policy.astype(int)
     observed_mu = np.where(treatment == 1, mu1, mu0)
     policy_mu = np.where(policy == 1, mu1, mu0)
     policy_p = np.where(policy == 1, propensity, 1.0-propensity)
@@ -225,8 +237,12 @@ def _rank_consensus(scores):
 
 
 def _top_fraction_policy(score, fraction):
-    score = np.asarray(score, dtype=float)
-    n_select = int(np.ceil(len(score) * fraction))
+    score,fraction=np.asarray(score,dtype=float),float(fraction)
+    if score.ndim!=1 or not np.isfinite(score).all():
+        raise ValueError("Policy scores must be a finite one-dimensional array")
+    if not np.isfinite(fraction) or not 0<fraction<=1:
+        raise ValueError("Contact fraction must be finite and in (0, 1]")
+    n_select=int(np.ceil(len(score)*fraction))
     policy = np.zeros(len(score), dtype=int)
     if n_select:
         chosen = np.argsort(-score, kind="stable")[:n_select]
