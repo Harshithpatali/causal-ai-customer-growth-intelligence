@@ -80,20 +80,22 @@ def _aggregate_feature_importance(model):
     return {key: value / total for key, value in aggregated.items()} if total else aggregated
 
 
-def _fit_binary_learners(train: pd.DataFrame, test: pd.DataFrame, seed: int):
+def _fit_binary_learners(
+    train: pd.DataFrame, test: pd.DataFrame, seed: int, n_estimators: int = 160
+):
     x_train = train[FEATURES].copy()
     x_eval = test[FEATURES].copy()
     y = train["spend"].astype(float).to_numpy()
     a = (train["segment"] != "No E-Mail").astype(int).to_numpy()
-    m0 = _regressor(seed)
-    m1 = _regressor(seed + 1)
+    m0 = _regressor(seed, n_estimators=n_estimators)
+    m1 = _regressor(seed + 1, n_estimators=n_estimators)
     m0.fit(x_train.loc[a == 0], y[a == 0])
     m1.fit(x_train.loc[a == 1], y[a == 1])
 
     # S-learner: one outcome model with randomized treatment as an input.
     xs = x_train.copy()
     xs["__treatment"] = a
-    s_model = _regressor(seed + 2, include_treatment=True)
+    s_model = _regressor(seed + 2, include_treatment=True, n_estimators=n_estimators)
     s_model.fit(xs, y)
     x0, x1 = x_eval.copy(), x_eval.copy()
     x0["__treatment"] = 0
@@ -104,8 +106,8 @@ def _fit_binary_learners(train: pd.DataFrame, test: pd.DataFrame, seed: int):
     # then combine with the known treatment propensity.
     tau_treated = y[a == 1] - m0.predict(x_train.loc[a == 1])
     tau_control = m1.predict(x_train.loc[a == 0]) - y[a == 0]
-    tau1_model = _regressor(seed + 3)
-    tau0_model = _regressor(seed + 4)
+    tau1_model = _regressor(seed + 3, n_estimators=n_estimators)
+    tau0_model = _regressor(seed + 4, n_estimators=n_estimators)
     tau1_model.fit(x_train.loc[a == 1], tau_treated)
     tau0_model.fit(x_train.loc[a == 0], tau_control)
     e = 2.0 / 3.0
