@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: research-rebuild-main
+  group: research-rebuild-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
