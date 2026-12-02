@@ -219,7 +219,7 @@ def _build_figure(results, seeds, summary, output):
             showlegend=False,
         ), row=4, col=2)
 
-    for learner in learners:
+    for learner in ("T-learner", "S-learner", "X-learner"):
         items = summary["mean_feature_importance"][learner]
         ordered = sorted(items.items(), key=lambda pair: pair[1], reverse=True)
         fig.add_trace(go.Bar(
