@@ -57,6 +57,39 @@ Customers may appear in more than one snapshot. This is a repeated-customer temp
 
 The historical run-rate is deliberately difficult to beat: it preserves each customer's own observed 180-day net-revenue level and scales it to the 90-day forecast horizon. The target is heterogeneous across customers and time; aggregate averages can be dominated by a small upper tail, while absolute-error tree loss estimates a conditional median and can shrink forecasts toward lower values. The report therefore describes the proportion of zero/negative/positive outcomes, selected quantiles and top-1% concentration in positive revenue, and compares segment medians and segment-level run-rate corrections before relying on a more complex model. The run-rate remains selected unless a candidate improves MAE across development folds.
 
+## Latest UCI evaluation snapshot — 2 December 2026
+
+The latest full-data build uses the final 1 September 2011 holdout once. The holdout is used for the final report and release gate, not for tuning.
+
+### Probability calibration
+
+Forward-chained development comparisons selected the **identity (raw probability) map**:
+
+| Calibration option | Mean development-fold Brier | Mean log loss |
+|---|---:|---:|
+| Identity | 0.18984 | 0.56682 |
+| Prior logit shift | 0.20057 | 0.59326 |
+| Platt logistic | 0.20018 | 0.58673 |
+
+On the final holdout, identity probabilities have Brier 0.18947, expected calibration error 0.08948 and a mean-probability gap of +8.90 percentage points. The earlier pooled Platt approach had Brier 0.20612 and a +14.58 pp gap. The new process did not choose a correction that worsened development Brier/log loss. This is a better transfer decision, not proof that probabilities are perfectly calibrated: the predicted holdout mean is still 0.667 versus observed inactivity prevalence 0.578.
+
+The overall predictive recommendation gate remains **closed** because the revenue candidate does not beat the historical run-rate on the final holdout.
+
+### Revenue forecast
+
+Development-fold mean MAE was £359.28 for the segment-adjusted run-rate, £380.04 for the plain historical run-rate, £389.62 for the segment-median baseline and £416.43 for histogram gradient boosting with absolute-error loss. Therefore, development-only selection chose the segment-adjusted run-rate.
+
+On the untouched final holdout, however, that segment correction did not transfer: its MAE is £364.83 (WAPE 72.97%), compared with £353.55 (WAPE 70.71%) for the plain historical run-rate. The selected forecast's mean prediction is £238.68 against a £499.35 mean actual, so it underpredicts by £260.68 per customer. The basic run-rate underpredicts by £182.88. The segment-median baseline is weaker still (MAE £446.20).
+
+The target is markedly zero-inflated and right-tailed: 57.45% zero outcomes, 0.51% negative outcomes, median £0, and the top 1% of positive-revenue customers account for 28.19% of positive revenue. This explains why a pooled median-style forecast can sit far below the arithmetic mean, while also showing that recency/frequency segment adjustments are not sufficient to fix the large-customer tail or late-period demand shift. Keep the plain run-rate as the honest benchmark; do not claim the segment correction improved final predictive performance.
+
+### Assumption-based contribution sensitivity
+
+For 12 June–9 December 2011, the base scenario contribution is £1,177,605 (22.16% of gross sales). The 27-combination grid (COGS 58–68%, returned-stock recovery 50–85%, fulfilment 0.75–1.25×) ranges from £757,953 to £1,579,745, or 14.27–29.73% of gross sales. Average contribution across the other two factors moves by approximately £507k across the COGS range, £236k across the fulfilment range and £79k across the recovery range. COGS is therefore the dominant assumption in this grid.
+
+All grid cases remain positive under these modeled costs, but this does **not** establish that the retailer was profitable. Actual COGS, fulfilment, service, payment, return costs, marketing spend, overhead and other accounting adjustments are unavailable. The grid is sensitivity to assumptions only.
+
+
 ## Predictive recommendation gate
 
 Customer-level predictive recommendations remain disabled unless the final holdout satisfies all benchmark checks:

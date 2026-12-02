@@ -478,8 +478,12 @@ def build_public_economics_scenario(
                 },
                 "contribution": {
                     "selected_model": contribution["selected"],
+                    "validation_metrics": contribution["validation"],
+                    "validation_fold_diagnostics": contribution["validation_fold_diagnostics"],
+                    "holdout_target_distribution": contribution["final_holdout_target_distribution"],
                     "holdout_metrics": contribution["final_holdout_metrics"],
                     "baseline_metrics": contribution["baselines"],
+                    "model_selection_explanation": contribution["model_selection_explanation"],
                     "scenario_release_gate_passed": contribution["release_gate_passed"],
                 },
                 "operational_recommendations_enabled": False,
