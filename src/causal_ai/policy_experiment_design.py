@@ -254,7 +254,12 @@ def build_experiment_design(
         "",
         "| Illustrative MDE per customer | Approx. customers per arm | Approx. total (3 arms) |",
         "|---:|---:|---:|",
-        ...scenarios.map(x => "| $" + x.illustrative_mde_per_customer.toFixed(2) + " | " + x.approx_n_per_arm.toLocaleString("en-US") + " | " + x.approx_total_n_three_arms.toLocaleString("en-US") + " |"),
+        *[
+            "| $" + format(x["illustrative_mde_per_customer"], ".2f") + " | "
+            + format(x["approx_n_per_arm"], ",") + " | "
+            + format(x["approx_total_n_three_arms"], ",") + " |"
+            for x in scenarios
+        ],
         "",
         "Planning assumptions: two primary contrasts, Bonferroni-adjusted two-sided alpha 0.025 per contrast, 80% power, equal arm sizes, normal approximation. Recalculate using finance-approved contribution-margin standard deviation, minimum detectable effect, expected data loss and allocation constraints.",
         "",
