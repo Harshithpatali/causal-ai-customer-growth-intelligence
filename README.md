@@ -26,7 +26,9 @@ The deliverable is a **Streamlit research dashboard** plus a dedicated research-
 | Uplift Intelligence | T/S/X/R learner benchmark, IPW and doubly-robust randomized-holdout policy values, cross-fitted AIPW and exploratory Qini/AUUC diagnostics |
 | Budget Scenario Optimizer | Sensitivity to assumed contact cost, contribution margin, and budget |
 | AI Business Reports | Groq-generated executive narrative from aggregate experiment and holdout metrics; Markdown download |
-| Research Analytics & Model Validation | Repeated-split uplift comparison, paired bootstrap contrasts, AIPW/CUPED, multiplicity correction, power planning, spend prediction and conformal intervals |\n| Policy Reliability | Five contact-budget comparisons, bootstrap ranking stability and exploratory subgroup diagnostics |\n| Frozen Policy & Experiment Design | Versioned candidate T-learner, three-arm randomized experiment protocol and contribution-margin measurement requirements |
+| Research Analytics & Model Validation | Repeated-split uplift comparison, paired bootstrap contrasts, AIPW/CUPED, multiplicity correction, power planning, spend prediction and conformal intervals |
+| Policy Reliability | Five contact-budget comparisons, bootstrap ranking stability and exploratory subgroup diagnostics |
+| Frozen Policy & Experiment Design | Versioned candidate T-learner, three-arm randomized experiment protocol and contribution-margin measurement requirements |
 
 ## Methodology and evidence governance
 
@@ -814,7 +816,11 @@ The workflow's generated reports include:
 |---|---|
 | `reports/uplift_benchmark.json` | Primary-seed learner, baseline, policy, bootstrap, and creative comparisons |
 | `reports/repeated_seed_benchmark.json` | Per-seed and across-seed policy and ranking diagnostics |
-| `reports/repeated_seed_diagnostics.html` | Interactive diagnostic charts |\n| `reports/crossfit_policy_evaluation.json` | Five-fold out-of-fold T/S/X/R policy curves with IPW and DR intervals |\n| `reports/benchmark_reconciliation.json` | Side-by-side five-seed and cross-fitted policy evidence |\n| `reports/learner_rank_stability.json` | Stratified bootstrap refit ranking stability for all four learners |\n| `reports/feature_interactions.json` | HC3 treatment interactions, Holm-adjusted tests and subgroup contrasts |
+| `reports/repeated_seed_diagnostics.html` | Interactive diagnostic charts |
+| `reports/crossfit_policy_evaluation.json` | Five-fold out-of-fold T/S/X/R policy curves with IPW and DR intervals |
+| `reports/benchmark_reconciliation.json` | Side-by-side five-seed and cross-fitted policy evidence |
+| `reports/learner_rank_stability.json` | Stratified bootstrap refit ranking stability for all four learners |
+| `reports/feature_interactions.json` | HC3 treatment interactions, Holm-adjusted tests and subgroup contrasts |
 | `reports/spend_prediction.json` | Prediction metrics, baseline comparison, conformal coverage, arm metrics, permutation importance |
 | `reports/advanced_statistics.json` | AIPW, CUPED, Holm-adjusted tests, balance, and power planning |
 | `reports/research_summary.json` | Compact dashboard-ready research summary |
