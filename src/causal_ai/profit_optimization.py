@@ -216,3 +216,56 @@ def allocate_contribution_budget(
         ),
         "profitability_status": "scenario estimate; not observed profit",
     }
+
+
+def evaluate_policy_net_contribution(
+    policy_values,
+    all_email_values,
+    all_control_values,
+    policy_vs_all_email,
+    contribution_margin,
+    contact_cost,
+    policy_contact_rate,
+):
+    """Translate randomized-holdout spend policy values into contribution scenarios.
+
+    Values are incremental against email-nobody. Margin and contact costs are
+    assumptions; the transformed contrast interval excludes their uncertainty.
+    """
+    margin, cost, contact_rate = map(
+        float, (contribution_margin, contact_cost, policy_contact_rate)
+    )
+    if not np.isfinite([margin, cost, contact_rate]).all():
+        raise ValueError("Economic assumptions must be finite")
+    if not 0 <= margin <= 1:
+        raise ValueError("Contribution margin must be between 0 and 1")
+    if cost < 0:
+        raise ValueError("Contact cost must be non-negative")
+    if not 0 <= contact_rate <= 1:
+        raise ValueError("Policy contact rate must be between 0 and 1")
+    for label, result in (
+        ("model policy", policy_values),
+        ("email everyone", all_email_values),
+        ("email nobody", all_control_values),
+    ):
+        if not isinstance(result, dict) or "value" not in result:
+            raise ValueError(f"Missing randomized-holdout value for {label}")
+    if not isinstance(policy_vs_all_email, dict) or not {
+        "ci_lower", "ci_upper"
+    }.issubset(policy_vs_all_email):
+        raise ValueError("Missing randomized-holdout policy contrast interval")
+
+    baseline = float(all_control_values["value"])
+    model_net = (float(policy_values["value"]) - baseline) * margin - contact_rate * cost
+    email_net = (float(all_email_values["value"]) - baseline) * margin - cost
+    savings = (1.0 - contact_rate) * cost
+    return {
+        "model_policy_incremental_net_contribution": model_net,
+        "email_everyone_incremental_net_contribution": email_net,
+        "email_nobody_incremental_net_contribution": 0.0,
+        "model_minus_email_everyone": model_net - email_net,
+        "model_minus_email_everyone_ci_lower": float(policy_vs_all_email["ci_lower"]) * margin + savings,
+        "model_minus_email_everyone_ci_upper": float(policy_vs_all_email["ci_upper"]) * margin + savings,
+        "policy_contact_rate": contact_rate,
+        "status": "assumption-based randomized-holdout scenario; not observed profit",
+    }
