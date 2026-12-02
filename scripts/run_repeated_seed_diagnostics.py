@@ -86,7 +86,7 @@ def _aggregate(results, seeds):
             ]))
             for feature in feature_names
         }
-        for learner in ("T-learner", "S-learner", "X-learner")
+        for learner in ("T-learner", "S-learner", "X-learner", "R-learner")
     }
     score_quantiles = {
         learner: {
@@ -96,11 +96,11 @@ def _aggregate(results, seeds):
             ])
             for quantile in ("p10", "p25", "p50", "p75", "p90")
         }
-        for learner in ("T-learner", "S-learner", "X-learner")
+        for learner in ("T-learner", "S-learner", "X-learner", "R-learner")
     }
     # Compare rankings only on source-row positions shared by two holdouts.
     stability = {}
-    for learner in ("T-learner", "S-learner", "X-learner"):
+    for learner in ("T-learner", "S-learner", "X-learner", "R-learner"):
         pair_rows = []
         for i in range(len(results)):
             left = results[i]["ranking_stability_inputs"][learner]
@@ -153,7 +153,7 @@ def _aggregate(results, seeds):
 
 def _build_figure(results, seeds, summary, output):
     names = list(results[0]["binary_uplift_benchmark"])
-    learners = ("T-learner", "S-learner", "X-learner")
+    learners = ("T-learner", "S-learner", "X-learner", "R-learner")
     fig = make_subplots(
         rows=4, cols=2,
         subplot_titles=(
@@ -307,7 +307,7 @@ def main():
             "primary_seeds": list(seeds),
             "bootstrap_per_split": args.bootstrap,
             "cross_seed_uncertainty": "Descriptive split sensitivity on the same dataset; not independent replications.",
-            "feature_importance": "Impurity importance from ExtraTrees outcome/effect models; predictive rather than causal.",
+            "feature_importance": "Impurity importance from ExtraTrees outcome/effect models; predictive rather than causal. R-learner importance is not reported because its effect model is fit to a residual pseudo-outcome and is not directly comparable to outcome-model impurity importance.",
             "heterogeneity": "Predicted-score deciles summarized using holdout HT pseudo-outcomes; exploratory and noisy.",
             "policy_value": "Holdout IPW and doubly-robust values across multiple contact budgets; subgroup and creative-specific budget curves are included.",
             "ranking_stability": "Spearman rank correlation and top-quartile Jaccard overlap across repeated fits on shared source-row positions; not external validation.",
