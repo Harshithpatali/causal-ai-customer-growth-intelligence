@@ -120,7 +120,7 @@ except Exception as exc:
         st.code(str(exc))
     st.stop()
 
-canonical_path = Path("reports/authoritative_results.json")\nif not canonical_path.exists():\n    st.error("Canonical experiment results are missing. Rebuild reports/authoritative_results.json before deployment.")\n    st.stop()\ncanonical_results = json.loads(canonical_path.read_text())\n\nmetrics_path = Path("artifacts/metrics.json")
+canonical_path = Path("reports/authoritative_results.json")\nif not canonical_path.exists():\n    st.error("Canonical experiment results are missing. Rebuild reports/authoritative_results.json before deployment.")\n    st.stop()\ncanonical_results = json.loads(canonical_path.read_text())\n\ncanonical_path = Path("reports/authoritative_results.json")\nif not canonical_path.exists():\n    st.error("Canonical experiment results are missing. Rebuild reports/authoritative_results.json before deployment.")\n    st.stop()\ncanonical_results = json.loads(canonical_path.read_text())\n\nmetrics_path = Path("artifacts/metrics.json")
 if not metrics_path.exists():
     st.error("Saved model metrics are missing. Run the GitHub Actions training workflow.")
     st.stop()
