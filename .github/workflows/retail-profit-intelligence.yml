@@ -12,7 +12,9 @@ on:
       - "src/causal_ai/retail_models.py"
       - "src/causal_ai/retail_economics.py"
       - "src/causal_ai/retail_pipeline.py"
+      - "src/causal_ai/retail_experiments.py"
       - "scripts/run_retail_profit_pipeline.py"
+      - "scripts/analyze_retention_experiment.py"
       - "tests/test_retail_*.py"
 
 permissions:
@@ -46,7 +48,7 @@ jobs:
       - name: Compile source and tests
         run: python -m compileall -q app.py pages src scripts tests
       - name: Run retail unit and integration tests
-        run: pytest -q tests/test_retail_data.py tests/test_retail_features.py tests/test_retail_models.py tests/test_retail_economics.py tests/test_retail_pipeline_page.py
+        run: pytest -q tests/test_retail_data.py tests/test_retail_features.py tests/test_retail_models.py tests/test_retail_economics.py tests/test_retail_experiments.py tests/test_retail_pipeline_page.py
       - name: Download UCI Online Retail II and build retail intelligence
         run: |
           python scripts/run_retail_profit_pipeline.py \
@@ -71,8 +73,14 @@ jobs:
           assert data["license"] == "CC BY 4.0"
           assert data["valid_customer_transaction_lines"] > 700000
           assert temporal["train_snapshot"] < temporal["validation_snapshot"] < temporal["test_snapshot"]
-          assert temporal["scoring_snapshot"] > temporal["test_snapshot"]
+          assert temporal["scoring_snapshot"] == temporal["final_holdout_snapshot"]
+          assert temporal["final_holdout_is_after_all_development_origins"]
+          assert temporal["all_development_labels_mature_before_final_holdout"]
+          assert temporal["final_holdout_used_for_model_selection_or_calibration"] is False
+          assert evaluation["rolling_origin_validation"]["fold_count"] >= 2
           assert evaluation["test_cohort_n"] > 0
+          assert evaluation["recommendations_pass_predictive_benchmarks"] in (True, False)
+          assert report["customer_model_evaluation"]["scoring_model"]["final_holdout_used_for_fitting"] is False
           assert 0 <= evaluation["test_retention_metrics"]["average_precision"] <= 1
           assert len(scores) > 0
           assert scores["customer_id"].notna().all()
