@@ -138,6 +138,8 @@ def run_retail_profit_pipeline(
         cohorts["test"],
         scoring_snapshot,
         seed=seed,
+        feature_days=feature_days,
+        label_days=label_days,
     )
 
     score_date = pd.Timestamp(scoring_date).normalize()
