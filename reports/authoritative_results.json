@@ -4,7 +4,7 @@
   "sample_size": 64000,
   "randomization": {
     "pooled_email_propensity": 0.6666666666666666,
-    "max_absolute_standardized_mean_difference": 0.01532062835726887,
+    "max_abs_smd": 0.01532062835726887,
     "balance_threshold_0_1_passed": true
   },
   "average_treatment_effect": {
@@ -48,7 +48,7 @@
     ],
     "any_policy_with_positive_95ci_vs_email_everyone": false,
     "decision": "No tested targeting policy demonstrated superiority to email-everyone.",
-    "important_caveat": "Repeated splits reuse one experiment. Cross-fit bootstrap intervals condition on out-of-fold predictions and omit full model-selection uncertainty."
+    "important_caveat": "Repeated splits reuse one experiment. Cross-fit intervals condition on out-of-fold predictions and omit full model-selection uncertainty. Cross-fitted policies are constructed within held-out folds."
   },
   "spend_prediction": {
     "baseline_mae": 2.122388009033203,
@@ -76,6 +76,8 @@
   "validation": {
     "ate_estimators_within_0_05": true,
     "policy_flag_matches_reported_intervals": true,
-    "max_abs_smd_below_0_1": true
+    "max_abs_smd_below_0_1": true,
+    "all_primary_metrics_finite": true,
+    "all_ate_intervals_contain_point_estimates": true
   }
 }

@@ -1,6 +1,6 @@
 {
-  "trained_at_utc": "2026-12-02T08:50:06.383979+00:00",
-  "source_commit": "661417a675c40c50de582574f7d79639262a6d4c",
+  "trained_at_utc": "2026-12-02T09:19:40.102646+00:00",
+  "source_commit": "27fc80e648b707ff5dbb588007cc61aff9311541",
   "python_version": "3.12.16",
   "package_versions": {
     "numpy": "2.5.5",
