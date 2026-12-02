@@ -25,7 +25,7 @@ The hurdle predictor estimates outcome levels. It is not itself a causal model a
 
 ## Uplift models and policy estimators
 
-T-, S-, and X-learners rank customers by model-implied expected-spend differences. Random, recency-first, and historical-spend-first strategies are comparison baselines. Policies use a fixed contact share corresponding to the historical pooled email allocation.
+T-, S-, and X-learners rank customers by model-implied expected-spend differences. Random, recency-first, and historical-spend-first strategies are comparison baselines. Policies are evaluated across multiple contact budgets, with subgroup and creative-specific diagnostics.
 
 Policy values are reported using:
 - Horvitz-Thompson inverse-propensity weighting (IPW).
