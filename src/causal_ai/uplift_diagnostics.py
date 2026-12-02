@@ -74,6 +74,7 @@ def _rank_auc(scores: np.ndarray, treatment: np.ndarray, outcome: np.ndarray,
     }
 
 
+
 def _uplift_deciles(scores, treatment, outcome, propensity):
     order = np.argsort(-np.asarray(scores), kind="mergesort")
     n = len(order)
@@ -84,16 +85,10 @@ def _uplift_deciles(scores, treatment, outcome, propensity):
         idx = order[lo:hi]
         a, y = treatment[idx], outcome[idx]
         nt, nc = int(a.sum()), int((1-a).sum())
-        if nt == 0 or nc == 0:
-            uplift = None
-        else:
-            uplift = float(y[a==1].mean()-y[a==0].mean())
+        uplift = float(y[a==1].mean()-y[a==0].mean()) if nt and nc else None
         rows.append({
-            "decile": decile+1,
-            "rank_order": "highest_uplift_first",
-            "customers": int(len(idx)),
-            "treated": nt,
-            "control": nc,
+            "decile": decile+1, "rank_order": "highest_uplift_first",
+            "customers": int(len(idx)), "treated": nt, "control": nc,
             "observed_spend_uplift": uplift,
             "treated_mean_spend": float(y[a==1].mean()) if nt else None,
             "control_mean_spend": float(y[a==0].mean()) if nc else None,
@@ -102,115 +97,103 @@ def _uplift_deciles(scores, treatment, outcome, propensity):
 
 
 def _rank_stability(score_a, score_b, contact_fraction=0.2):
-    """Spearman rank correlation and top-k Jaccard overlap across seeds."""
     a, b = np.asarray(score_a), np.asarray(score_b)
     if len(a) != len(b):
         raise ValueError("Seed score arrays must align")
     ra = pd.Series(a).rank(method="average").to_numpy()
     rb = pd.Series(b).rank(method="average").to_numpy()
-    corr = float(np.corrcoef(ra,rb)[0,1]) if np.std(ra) and np.std(rb) else 0.0
-    k = max(1,int(np.ceil(len(a)*contact_fraction)))
-    top_a, top_b = set(np.argsort(-a,kind="stable")[:k]), set(np.argsort(-b,kind="stable")[:k])
+    corr = float(np.corrcoef(ra, rb)[0, 1]) if np.std(ra) and np.std(rb) else 0.0
+    k = max(1, int(np.ceil(len(a)*contact_fraction)))
+    top_a = set(np.argsort(-a, kind="stable")[:k])
+    top_b = set(np.argsort(-b, kind="stable")[:k])
     union = top_a | top_b
-    jaccard = len(top_a & top_b)/len(union) if union else 1.0
-    return {"spearman_rank_correlation":corr,"top_k":k,"top_k_jaccard":float(jaccard)}
+    return {"spearman_rank_correlation": corr, "top_k": k,
+            "top_k_jaccard": len(top_a & top_b)/len(union) if union else 1.0}
 
 
 def _baseline_scores(frame):
-    """Simple non-causal ranking baselines; direction is fixed before outcome evaluation."""
     return {
         "recency_first": -frame["recency"].astype(float).to_numpy(),
         "historical_spend_first": frame["history"].astype(float).to_numpy(),
-        "random": None,
     }
 
 
 def _oof_scores(frame, model_config, seed, n_estimators, folds=3):
     x = frame[FEATURES]
     a = _treatment_vector(frame)
-    split = list(StratifiedKFold(n_splits=folds,shuffle=True,random_state=seed).split(x,a))
-    scores = {name:np.full(len(frame),np.nan) for name in LEARNERS}
-    for fold_id,(fit_idx,hold_idx) in enumerate(split):
+    split = list(StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed).split(x, a))
+    scores = {name: np.full(len(frame), np.nan) for name in LEARNERS}
+    for fold_id, (fit_idx, hold_idx) in enumerate(split):
         models = _fit_candidate_learners(
-            frame.iloc[fit_idx].copy(),seed+fold_id*100, n_estimators,model_config
+            frame.iloc[fit_idx].copy(), seed+fold_id*100, n_estimators, model_config
         )
-        pred = _predict_policy_inputs(models,frame.iloc[hold_idx].copy())
+        pred = _predict_policy_inputs(models, frame.iloc[hold_idx].copy())
         for name in LEARNERS:
             scores[name][hold_idx] = pred[name][0]
-    if any(not np.isfinite(v).all() for v in scores.values()):
+    if any(not np.isfinite(value).all() for value in scores.values()):
         raise RuntimeError("OOF uplift score generation left missing values")
     return scores
 
 
-def run_uplift_diagnostics(
-    train: pd.DataFrame,
-    validation: pd.DataFrame,
-    seed_list=(11, 23, 37, 53, 71),
-    n_estimators=100,
-    folds=3,
-) -> dict:
-    """Compute OOF ranking diagnostics on train and validation only.
-
-    OOF folds produce the rankings. Learner/config selection is not performed
-    here; results are diagnostic and cannot authorize production promotion.
-    """
-    for label, frame in (("train",train),("validation",validation)):
-        required = set(FEATURES)|{"segment","spend","recency","history"}
-        missing=sorted(required.difference(frame.columns))
-        if missing:
-            raise ValueError(f"{label} is missing columns: {missing}")
-        if frame[list(required)].isna().any().any():
-            raise ValueError(f"{label} contains missing diagnostic inputs")
-    results={}
-    baseline_rng=np.random.default_rng(90210)
-    for split_name, frame in (("train",train.reset_index(drop=True)),
-                              ("validation",validation.reset_index(drop=True))):
-        a,y=_treatment_vector(frame),frame["spend"].astype(float).to_numpy()
-        split_results={}
+def run_uplift_diagnostics(train, validation, seed_list=(11,23,37,53,71),
+                           n_estimators=100, folds=3):
+    """OOF rankings on training and validation only; does not accept or read test data."""
+    for label, frame in (("train", train), ("validation", validation)):
+        required = set(FEATURES) | {"segment", "spend", "recency", "history"}
+        missing = sorted(required.difference(frame.columns))
+        if missing or frame[list(required)].isna().any().any():
+            raise ValueError(f"{label} missing or null diagnostic inputs: {missing}")
+    results = {}
+    rng = np.random.default_rng(90210)
+    for split_name, frame in (("train", train.reset_index(drop=True)),
+                              ("validation", validation.reset_index(drop=True))):
+        a, y = _treatment_vector(frame), frame["spend"].astype(float).to_numpy()
+        split_result = {}
         for config in MODEL_CONFIGS:
-            seed_results=[]
-            score_by_seed=[]
+            seed_scores = []
+            seed_results = []
             for seed in seed_list:
-                oof=_oof_scores(frame,config,seed,n_estimators,folds)
-                score_by_seed.append(oof)
-                learner_result={}
-                for learner,score in oof.items():
-                    learner_result[learner]={
-                        "ranking":_rank_auc(score,a,y,TREATMENT_PROPENSITY),
-                        "uplift_deciles":_uplift_deciles(score,a,y,TREATMENT_PROPENSITY),
+                oof = _oof_scores(frame, config, seed, n_estimators, folds)
+                seed_scores.append(oof)
+                metric_results = {}
+                for learner, score in oof.items():
+                    metric_results[learner] = {
+                        "ranking": _rank_auc(score, a, y, TREATMENT_PROPENSITY),
+                        "uplift_deciles": _uplift_deciles(score, a, y, TREATMENT_PROPENSITY),
                     }
-                baselines=_baseline_scores(frame)
-                baselines["random"]=baseline_rng.normal(size=len(frame))
-                for name,score in baselines.items():
-                    learner_result["baseline:"+name]={
-                        "ranking":_rank_auc(score,a,y,TREATMENT_PROPENSITY),
-                        "uplift_deciles":_uplift_deciles(score,a,y,TREATMENT_PROPENSITY),
+                for baseline_name, baseline_score in _baseline_scores(frame).items():
+                    metric_results["baseline:"+baseline_name] = {
+                        "ranking": _rank_auc(baseline_score, a, y, TREATMENT_PROPENSITY),
+                        "uplift_deciles": _uplift_deciles(baseline_score, a, y, TREATMENT_PROPENSITY),
                     }
-                seed_results.append({"seed":int(seed),"results":learner_result})
-            stability={}
-            for learner in LEARNERS:
-                correlations=[]
-                jaccards=[]
-                for left in range(len(score_by_seed)):
-                    for right in range(left+1,len(score_by_seed)):
-                        item=_rank_stability(score_by_seed[left][learner],
-                                             score_by_seed[right][learner],0.2)
-                        correlations.append(item["spearman_rank_correlation"])
-                        jaccards.append(item["top_k_jaccard"])
-                stability[learner]={
-                    "pairwise_seed_comparisons":len(correlations),
-                    "mean_spearman_rank_correlation":float(np.mean(correlations)),
-                    "mean_top_20pct_jaccard":float(np.mean(jaccards)),
+                random_score = rng.normal(size=len(frame))
+                metric_results["baseline:random"] = {
+                    "ranking": _rank_auc(random_score, a, y, TREATMENT_PROPENSITY),
+                    "uplift_deciles": _uplift_deciles(random_score, a, y, TREATMENT_PROPENSITY),
                 }
-            split_results[config["name"]]={"seed_results":seed_results,"ranking_stability":stability}
-        results[split_name]=split_results
+                seed_results.append({"seed": int(seed), "results": metric_results})
+            stability = {}
+            for learner in LEARNERS:
+                pairwise = [
+                    _rank_stability(seed_scores[i][learner], seed_scores[j][learner], .2)
+                    for i in range(len(seed_scores)) for j in range(i+1, len(seed_scores))
+                ]
+                stability[learner] = {
+                    "pairwise_seed_comparisons": len(pairwise),
+                    "mean_spearman_rank_correlation": float(np.mean([v["spearman_rank_correlation"] for v in pairwise])),
+                    "mean_top_20pct_jaccard": float(np.mean([v["top_k_jaccard"] for v in pairwise])),
+                }
+            split_result[config["name"]] = {
+                "seed_results": seed_results, "ranking_stability": stability,
+            }
+        results[split_name] = split_result
     return {
-        "protocol":"training_and_validation_only_oof_uplift_diagnostics",
-        "train_n":len(train),
-        "validation_n":len(validation),
-        "test_touched":False,
-        "seed_list":[int(s) for s in seed_list],
-        "oof_folds":int(folds),
-        "metrics_note":"AUUC and Qini are descriptive ranking diagnostics derived from randomized arm outcomes; decile differences are noisy subgroup summaries, not individual treatment-effect calibration.",
-        "results":results,
+        "protocol": "training_and_validation_only_oof_uplift_diagnostics",
+        "train_n": int(len(train)), "validation_n": int(len(validation)),
+        "test_touched": False, "seed_list": [int(v) for v in seed_list],
+        "oof_folds": int(folds), "results": results,
+        "metrics_note": (
+            "AUUC/Qini describe ranking from out-of-fold randomized outcomes. "
+            "Decile uplift is a noisy subgroup contrast, not individual-effect calibration."
+        ),
     }
