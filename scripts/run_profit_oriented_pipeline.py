@@ -19,6 +19,11 @@ def main():
     parser.add_argument("--model", default="artifacts/profit_policy.joblib")
     args = parser.parse_args()
     report = Path(args.report)
+    model_output = Path(args.model)
+    if model_output.exists():
+        raise FileExistsError(
+            f"{model_output} already exists; refusing to overwrite an existing candidate or approved artifact."
+        )
     if report.exists():
         raise FileExistsError(
             f"{report} already exists. The randomized test holdout has already been exposed. "
