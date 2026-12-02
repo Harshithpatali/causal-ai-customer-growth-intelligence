@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from causal_ai.profit_pipeline import _policy_from_score, _split_indices, run_profit_oriented_pipeline
+from causal_ai.profit_pipeline import (\n    _policy_from_score,\n    _split_indices,\n    run_profit_oriented_pipeline,\n    score_frozen_profit_policy,\n)
 
 
 def _fixture(n=900, seed=2026):
@@ -64,3 +64,27 @@ def test_profit_pipeline_selects_on_validation_and_writes_one_shot_report(tmp_pa
 def test_invalid_economics_rejected():
     with pytest.raises(ValueError, match="margin"):
         run_profit_oriented_pipeline(_fixture(), campaign_budget=100, contribution_margin=1.5, contact_cost=0.05, n_estimators=20, n_bootstrap=100)
+
+
+def test_frozen_policy_scores_full_batch_and_respects_economic_rule():
+    class ConstantModel:
+        def __init__(self, value):
+            self.value = value
+
+        def predict(self, frame):
+            return np.full(len(frame), self.value, dtype=float)
+
+    customers = _fixture(n=30)
+    artifact = {
+        "learner": "T-learner",
+        "models": {"m0": ConstantModel(0.1), "m1": ConstantModel(0.8)},
+        "contact_fraction_cap": 0.2,
+        "economic_break_even_uplift_spend": 0.5,
+        "contribution_margin_assumption": 0.5,
+        "contact_cost_assumption": 0.05,
+        "policy_version": "test-v1",
+    }
+    scored = score_frozen_profit_policy(customers, artifact)
+    assert scored["recommended_action"].eq("CONTACT").sum() == 6
+    assert scored["predicted_incremental_spend"].eq(0.7).all()
+    assert scored["expected_net_contribution"].eq(0.30).all()
