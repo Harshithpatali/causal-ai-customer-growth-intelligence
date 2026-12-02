@@ -216,6 +216,8 @@ def run_policy_reliability(
         ),
     }
 
+    email_everyone_value = float(np.mean(treatment * outcome / propensity))
+
     # Evaluate one common ranking at pre-specified contact budgets. The
     # policy is ranked globally once; each budget is a different top-k cutoff.
     contact_budgets = (0.10, 0.25, 0.50, 2.0 / 3.0, 0.75)
@@ -235,10 +237,15 @@ def run_policy_reliability(
         budget_top_n = max(1, int(np.ceil(len(holdout) * budget)))
         point_top = set(np.flatnonzero(budget_policy))
         jaccards = []
+        selection_frequency = np.zeros(len(holdout), dtype=float)
         for draw_scores in bootstrap_scores:
-            boot_top = set(np.argsort(-draw_scores, kind="stable")[:budget_top_n])
+            boot_indices = np.argsort(-draw_scores, kind="stable")[:budget_top_n]
+            boot_top = set(boot_indices)
+            selection_frequency[boot_indices] += 1
             union = len(point_top | boot_top)
             jaccards.append(len(point_top & boot_top) / union if union else 1.0)
+        selection_frequency /= n_bootstrap
+        point_selected_indices = np.flatnonzero(budget_policy)
         budget_evaluations.append({
             "contact_budget": float(budget),
             "realized_contact_share": float(budget_policy.mean()),
@@ -250,13 +257,8 @@ def run_policy_reliability(
                 "jaccard_p10": float(np.quantile(jaccards, 0.10)),
                 "jaccard_p90": float(np.quantile(jaccards, 0.90)),
                 "mean_selection_frequency_selected": float(
-                    np.mean(np.asarray([
-                        np.mean([
-                            row in np.argsort(-draw_scores, kind="stable")[:budget_top_n]
-                            for draw_scores in bootstrap_scores
-                        ]) for row in point_top
-                    ]))
-                ) if point_top else 0.0,
+                    selection_frequency[point_selected_indices].mean()
+                ) if len(point_selected_indices) else 0.0,
             },
         })
 
