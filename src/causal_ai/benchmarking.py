@@ -70,7 +70,11 @@ def _aggregate_feature_importance(model):
                         if raw == feature or raw.startswith(feature + "_")), None)
         if matched is not None:
             aggregated[matched] += float(value)
-        elif raw == "__treatment":
+        elif raw in {"treatment", "__treatment"}:
+            # ColumnTransformer names this input "num__treatment"; after
+            # removing the transformer prefix, the raw feature is "treatment".
+            # Keep it visible rather than silently dropping it from S-learner
+            # importance and renormalizing only the customer covariates.
             aggregated["treatment"] = aggregated.get("treatment", 0.0) + float(value)
     total = sum(aggregated.values())
     return {key: value / total for key, value in aggregated.items()} if total else aggregated
