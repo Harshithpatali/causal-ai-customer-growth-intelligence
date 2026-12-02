@@ -1,14 +1,22 @@
 project:
-  name: Causal AI Customer Growth
+  name: Retail Growth & Profit Intelligence
   random_state: 42
+  currency: GBP
+
 data:
-  raw_path: data/raw/hillstrom.csv
-  processed_path: data/processed/customers.parquet
-model:
-  test_size: 0.25
+  dataset: UCI Online Retail II
+  dataset_id: 502
+  raw_path: data/raw/online_retail_ii.xlsx
+  processed_path: data/processed
+
+evaluation:
+  feature_days: 180
+  label_days: 90
   random_state: 42
-  max_iter: 180
+  minimum_precision_lift: 1.0
+
 business:
-  email_cost_per_customer: 0.05
-  contribution_margin: 1.0
-  default_budget: 1000.0
+  # Illustrative only; replace with finance-approved company costs.
+  scenario_cogs_rate: 0.63
+  scenario_fulfilment_per_order: 3.50
+  scenario_payment_fee_rate: 0.02
