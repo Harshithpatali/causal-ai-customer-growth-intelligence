@@ -34,6 +34,7 @@ def _metric_summary(values):
 
 def _aggregate(results, seeds):
     names = list(results[0]["binary_uplift_benchmark"])
+    learner_names = tuple(name for name in ("T-learner", "S-learner", "X-learner", "R-learner") if name in names)
     metrics = {}
     for name in names:
         metrics[name] = {
@@ -96,7 +97,7 @@ def _aggregate(results, seeds):
             ])
             for quantile in ("p10", "p25", "p50", "p75", "p90")
         }
-        for learner in ("T-learner", "S-learner", "X-learner", "R-learner")
+        for learner in learner_names
     }
     # Compare rankings only on source-row positions shared by two holdouts.
     stability = {}
