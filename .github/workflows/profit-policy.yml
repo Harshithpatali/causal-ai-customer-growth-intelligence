@@ -61,10 +61,10 @@ jobs:
       - name: Run profit-oriented pipeline
         run: |
           python scripts/run_profit_oriented_pipeline.py \
-            --campaign-budget "\${{ inputs.campaign_budget }}" \
-            --contribution-margin "\${{ inputs.contribution_margin }}" \
-            --contact-cost "\${{ inputs.contact_cost }}" \
-            --eligible-population "\${{ inputs.eligible_population }}" \
+            --campaign-budget "${{ inputs.campaign_budget }}" \
+            --contribution-margin "${{ inputs.contribution_margin }}" \
+            --contact-cost "${{ inputs.contact_cost }}" \
+            --eligible-population "${{ inputs.eligible_population }}" \
             --seed 42 --estimators 100 --bootstrap 1000
       - name: Validate evaluation report
         run: |
