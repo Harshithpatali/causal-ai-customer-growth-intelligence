@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "causal-ai-customer-growth"
-version = "1.2.0"
-description = "Retail customer profit decision support and causal marketing experiment research"
+name = "retail-growth-profit-intelligence"
+version = "2.0.0"
+description = "Evidence-governed retail customer, product, forecasting and decision intelligence"
 requires-python = ">=3.10"
 dependencies = [
   "numpy>=1.26,<3",
@@ -29,3 +29,8 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
