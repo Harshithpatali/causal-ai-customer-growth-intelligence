@@ -58,6 +58,8 @@ jobs:
           pip install -r requirements-dev.txt
       - name: Compile pipeline
         run: python -m compileall -q src scripts tests
+      - name: Test profit-oriented pipeline before exposing holdout
+        run: pytest -q tests/test_profit_pipeline.py
       - name: Run profit-oriented pipeline
         run: |
           python scripts/run_profit_oriented_pipeline.py \
