@@ -1,80 +1,81 @@
 # Prospective randomized policy experiment protocol
 
-## Status
+Protocol: policy-experiment-v1.0.0
+Candidate policy: hillstrom-t-learner-v1.0.0
+Candidate model SHA-256: b199af7410363ef5dc5e7693602ee232300a092beaca8dfff1ba5e8a287570b4
+Status: Design template only; not registered, launched or validated.
 
-**Protocol template only — not an executed experiment and not evidence of policy effectiveness.** The historical Hillstrom dataset is used for method development. The policy must be frozen and evaluated on a new eligible population before operational use.
+## Objective
 
-## Objective and primary estimand
+Estimate whether a frozen model-targeting policy creates incremental contribution margin relative to emailing everyone and emailing nobody.
 
-Compare a frozen customer-targeting policy with an email-everyone policy on incremental business value.
+## Randomized arms
 
-- **Primary estimand:** intention-to-treat difference in mean incremental contribution margin per eligible customer between assignment to the frozen targeting policy and assignment to email-everyone.
-- **Primary outcome:** contribution margin over a pre-specified attribution window, net of campaign delivery, discount, returns and other variable costs.
-- **Secondary outcomes:** revenue/spend, purchase conversion, visit rate, unsubscribe/complaint rate, and contact frequency.
-- Do not substitute historical spend or gross revenue for contribution margin if costs can be measured.
+| Arm | Policy |
+|---|---|
+| A | Frozen T-learner targets the top 66.7% of eligible customers |
+| B | Email every eligible customer |
+| C | Email nobody |
 
-## Population and unit
+## Population, eligibility and randomization
 
-Define eligibility before randomization. Exclude customers without valid contact permission, invalid contact details, recent opt-outs, and any pre-specified suppression categories. Use a persistent customer/account identifier in the live system to prevent repeat randomization and cross-arm contamination. The historical Hillstrom source has no such stable identifier.
+Define eligibility before randomization. Exclude customers without valid contact permission, invalid contact details, recent opt-outs and pre-specified suppression categories. Use a persistent customer/account identity key to prevent repeat randomization and cross-arm contamination; the historical Hillstrom data has no stable customer ID.
 
-The randomization unit should be the customer/account, not an email send or individual event. If customers can share accounts or household identities, define a cluster-level unit to reduce interference.
+Randomize customers (or households where spillovers are plausible) in equal proportions, preferably within pre-specified strata such as recency, prior spend and channel. Use the same creative policy, send window, offer, frequency cap and downstream experience across arms wherever the targeting policy does not intentionally differ. Record assignment, delivery, opens, clicks, bounces, opt-outs and campaign costs.
 
-## Freeze the candidate policy
+Analyze by intention to treat. Delivery failures and non-openers remain in their randomized arms. Assess household/account spillovers and use cluster-level randomization where linked identities make interference plausible.
 
-Before enrollment, archive and hash:
+## Outcomes and estimands
 
-1. Feature definitions and point-in-time data extraction logic.
-2. Trained model artifact and software environment.
-3. Ranking score, contact budget, tie-breaking rule and eligibility filters.
-4. Selected creative assignment rule.
-5. Attribution window, primary outcome, exclusions and analysis code.
+Primary outcome: incremental contribution margin per eligible randomized customer over a pre-specified attribution window.
 
-Choose one budget in advance. Do not select the best contact rate after examining prospective outcomes. If several budgets are scientifically important, pre-register them as a multiplicity-controlled family or use a separate discovery experiment followed by a confirmatory experiment.
+- A vs B: targeting-policy value relative to email-everyone.
+- A vs C: incremental value of the targeting policy relative to no campaign.
+- B vs C: overall campaign effect.
 
-The candidate policy should specify exactly who is contacted and which creative is sent. No online learning, threshold changes, model retraining or manual overrides during the confirmatory test except for documented safety or compliance stops.
+Contribution margin must deduct variable product costs, discounts, email delivery/platform charges and attributable operating costs. The Hillstrom dataset contains spend but not these inputs, so historical spend is not a profit proxy.
 
-## Randomization and comparison arms
+## Freeze and governance
 
-Randomize eligible customers 1:1, stratified by pre-specified high-value baseline factors (for example, recency band, historical spend band and acquisition channel):
+- Policy version: hillstrom-t-learner-v1.0.0
+- Serialized model: artifacts/frozen_targeting_policy.joblib
+- Model SHA-256: b199af7410363ef5dc5e7693602ee232300a092beaca8dfff1ba5e8a287570b4
+- Historical dataset SHA-256: f3f505665173dd50ee5652502a7d1bd568c5690d1760780bb43236e17cd362d3
+- Do not change model weights, features, eligibility, contact threshold, creative, attribution window or outcome definition after enrollment begins.
+- Keep assignment logs and delivery logs separately; delivery failures remain in the assigned arm for the primary ITT analysis.
 
-- **Arm A — Frozen targeting policy:** apply the archived ranking and contact the top pre-specified fraction. The remaining eligible customers receive no campaign email during the test window.
-- **Arm B — Email everyone:** send the pre-specified campaign email to every eligible customer, using the same creative policy and send window.
+## Power and sample size
 
-Keep campaign content, offer, send timing, frequency caps, attribution window and downstream experience identical wherever the targeting policy does not intentionally differ. Record assignment, delivery, opens, clicks, bounces, opt-outs and actual campaign costs.
+The following are illustrative spend-based scenarios only. They use the historical spend standard deviation as a proxy, not contribution-margin variability, and therefore must not be used as the final campaign sample-size decision.
 
-This design compares two operational policies, including their different contact rates. Analyze by randomized assignment (intention-to-treat), not by successful delivery or opens.
+| Illustrative MDE per customer | Approx. customers per arm | Approx. total (3 arms) |
+|---:|---:|---:|
+| $0.25 | 68,770 | 206,310 |
+| $0.50 | 17,193 | 51,579 |
+| $1.00 | 4,299 | 12,897 |
 
-## Sample size and power
+Planning assumptions: two primary contrasts, Bonferroni-adjusted two-sided alpha 0.025 per contrast, 80% power, equal arm sizes, normal approximation. Recalculate using finance-approved contribution-margin standard deviation, minimum detectable effect, expected data loss and allocation constraints.
 
-Do not copy the historical sample size blindly. Estimate the variance of the primary contribution-margin outcome and the smallest business-relevant effect using a recent, representative pilot or historical operational data. Pre-specify:
+## Analysis, monitoring and decision rules
 
-- two-sided alpha (normally 0.05);
-- target power (normally at least 80%, preferably 90% for a costly rollout);
-- minimum detectable incremental contribution margin per eligible customer;
-- expected attrition, undelivered email rate and any cluster design effect;
-- a single primary comparison and any multiplicity correction for secondary outcomes.
+Report enrollment, assignment balance, exclusions and delivery by randomized arm. Estimate unadjusted ITT differences in mean contribution margin with two-sided confidence intervals; a pre-specified covariate-adjusted estimate may be a precision sensitivity analysis using pre-treatment covariates only. Use customer/account-clustered uncertainty when required by the randomization or outcome structure.
 
-Document the calculation and assumptions before randomization. If the business-relevant margin effect is not known, run a blinded variance-estimation pilot rather than inventing an MDE.
+Report revenue/spend, conversion, visits, opt-outs, complaints and each cost component separately. Subgroup effects are secondary; pre-specify subgroup hypotheses and multiplicity-aware intervals or label all unplanned patterns exploratory. Do not treat model-imputed individual effects as observed ground truth.
 
-## Analysis plan
+Pre-specify pause thresholds for deliverability, opt-outs, spam complaints, customer support contacts and technical failures. Avoid unplanned significance peeking; use a sequential design if interim efficacy looks are required.
 
-1. Report enrollment counts, assignment balance, exclusions and delivery by randomized arm.
-2. Estimate the unadjusted ITT difference in mean contribution margin with a two-sided 95% confidence interval.
-3. Report a pre-specified covariate-adjusted estimate using only pre-treatment covariates as a precision sensitivity analysis.
-4. Use customer/account-clustered uncertainty if the randomization or outcome structure requires it.
-5. Report spend, conversion, visits, unsubscribes, complaints and cost components separately.
-6. Report subgroup effects only for pre-specified subgroups, with interaction estimates and multiplicity-aware intervals. Treat unplanned subgroup patterns as exploratory.
-7. Report policy assignment effects even if a customer did not receive or open the email.
-8. Publish the analysis code, frozen policy hash, randomization seed/service record and a reproducible aggregate results table.
+Roll out only if the policy demonstrates statistically and commercially meaningful positive incremental contribution margin per eligible customer without unacceptable guardrail deterioration. Confirm in a second time period or population before making a broad production claim.
 
-Do not use model-imputed individual treatment effects as observed ground truth. AIPW/DR estimates can be secondary diagnostics, but the randomized ITT policy comparison is the primary decision evidence.
+## Pre-launch checklist
 
-## Monitoring, safety and stopping
+- [ ] Finance approves the customer-level contribution-margin calculation.
+- [ ] Business owner specifies the minimum worthwhile effect and campaign costs.
+- [ ] Analyst calculates power and sample size using contribution-margin variability.
+- [ ] Eligibility, identity resolution, household spillovers and randomization are tested.
+- [ ] Creative, contact frequency, attribution window and campaign dates are frozen.
+- [ ] Primary contrasts, multiplicity adjustment, guardrails and stopping rules are registered.
+- [ ] Assignment, delivery, outcome and cost data pipelines pass an end-to-end dry run.
 
-Pre-specify monitoring for deliverability, opt-outs, spam complaints, customer support contacts, and technical failures. Define immediate pause thresholds with the email/compliance owner before launch. Avoid unplanned repeated significance testing; use a pre-specified sequential design if interim efficacy looks are required.
+## Interpretation
 
-## Decision rule
-
-Roll out only if the candidate policy demonstrates a statistically and commercially meaningful positive incremental contribution margin per eligible customer, with no unacceptable deterioration in customer-protection guardrails. Confirm the result in a second time period or population before making a broad production claim.
-
-If the interval includes zero, the effect is too small to meet the business threshold, or guardrails worsen, retain email-everyone or the existing approved policy and continue research. Do not promote a policy based solely on higher spend, AUUC/Qini, a favorable subgroup, or a single historical holdout.
+A positive point estimate alone is insufficient. Report effect estimates, confidence intervals, absolute contribution margin, costs, guardrails and operational feasibility. Do not deploy unless the pre-specified evidence supports a positive and practically meaningful incremental contribution margin.

@@ -1,0 +1,106 @@
+{
+  "protocol_version": "policy-experiment-v1.0.0",
+  "status": "design_template_not_a_registered_or_executed_experiment",
+  "candidate_policy_version": "hillstrom-t-learner-v1.0.0",
+  "candidate_model_sha256": "b199af7410363ef5dc5e7693602ee232300a092beaca8dfff1ba5e8a287570b4",
+  "arms": [
+    {
+      "id": "A",
+      "name": "Frozen model targeting",
+      "assignment": "Apply frozen model and contact top 66.7% of eligible customers."
+    },
+    {
+      "id": "B",
+      "name": "Email everyone",
+      "assignment": "Contact all eligible customers under the same campaign and creative policy."
+    },
+    {
+      "id": "C",
+      "name": "Email nobody",
+      "assignment": "Do not send the campaign during the measurement window."
+    }
+  ],
+  "randomization": {
+    "unit": "customer or household, using a stable identity key",
+    "allocation": {
+      "A": 0.3333333333333333,
+      "B": 0.3333333333333333,
+      "C": 0.3333333333333333
+    },
+    "stratification": "Pre-specify strata such as prior spend, recency and channel if operationally important; randomize within strata.",
+    "analysis": "Intention-to-treat by randomized assignment; preserve assignment even when delivery fails.",
+    "interference": "Assess household/account spillovers and use household-level randomization where customer identities are linked."
+  },
+  "primary_outcome": {
+    "name": "Incremental contribution margin per eligible customer",
+    "definition": "Net contribution margin during a pre-specified attribution window, including product margin and variable campaign costs, divided by all eligible randomized customers in the arm.",
+    "attribution_window": "Set before launch based on the normal purchase cycle; do not choose after inspecting results."
+  },
+  "primary_contrasts": [
+    "A minus B: does model targeting outperform email-everyone?",
+    "A minus C: does model targeting create incremental contribution margin versus no campaign?"
+  ],
+  "secondary_contrast": "B minus C: effect of emailing everyone versus no campaign.",
+  "guardrails": [
+    "Unsubscribe and complaint rates",
+    "Refunds, returns and discount leakage",
+    "Delivery failures and operational cost",
+    "Customer-level contact frequency and fatigue"
+  ],
+  "analysis_plan": {
+    "estimand": "Intention-to-treat difference in mean contribution margin per eligible randomized customer.",
+    "confidence_intervals": "Two-sided 95% confidence intervals for each pre-specified contrast; control family-wise type-I error across the two primary contrasts (e.g. Holm or Bonferroni).",
+    "missing_data": "Pre-specify treatment of missing financial outcomes; do not silently drop randomized customers.",
+    "heterogeneity": "Subgroup analyses are secondary and exploratory unless hypotheses and multiplicity control are pre-registered.",
+    "stopping": "No unplanned significance peeking; use pre-specified duration and stopping boundaries if interim monitoring is required."
+  },
+  "power_scenarios": {
+    "status": "illustrative_only_not_valid_for_contribution_margin_power",
+    "method": "Normal approximation for two independent equal-sized arms, two-sided alpha=.025 per primary comparison, 80% power.",
+    "proxy_sd": "Historical Hillstrom spend standard deviation; it is not contribution-margin standard deviation.",
+    "scenarios": [
+      {
+        "illustrative_mde_per_customer": 0.25,
+        "historical_spend_sd_proxy": 15.036448116095249,
+        "alpha_per_comparison": 0.025,
+        "power": 0.8,
+        "approx_n_per_arm": 68770,
+        "approx_total_n_three_arms": 206310
+      },
+      {
+        "illustrative_mde_per_customer": 0.5,
+        "historical_spend_sd_proxy": 15.036448116095249,
+        "alpha_per_comparison": 0.025,
+        "power": 0.8,
+        "approx_n_per_arm": 17193,
+        "approx_total_n_three_arms": 51579
+      },
+      {
+        "illustrative_mde_per_customer": 1.0,
+        "historical_spend_sd_proxy": 15.036448116095249,
+        "alpha_per_comparison": 0.025,
+        "power": 0.8,
+        "approx_n_per_arm": 4299,
+        "approx_total_n_three_arms": 12897
+      }
+    ],
+    "required_before_final_sample_size": [
+      "Finance-approved contribution-margin outcome definition",
+      "Historical standard deviation of contribution margin per eligible customer",
+      "Business-agreed minimum detectable effect",
+      "Expected eligible population and campaign duration",
+      "Expected delivery and data-loss rates"
+    ]
+  },
+  "economics": {
+    "required_inputs": [
+      "Net revenue by customer in the attribution window",
+      "Variable product cost / contribution margin rate",
+      "Discount and promotion costs",
+      "Email platform and delivery cost",
+      "Incremental fulfilment, service and campaign operating costs"
+    ],
+    "formula": "Incremental contribution margin per eligible customer = mean net contribution margin in policy arm minus mean net contribution margin in comparator arm.",
+    "historical_dataset_limitation": "Hillstrom spend cannot be converted to contribution margin without product-level margin and campaign-cost data."
+  }
+}

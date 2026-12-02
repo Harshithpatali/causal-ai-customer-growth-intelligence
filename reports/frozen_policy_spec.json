@@ -1,0 +1,47 @@
+{
+  "policy_version": "hillstrom-t-learner-v1.0.0",
+  "status": "frozen_candidate_for_prospective_evaluation_not_production_approved",
+  "freeze_level": "serialized model weights, preprocessing pipelines, feature list, seed and decision threshold are versioned",
+  "model_artifact": "artifacts/frozen_targeting_policy.joblib",
+  "model_sha256": "b199af7410363ef5dc5e7693602ee232300a092beaca8dfff1ba5e8a287570b4",
+  "source_commit": "652a363a1053e613987d9fa614299ea250e4ea6e",
+  "historical_dataset_sha256": "f3f505665173dd50ee5652502a7d1bd568c5690d1760780bb43236e17cd362d3",
+  "training_rows": 64000,
+  "training_seed": 42,
+  "model": {
+    "type": "T-learner with separate ExtraTreesRegressor outcome models",
+    "estimators_per_arm": 160,
+    "min_samples_leaf": 8,
+    "max_features": 0.9,
+    "random_state_control": 42,
+    "random_state_email": 43,
+    "features": [
+      "recency",
+      "history_segment",
+      "history",
+      "mens",
+      "womens",
+      "zip_code",
+      "newbie",
+      "channel"
+    ],
+    "feature_timing": "pre-treatment only"
+  },
+  "decision_rule": {
+    "contact_fraction": 0.6666666667,
+    "selection": "rank all eligible customers by predicted spend uplift and contact the top ceil(N * contact_fraction)",
+    "tie_breaking": "stable descending sort preserving input order for exact score ties",
+    "treatment_propensity_in_historical_evaluation": 0.6666666666666666,
+    "budget_rationale": "Reference candidate budget aligned with the historical pooled-email assignment share; not selected as an empirically optimal budget."
+  },
+  "prohibited_changes_during_test": [
+    "Do not refit or recalibrate the model after prospective enrollment begins.",
+    "Do not change features, preprocessing, contact fraction, eligibility, tie-breaking or outcome definitions mid-test.",
+    "Do not use prospective outcomes to alter the candidate policy."
+  ],
+  "limitations": [
+    "Trained on the historical Hillstrom experiment; transportability to a new business and campaign is unknown.",
+    "The historical outcome is spend, not contribution margin.",
+    "This candidate must be tested prospectively against randomized business-as-usual and no-contact controls."
+  ]
+}
