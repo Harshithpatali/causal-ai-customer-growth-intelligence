@@ -4,7 +4,7 @@
   "freeze_level": "serialized model weights, preprocessing pipelines, feature list, seed and decision threshold are versioned",
   "model_artifact": "artifacts/frozen_targeting_policy.joblib",
   "model_sha256": "b199af7410363ef5dc5e7693602ee232300a092beaca8dfff1ba5e8a287570b4",
-  "source_commit": "0b5fc30ae484fd6a9ecd78190d867c345ce589d1",
+  "source_commit": "505ba84e2695f3b8871cea7526490ba4e609afbd",
   "historical_dataset_sha256": "f3f505665173dd50ee5652502a7d1bd568c5690d1760780bb43236e17cd362d3",
   "training_rows": 64000,
   "training_seed": 42,
