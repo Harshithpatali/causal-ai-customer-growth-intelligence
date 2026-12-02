@@ -207,11 +207,12 @@ def _render_data_stage(report, uploaded, raw_frame, profile, analytics):
             ("Customer ID", "Customer key; missing for a material share of source rows"),
             ("Country", "Customer market"),
         ]
-        a, b, c, d = st.columns(4)
+        a, b, c, d, e = st.columns(5)
         a.metric("Source rows", _num(source.get("rows_read")))
         b.metric("Valid customer lines", _num(source.get("valid_customer_transaction_lines")))
         c.metric("Missing customer IDs", _num(source.get("rows_missing_customer_id")))
-        d.metric("Excluded rows", _num(source.get("rows_excluded_by_validation")))
+        d.metric("Duplicate source rows", _num(source.get("duplicate_source_rows", 0)))
+        e.metric("Excluded rows", _num(source.get("rows_excluded_by_validation")))
         st.caption(
             f"Source period {source.get('date_min')} to {source.get('date_max')} · "
             f"{source.get('worksheets', [])} · currency {source.get('currency')}"
@@ -229,6 +230,27 @@ def _render_data_stage(report, uploaded, raw_frame, profile, analytics):
             st.warning(
                 f"{missing_share:.1%} of source rows have no customer ID. They cannot contribute to customer-level modelling."
             )
+        missing_profile = source.get("missing_by_column", {})
+        if missing_profile:
+            st.subheader("Missing-value profile")
+            missing_frame = pd.DataFrame([
+                {"Source column": name, "Missing values": count,
+                 "Missing share": count / max(1, source.get("rows_read", 1))}
+                for name, count in missing_profile.items()
+            ]).sort_values("Missing values", ascending=False)
+            st.dataframe(missing_frame, use_container_width=True, hide_index=True)
+        outlier_profile = pd.DataFrame(source.get("numeric_outlier_profile", []))
+        if not outlier_profile.empty:
+            st.subheader("Potential numeric outliers — IQR rule")
+            st.dataframe(outlier_profile, use_container_width=True, hide_index=True)
+            st.caption("Outliers are flagged for investigation, not automatically removed. Extreme quantities and prices may be legitimate wholesale orders or data-entry errors.")
+        st.subheader("Source data types")
+        dtype_profile = pd.DataFrame(
+            [{"Column": name, "Source type": dtype}
+             for name, dtype in source.get("source_dtypes", {}).items()]
+        )
+        if not dtype_profile.empty:
+            st.dataframe(dtype_profile, use_container_width=True, hide_index=True)
         st.info(
             "Returns are retained as negative net sales. Do not discard them or treat net sales as profit."
         )

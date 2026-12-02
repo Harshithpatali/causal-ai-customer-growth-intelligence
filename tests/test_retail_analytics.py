@@ -109,3 +109,13 @@ def test_monthly_forecast_declines_when_history_is_too_short():
     })
     result = forecast_monthly_revenue(monthly)
     assert result["available"] is False
+
+
+def test_profile_dataframe_flags_numeric_outliers_without_modifying_data():
+    frame = sample_upload()
+    frame.loc[0, "Unit Price"] = 10000.0
+    profile = profile_dataframe(frame)
+    price = next(row for row in profile["column_profile"] if row["column"] == "Unit Price")
+    assert price["outlier_count"] == 1
+    assert price["outlier_pct"] > 0
+    assert frame.loc[0, "Unit Price"] == 10000.0
