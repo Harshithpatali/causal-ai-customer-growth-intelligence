@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "product": "Customer Profit Intelligence Platform",
   "industry": "E-commerce / Retail",
   "dataset": {
@@ -4188,6 +4188,180 @@
         "2011-05-27"
       ],
       "final_holdout_used_for_fitting": false
+    }
+  },
+  "public_economics_scenario": {
+    "status": "available",
+    "title": "Public-data operating contribution scenario",
+    "data_provenance": {
+      "transaction_events": "Observed UCI Online Retail II public transaction rows",
+      "customer_order_product_ids_dates_quantities_and_net_revenue": "Observed public dataset",
+      "cogs_fulfilment_payment_service_and_return_handling_costs": "Deterministic scenario assumptions",
+      "actual_company_finance_data_available": false,
+      "marketing_assignment_or_contact_cost_available": false,
+      "inventory_on_hand_or_purchase_orders_available": false,
+      "customer_level_financial_labels_are_observed": false
+    },
+    "interpretation": "Illustrative financial scenarios built on public transaction behaviour. Contribution values and contribution-model labels are assumption-dependent; they are not actual company profit, validated unit economics or a production forecast.",
+    "recent_180_day_sensitivity": [
+      {
+        "scenario": "conservative",
+        "period_start": "2011-06-12",
+        "period_end": "2011-12-09",
+        "currency": "GBP",
+        "gross_revenue": 5313109.823,
+        "net_revenue_after_returns": 4957083.313000001,
+        "refund_value": 356026.51,
+        "estimated_cogs_net_of_assumed_returns": 3494309.389339113,
+        "estimated_fulfilment_cost": 603011.23,
+        "estimated_payment_fee": 122201.525929,
+        "estimated_service_cost": 6360.6,
+        "estimated_refund_handling_cost": 7724.45,
+        "estimated_operating_contribution": 723476.117731887,
+        "estimated_contribution_margin_on_gross_revenue": 0.13616810904228266,
+        "assumed_cogs_rate": 0.68,
+        "assumed_return_cogs_recovery_rate": 0.5,
+        "assumptions": {
+          "cogs_rate": 0.68,
+          "sku_cogs_dispersion": 0.04,
+          "return_cogs_recovery_rate": 0.5,
+          "fulfilment_cost_per_order": 4.25,
+          "fulfilment_cost_per_unit": 0.18,
+          "payment_fee_rate": 0.023,
+          "service_cost_per_order": 0.6,
+          "refund_handling_cost_per_return_order": 1.75,
+          "refund_handling_cost_per_return_line": 0.85
+        }
+      },
+      {
+        "scenario": "base",
+        "period_start": "2011-06-12",
+        "period_end": "2011-12-09",
+        "currency": "GBP",
+        "gross_revenue": 5313109.823,
+        "net_revenue_after_returns": 4957083.313000001,
+        "refund_value": 356026.51,
+        "estimated_cogs_net_of_assumed_returns": 3192424.1029976467,
+        "estimated_fulfilment_cost": 471070.04000000004,
+        "estimated_payment_fee": 106262.19646,
+        "estimated_service_cost": 4240.4,
+        "estimated_refund_handling_cost": 5481.200000000001,
+        "estimated_operating_contribution": 1177605.373542353,
+        "estimated_contribution_margin_on_gross_revenue": 0.22164145157410442,
+        "assumed_cogs_rate": 0.63,
+        "assumed_return_cogs_recovery_rate": 0.7,
+        "assumptions": {
+          "cogs_rate": 0.63,
+          "sku_cogs_dispersion": 0.04,
+          "return_cogs_recovery_rate": 0.7,
+          "fulfilment_cost_per_order": 3.5,
+          "fulfilment_cost_per_unit": 0.14,
+          "payment_fee_rate": 0.02,
+          "service_cost_per_order": 0.4,
+          "refund_handling_cost_per_return_order": 1.25,
+          "refund_handling_cost_per_return_line": 0.6
+        }
+      },
+      {
+        "scenario": "upside",
+        "period_start": "2011-06-12",
+        "period_end": "2011-12-09",
+        "currency": "GBP",
+        "gross_revenue": 5313109.823,
+        "net_revenue_after_returns": 4957083.313000001,
+        "refund_value": 356026.51,
+        "estimated_cogs_net_of_assumed_returns": 2908051.895066547,
+        "estimated_fulfilment_cost": 370126.45999999996,
+        "estimated_payment_fee": 95635.976814,
+        "estimated_service_cost": 3180.3,
+        "estimated_refund_handling_cost": 4232.65,
+        "estimated_operating_contribution": 1575856.0311194533,
+        "estimated_contribution_margin_on_gross_revenue": 0.29659767699468714,
+        "assumed_cogs_rate": 0.58,
+        "assumed_return_cogs_recovery_rate": 0.85,
+        "assumptions": {
+          "cogs_rate": 0.58,
+          "sku_cogs_dispersion": 0.04,
+          "return_cogs_recovery_rate": 0.85,
+          "fulfilment_cost_per_order": 2.75,
+          "fulfilment_cost_per_unit": 0.11,
+          "payment_fee_rate": 0.018,
+          "service_cost_per_order": 0.3,
+          "refund_handling_cost_per_return_order": 1.0,
+          "refund_handling_cost_per_return_line": 0.45
+        }
+      }
+    ],
+    "base_case_model_evaluation": {
+      "status": "evaluated",
+      "feature_window_days": 180,
+      "label_horizon_days": 90,
+      "development_snapshots": [
+        "2010-05-30",
+        "2010-08-28",
+        "2010-11-26",
+        "2011-02-24",
+        "2011-05-25"
+      ],
+      "final_holdout_snapshot": "2011-08-23",
+      "final_holdout_used_for_model_selection": false,
+      "purchase": {
+        "selected_model": "regularized_logistic",
+        "holdout_metrics": {
+          "n": 5283,
+          "purchase_prevalence": 0.408669316676131,
+          "average_precision": 0.7601475636022118,
+          "average_precision_baseline": 0.408669316676131,
+          "roc_auc": 0.8039749931650199,
+          "brier_score": 0.18005409407169046,
+          "brier_prevalence_baseline": 0.24165870628359518,
+          "calibration_gap": -0.07422038025937522
+        },
+        "scenario_release_gate_passed": true
+      },
+      "contribution": {
+        "selected_model": "historical_run_rate",
+        "holdout_metrics": {
+          "n": 5283,
+          "mae": 87.86922438444313,
+          "mean_actual": 114.90329986799499,
+          "mean_predicted": 77.1846018391081,
+          "bias": -37.71869802888689
+        },
+        "baseline_metrics": {
+          "zero_baseline": {
+            "n": 5283,
+            "mae": 117.60513800174427,
+            "mean_actual": 114.90329986799499,
+            "mean_predicted": 0.0,
+            "bias": -114.90329986799499
+          },
+          "mean_baseline": {
+            "n": 5283,
+            "mae": 153.25230291007676,
+            "mean_actual": 114.90329986799499,
+            "mean_predicted": 101.55374977234234,
+            "bias": -13.349550095652646
+          },
+          "historical_run_rate": {
+            "n": 5283,
+            "mae": 87.86922438444313,
+            "mean_actual": 114.90329986799499,
+            "mean_predicted": 77.1846018391081,
+            "bias": -37.71869802888689
+          }
+        },
+        "scenario_release_gate_passed": false
+      },
+      "operational_recommendations_enabled": false,
+      "financial_target_provenance": "assumption_generated",
+      "reason": "Purchase labels are observed in UCI; contribution labels are calculated using assumed costs. Contribution holdout scores measure agreement with this scenario, not real-company financial accuracy."
+    },
+    "decision_policy": {
+      "customer_targeting_enabled": false,
+      "budget_allocation_enabled": false,
+      "reorder_plan_enabled_from_simulated_inventory": false,
+      "reason": "Do not operationalize predictions trained against assumption-generated contribution labels or inventory positions that are not observed."
     }
   },
   "business_capabilities": {
