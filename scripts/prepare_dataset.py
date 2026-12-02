@@ -3,7 +3,7 @@
 Run from the repository root:
     python scripts/prepare_dataset.py
 
-The raw CSV is never modified. Exact duplicate rows are retained because the
+The archived raw CSV is never modified. Exact duplicate rows are retained because the
 source has no unique customer identifier.
 """
 from __future__ import annotations
@@ -16,9 +16,9 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW_PATH = ROOT / "data" / "raw" / "hillstrom.csv"
-OUTPUT_PATH = ROOT / "data" / "processed" / "hillstrom_processed.csv"
-PROFILE_PATH = ROOT / "data" / "processed" / "dataset_profile.json"
+RAW_PATH = ROOT / "archive" / "hillstrom" / "data" / "raw" / "hillstrom.csv"
+OUTPUT_PATH = ROOT / "archive" / "hillstrom" / "data" / "processed" / "hillstrom_processed.csv"
+PROFILE_PATH = ROOT / "archive" / "hillstrom" / "data" / "processed" / "dataset_profile.json"
 
 REQUIRED = [
     "recency", "history_segment", "history", "mens", "womens", "zip_code",
@@ -108,7 +108,7 @@ def prepare_dataset(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     }).astype("int8")
     frame["treatment"] = frame["arm_code"].ne(0).astype("int8")
 
-    # Store a compact numeric table; source strings remain in data/raw/.
+    # Store a compact numeric table; source strings remain in the archived raw dataset.
     columns = [
         "recency", "history_segment_ordinal", "history", "mens", "womens", "newbie",
         "zip_rural", "zip_suburban", "zip_urban",

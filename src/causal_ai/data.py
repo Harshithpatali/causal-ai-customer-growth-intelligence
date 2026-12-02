@@ -11,7 +11,7 @@ REQUIRED = ["recency","history_segment","history","mens","womens","zip_code",
 FEATURES = ["recency","history_segment","history","mens","womens",
             "zip_code","newbie","channel"]
 
-def download_dataset(path="data/raw/hillstrom.csv"):
+def download_dataset(path="archive/hillstrom/data/raw/hillstrom.csv"):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists() and path.stat().st_size > 100_000:
@@ -31,7 +31,7 @@ def download_dataset(path="data/raw/hillstrom.csv"):
                        "https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html "
                        f"and save it to {path}. Details: {' | '.join(errors)}")
 
-def load_data(path="data/raw/hillstrom.csv", download=True):
+def load_data(path="archive/hillstrom/data/raw/hillstrom.csv", download=True):
     p = Path(path)
     if not p.exists() and download:
         download_dataset(p)

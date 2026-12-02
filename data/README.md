@@ -1,11 +1,17 @@
-# Research dataset
+# Active public retail data
 
-**Dataset:** Kevin Hillstrom / MineThatData Email Analytics Challenge (2008).
+The active project dataset is **UCI Online Retail II** (dataset 502, CC BY 4.0).
 
-The experiment contains 64,000 observations assigned to Mens E-Mail, Womens E-Mail, and No E-Mail groups. The raw CSV is downloaded on first run to `data/raw/hillstrom.csv` by `src/causal_ai/data.py`.
+The pipeline downloads the official workbook automatically to:
 
-The raw data is intentionally not committed. Review the original provider's terms before redistributing or mirroring it.
+    data/raw/online_retail_ii.xlsx
 
-The source does not contain a unique customer identifier. Exact duplicate rows are retained; identical feature/outcome rows do not prove that two observations represent the same customer.
+Run:
 
-Source description: https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html
+    python scripts/run_retail_profit_pipeline.py
+
+The workbook is a local/CI working input and is excluded from Git. Do not commit downloaded raw workbooks or private customer/company records.
+
+The retail pipeline loads and validates the source, then generates its aggregate report, customer modelling outputs and financial sensitivity analysis. See the repository README and `docs/PUBLIC_ECONOMICS_SCENARIO.md` for the dataset boundaries and scenario assumptions.
+
+The earlier Hillstrom email experiment is archived separately under `archive/hillstrom/`. It is not an input to the active retail application.

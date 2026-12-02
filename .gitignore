@@ -18,3 +18,7 @@ artifacts/*
 !artifacts/metrics.json
 !artifacts/uplift_model.joblib
 !artifacts/model_manifest.json
+
+# Archived Hillstrom research data (never commit downloaded or rebuilt rows)
+archive/hillstrom/data/raw/*
+archive/hillstrom/data/processed/*
