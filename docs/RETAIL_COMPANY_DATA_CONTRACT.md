@@ -25,6 +25,7 @@ The analysis rejects duplicated units, incomplete outcome flags, invalid cost am
 | customer_id | pseudonymous string | Unique customer-level unit |
 | eligible | boolean/0/1 | Must be true for every included row |
 | assigned_treatment | boolean/0/1 | Immutable original assignment; 1=treatment, 0=control |
+| assignment_probability | decimal, optional | Per-unit probability of treatment assignment; when present, used to calculate expected arm counts |
 | assignment_timestamp | timestamp | Actual randomization time |
 | outcome_start | timestamp | Must equal assignment timestamp |
 | outcome_end | timestamp | Exactly 90 days after outcome_start by default |
