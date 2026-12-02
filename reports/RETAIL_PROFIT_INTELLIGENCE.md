@@ -99,7 +99,7 @@ The current pipeline evaluates candidate models without selecting on the final t
 ### Retention
 
 - Validation compares a one-feature recency-only logistic benchmark, a regularized full-feature logistic model and histogram gradient boosting.
-- The final test comparison includes average precision against random/prevalence ranking, ROC-AUC, Brier score against the development-prevalence prior, probability calibration gap and top-decile targeting lift.
+- The final test comparison includes average precision against random/prevalence ranking, ROC-AUC, Brier score against the development-prevalence prior, probability calibration gap and top-decile targeting lift. Brier score must also improve on the recency-only comparator.
 - A high ranking score alone is insufficient. A material gap between average predicted risk and observed holdout prevalence is a warning that individual probabilities are not reliable enough for value calculations.
 
 ### Revenue
@@ -111,6 +111,6 @@ The current pipeline evaluates candidate models without selecting on the final t
 
 ### Release policy
 
-Customer-level retention allocation is withheld unless all predictive checks pass: retention ranking must beat the prevalence and recency-only references, Brier must beat the development prior, probability calibration gap must be within 10 percentage points, top-decile lift must exceed one, conditional revenue must beat the median baseline, and expected revenue must beat the mean, historical run-rate and zero baselines.
+Customer-level retention allocation is withheld unless all predictive checks pass: retention ranking must beat the prevalence and recency-only references, Brier must beat both the development-prevalence prior and the recency-only model, probability calibration gap must be within 10 percentage points, top-decile lift must exceed one, conditional revenue must beat the median baseline, and expected revenue must beat the mean, historical run-rate and zero baselines.
 
 Passing these checks is only a predictive-quality gate. It does not demonstrate incremental campaign contribution, realized ROI or causal uplift. Those require randomized treatment/control assignments, offer exposure and a contribution outcome built from actual variable costs.
