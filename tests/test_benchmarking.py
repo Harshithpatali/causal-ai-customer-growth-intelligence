@@ -74,6 +74,12 @@ def test_uplift_benchmark_includes_meta_learners_baselines_and_creatives(tmp_pat
     for learner, importance in result["model_feature_importance"].items():
         assert all(value >= 0 for value in importance.values())
         assert np.isclose(sum(importance.values()), 1.0)
+
+    # The S-learner uses treatment as an input; its importance must not be
+    # silently discarded when aggregating one-hot/numeric feature names.
+    assert "treatment" in result["model_feature_importance"]["S-learner"]
+    assert "treatment" not in result["model_feature_importance"]["T-learner"]
+    assert "treatment" not in result["model_feature_importance"]["X-learner"]
     assert set(result["uplift_score_diagnostics"]) == {"T-learner", "S-learner", "X-learner"}
     for diagnostics in result["uplift_score_diagnostics"].values():
         assert diagnostics["histogram"]["counts"]
