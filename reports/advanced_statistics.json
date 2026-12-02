@@ -51,7 +51,7 @@
     "ci_upper": 0.8150724371662708,
     "n_treated": 42694,
     "n_control": 21306,
-    "theta": 0.001275487033054174,
+    "theta": 0.0012754870330541736,
     "raw_ate": 0.5967960667278983,
     "raw_standard_error": 0.11255620869106332,
     "variance_reduction_fraction": 0.0003107428892598074,

@@ -36,7 +36,7 @@ The repeated-seed benchmark measures split sensitivity on the same historical da
 
 ## Current evidence
 
-The latest reproducible values are maintained in [the full evaluation report](full_evaluation.md) and the machine-readable reports. The randomized average treatment effect is positive, but no model-based targeting policy has demonstrated a reliable improvement over emailing everyone. Model rankings and budget outputs are exploratory.
+The latest reproducible values are maintained in [the full evaluation report](full_evaluation.md) and the machine-readable reports. The randomized average treatment effect is positive, but the latest global-ranking T-learner policy reliability checkpoint underperforms email-everyone on the historical holdout at its 66.7% reference budget. Model rankings and budget outputs are exploratory. No policy is approved for production.
 
 ## Known risks
 

@@ -53,7 +53,7 @@ Policies are evaluated at multiple contact budgets. Models are trained on a sepa
 |---|---:|---:|
 | T-learner | $1.1362 ± $0.1808 | $1.1443 |
 | S-learner | $1.2492 ± $0.1432 | $1.2590 |
-| X-learner | $1.1662 ± $0.2375 | $1.1747 |
+| X-learner | $1.1707 ± $0.2449 | $1.1796 |
 | Random (seeded) | $1.1700 ± $0.0982 | $1.1738 |
 | Recency (more recent first) | $1.0316 ± $0.1045 | $1.0460 |
 | Historical spend (highest first) | $1.1170 ± $0.1083 | $1.1232 |
@@ -64,7 +64,7 @@ Seed-42 paired contrasts against emailing everyone:
 |---|---:|---:|
 | T-learner | $-0.2465 [$-0.4730, $-0.0357] | $-0.2219 [$-0.4734, $0.0334] |
 | S-learner | $-0.0775 [$-0.3757, $0.2721] | $-0.0534 [$-0.3807, $0.3003] |
-| X-learner | $-0.1745 [$-0.4139, $0.0529] | $-0.1558 [$-0.4280, $0.0923] |
+| X-learner | $-0.1698 [$-0.4031, $0.0553] | $-0.1479 [$-0.4208, $0.0982] |
 
 A confidence interval that includes zero does not establish superiority. IPW and doubly-robust estimates are complementary estimators, not independent experiments. The DR outcome nuisance models are trained on the training split and evaluated on the held-out randomized sample; bootstrap intervals condition on the fitted models and do not capture model-selection uncertainty.
 
@@ -183,9 +183,60 @@ Ranking agreement is measured on source-row positions common to two holdouts. Th
 |---|---:|---:|---:|
 | T-learner | 0.608 | 0.519 | 10 |
 | S-learner | 0.608 | 0.521 | 10 |
-| X-learner | 0.640 | 0.525 | 10 |
+| X-learner | 0.640 | 0.526 | 10 |
 
 These measures assess split sensitivity, not the truth of individual treatment effects. Bootstrap intervals condition on fitted models and do not include all training or model-selection uncertainty.
+
+## Global-ranking T-learner policy reliability checkpoint
+
+This is a separate, pre-specified policy reliability analysis. It ranks the holdout once using a T-learner and changes only the top-k contact cutoff across budgets. Subgroup values below evaluate this same global ranking; they are not subgroup-specific re-ranking. All values are historical spend per eligible customer, not contribution margin.
+
+- Candidate decision at the reference 66.7% budget: **underperforms**.
+- Global policy value: $0.9418 per eligible customer.
+- Email-everyone value: $1.1883 per eligible customer.
+- Difference: $-0.2465 [$-0.4788, $-0.0244].
+- Interpretation: The candidate policy underperforms emailing everyone on this holdout; do not select it.
+
+| Contact budget | Policy IPW value | Email-everyone IPW value | Difference (95% paired bootstrap CI) | Top-budget Jaccard |
+|---:|---:|---:|---:|---:|
+| 10.0% | $0.9163 | $1.1883 | $-0.2719 [$-0.6261, $0.1711] | 0.425 |
+| 25.0% | $0.8605 | $1.1883 | $-0.3278 [$-0.6464, $0.0172] | 0.482 |
+| 50.0% | $0.9434 | $1.1883 | $-0.2449 [$-0.5473, $0.0622] | 0.541 |
+| 66.7% | $0.9418 | $1.1883 | $-0.2465 [$-0.4860, $-0.0317] | 0.637 |
+| 75.0% | $0.9663 | $1.1883 | $-0.2220 [$-0.4208, $-0.0335] | 0.743 |
+
+### Bootstrap ranking stability
+
+- Mean Spearman correlation with point ranking: 0.587 (10th–90th percentile: 0.550–0.622).
+- Mean top-66.7% Jaccard overlap: 0.637.
+- 99.2% of customer score bootstrap bands cross zero. These are training-resample score-stability bands, **not calibrated individual CATE confidence intervals**.
+
+### Subgroup breakdown of the global ranking
+
+These are exploratory subgroup contrasts without multiplicity correction. Do not treat them as established heterogeneous effects or customer eligibility rules.
+
+| Subgroup dimension | Level | Holdout n | Global policy minus email-everyone (95% paired bootstrap CI) |
+|---|---|---:|---:|
+| recency_band | 1-4 months | 6,903 | $-0.3962 [$-0.8762, $0.1137] |
+| recency_band | 5-8 months | 4,134 | $-0.0860 [$-0.4787, $0.2225] |
+| recency_band | 9-12 months | 4,963 | $-0.1720 [$-0.3324, $-0.0392] |
+| history_segment | 1) $0 - $100 | 5,726 | $-0.0803 [$-0.3963, $0.2030] |
+| history_segment | 2) $100 - $200 | 3,606 | $-0.1749 [$-0.6500, $0.2248] |
+| history_segment | 3) $200 - $350 | 3,044 | $-0.0233 [$-0.8229, $0.6788] |
+| history_segment | 4) $350 - $500 | 1,600 | $-0.8560 [$-2.2645, $0.0288] |
+| history_segment | 5) $500 - $750 | 1,246 | $-0.3580 [$-0.9447, $0.0000] |
+| history_segment | 6) $750 - $1,000 | 468 | $-1.0817 [$-2.7020, $0.0000] |
+| history_segment | 7) $1,000 + | 310 | $-1.4851 [$-4.9246, $0.0000] |
+| channel | Multichannel | 2,006 | $-0.6430 [$-1.4549, $-0.0897] |
+| channel | Phone | 7,007 | $-0.1471 [$-0.4941, $0.2106] |
+| channel | Web | 6,987 | $-0.2323 [$-0.5289, $0.0142] |
+| newbie | New | 8,019 | $-0.2459 [$-0.4830, $0.0122] |
+| newbie | Returning | 7,981 | $-0.2471 [$-0.5886, $0.1673] |
+| prior_mens_purchase | No | 7,145 | $-0.0831 [$-0.3900, $0.2658] |
+| prior_mens_purchase | Yes | 8,855 | $-0.3783 [$-0.7646, $-0.0271] |
+| prior_womens_purchase | No | 7,205 | $-0.3306 [$-0.7665, $0.0963] |
+| prior_womens_purchase | Yes | 8,795 | $-0.1775 [$-0.4398, $0.0947] |
+
 
 ## Limitations and decision guardrails
 
