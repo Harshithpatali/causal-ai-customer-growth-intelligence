@@ -53,7 +53,7 @@ Policies are evaluated at multiple contact budgets. Models are trained on a sepa
 |---|---:|---:|
 | T-learner | $1.1362 ± $0.1808 | $1.1443 |
 | S-learner | $1.2492 ± $0.1432 | $1.2590 |
-| X-learner | $1.1718 ± $0.2491 | $1.1795 |
+| X-learner | $1.1706 ± $0.2470 | $1.1787 |
 | Random (seeded) | $1.1700 ± $0.0982 | $1.1738 |
 | Recency (more recent first) | $1.0316 ± $0.1045 | $1.0460 |
 | Historical spend (highest first) | $1.1170 ± $0.1083 | $1.1232 |
@@ -64,7 +64,7 @@ Seed-42 paired contrasts against emailing everyone:
 |---|---:|---:|
 | T-learner | $-0.2465 [$-0.4730, $-0.0357] | $-0.2219 [$-0.4734, $0.0334] |
 | S-learner | $-0.0775 [$-0.3757, $0.2721] | $-0.0534 [$-0.3807, $0.3003] |
-| X-learner | $-0.1608 [$-0.3924, $0.0648] | $-0.1409 [$-0.4176, $0.1060] |
+| X-learner | $-0.1775 [$-0.4169, $0.0498] | $-0.1565 [$-0.4313, $0.0855] |
 
 A confidence interval that includes zero does not establish superiority. IPW and doubly-robust estimates are complementary estimators, not independent experiments. The DR outcome nuisance models are trained on the training split and evaluated on the held-out randomized sample; bootstrap intervals condition on the fitted models and do not capture model-selection uncertainty.
 
