@@ -1,5 +1,5 @@
 {
-  "study": "Hillstrom cross-sectional spend prediction",
+  "study": "Hillstrom cross-sectional two-part spend prediction",
   "task_type": "one-period outcome prediction; not time-series forecasting",
   "dataset_rows": 64000,
   "features": [
@@ -18,7 +18,24 @@
     "test": 12800,
     "seed": 42
   },
-  "model": "HistGradientBoostingRegressor with imputation and one-hot encoding",
+  "model": "Hurdle model: HistGradientBoosting purchase classifier \u00d7 log-positive-spend regressor with Duan smearing",
+  "purchase_occurrence_metrics": {
+    "n": 12800,
+    "prevalence": 0.008984375,
+    "brier_score": 0.008904290328115867,
+    "roc_auc": 0.5252290449178248,
+    "average_precision": 0.010656096239502174,
+    "mean_predicted_probability": 0.008953554118759146
+  },
+  "positive_spend_metrics": {
+    "n": 115,
+    "mae": 89.84371811490531,
+    "rmse": 117.68708935036551,
+    "r2": -0.07669340925405832,
+    "mean_actual": 117.97947826086957,
+    "mean_predicted": 115.39437703521547,
+    "target": "spend conditional on observed positive spend"
+  },
   "baseline": {
     "model": "training-mean DummyRegressor",
     "n": 12800,
@@ -30,105 +47,109 @@
   },
   "model_metrics": {
     "n": 12800,
-    "mae": 2.0806330583813915,
-    "rmse": 15.491970411732613,
-    "r2": -0.0020773701972292002,
+    "mae": 2.0614809233919327,
+    "rmse": 15.477361804151325,
+    "r2": -0.00018838479865923574,
     "mean_actual": 1.059971875,
-    "mean_predicted": 1.0391396455684416,
+    "mean_predicted": 1.0203352794312637,
     "conformal_interval": {
       "nominal_coverage": 0.9,
-      "empirical_coverage": 0.90125,
-      "mean_width": 2.285255571356024,
-      "calibration_radius": 1.3224119336909215,
+      "empirical_coverage": 0.90078125,
+      "mean_width": 2.592726895472363,
+      "calibration_radius": 1.609962902153858,
       "calibration_n": 12800,
       "test_n": 12800,
       "calibration_by_randomized_arm": {
         "control": {
           "calibration_n": 4262,
-          "calibration_radius": 1.3224119336909215,
+          "calibration_radius": 1.6075202419495198,
           "used_pooled_fallback": false
         },
         "email": {
           "calibration_n": 8538,
-          "calibration_radius": 1.323115857858355,
+          "calibration_radius": 1.6112903021909644,
           "used_pooled_fallback": false
         }
       },
-      "method": "stratified split conformal by randomized assignment arm, with pooled fallback when an arm has fewer than 100 calibration observations"
+      "method": "split conformal on unconditional hurdle-model residuals, calibrated by randomized arm"
     }
   },
   "by_randomized_arm": {
     "control": {
       "n": 4261,
-      "mae": 1.7461739561197378,
-      "rmse": 12.54235406659789,
-      "r2": -0.0028249219860532193,
+      "mae": 1.7253196144010612,
+      "rmse": 12.527995188868436,
+      "r2": -0.0005301058935722747,
       "mean_actual": 0.7118704529453181,
-      "mean_predicted": 1.046710019050148,
-      "conformal_coverage": 0.901196902135649,
-      "conformal_mean_width": 2.2874492199961245,
-      "conformal_calibration_radius": 1.3224119336909215,
+      "mean_predicted": 1.0260576248303144,
+      "purchase_rate": 0.005632480638347806,
+      "conformal_coverage": 0.9023703356019713,
+      "conformal_mean_width": 2.594518160806222,
+      "conformal_calibration_radius": 1.6075202419495198,
       "calibration_n": 4262
     },
     "email": {
       "n": 8539,
-      "mae": 2.247529677978172,
-      "rmse": 16.770929767307965,
-      "r2": -0.0021925018593929035,
+      "mae": 2.2292269519210466,
+      "rmse": 16.75605980182203,
+      "r2": -0.0004160993069388663,
       "mean_actual": 1.2336760744817894,
-      "mean_predicted": 1.0353619946250585,
-      "conformal_coverage": 0.901276496076824,
-      "conformal_mean_width": 2.2841609306656077,
-      "conformal_calibration_radius": 1.323115857858355,
+      "mean_predicted": 1.0174798029415864,
+      "purchase_rate": 0.010656985595502986,
+      "conformal_coverage": 0.8999882890268182,
+      "conformal_mean_width": 2.591833045889557,
+      "conformal_calibration_radius": 1.6112903021909644,
       "calibration_n": 8538
     }
   },
   "feature_permutation_importance": [
     {
       "feature": "history",
-      "mae_increase": 0.08583969976405834,
-      "standard_deviation": 0.003698748107660041
-    },
-    {
-      "feature": "history_segment",
-      "mae_increase": 0.07589263163221469,
-      "standard_deviation": 0.0025426276292362638
-    },
-    {
-      "feature": "recency",
-      "mae_increase": 0.013912850646458086,
-      "standard_deviation": 0.0029993783703966396
-    },
-    {
-      "feature": "newbie",
-      "mae_increase": 0.011700495005853462,
-      "standard_deviation": 0.000640272075786964
-    },
-    {
-      "feature": "zip_code",
-      "mae_increase": 0.006147574254537514,
-      "standard_deviation": 0.002562883076905219
-    },
-    {
-      "feature": "mens",
-      "mae_increase": 0.0018550595338213682,
-      "standard_deviation": 0.0007076042103039033
+      "mae_increase": 0.010188581611716785,
+      "standard_deviation": 0.0015035417401637597
     },
     {
       "feature": "channel",
-      "mae_increase": 0.0017963406436443563,
-      "standard_deviation": 0.0015627927644845995
+      "mae_increase": 0.003285592670672699,
+      "standard_deviation": 0.0015884778830116727
+    },
+    {
+      "feature": "mens",
+      "mae_increase": 0.0031269221340943787,
+      "standard_deviation": 0.001024526530918851
+    },
+    {
+      "feature": "recency",
+      "mae_increase": 0.0019475505330359688,
+      "standard_deviation": 0.0012722021043883491
     },
     {
       "feature": "womens",
-      "mae_increase": 0.0006197483571228624,
-      "standard_deviation": 0.0010781764555957897
+      "mae_increase": 0.0008751950730917279,
+      "standard_deviation": 0.0008059525505987395
+    },
+    {
+      "feature": "zip_code",
+      "mae_increase": 0.000733136990662242,
+      "standard_deviation": 0.0005790369003395084
+    },
+    {
+      "feature": "newbie",
+      "mae_increase": -0.00027693242815063357,
+      "standard_deviation": 0.001091346925155781
+    },
+    {
+      "feature": "history_segment",
+      "mae_increase": -0.0030030443745753034,
+      "standard_deviation": 0.0004622024604353116
     }
   ],
+  "smearing_factor": 1.2353595888959175,
   "interpretation": [
-    "This is a cross-sectional prediction task because the source has no repeated time index.",
-    "Conformal coverage is marginal under exchangeability; it is not a conditional guarantee for every customer segment.",
-    "A good spend predictor does not establish heterogeneous treatment-effect or targeting accuracy.",
-    "The randomized holdout uplift benchmark remains the source for policy evaluation."
+    "The purchase classifier estimates P(spend > 0 | X); the severity model estimates E(spend | spend > 0, X).",
+    "Expected spend is the product of purchase probability and positive-spend conditional mean.",
+    "This hurdle predictor is not a treatment-effect estimator; uplift requires separate randomized policy validation.",
+    "Conformal coverage is marginal under exchangeability, not a conditional guarantee for every subgroup.",
+    "This is cross-sectional prediction because the source has no repeated time index."
   ]
 }

@@ -1,5 +1,6 @@
 {
-  "study": "Repeated-seed Hillstrom cross-sectional spend prediction",
+  "study": "Repeated-seed Hillstrom two-part hurdle spend prediction",
+  "model": "purchase occurrence classifier \u00d7 positive-spend severity regressor",
   "seeds": [
     21,
     42,
@@ -49,53 +50,129 @@
     },
     "model_metrics": {
       "mae": {
-        "mean": 2.0507015171558565,
-        "minimum": 1.968738689548649,
-        "maximum": 2.13815315986235,
+        "mean": 1.9732686543670812,
+        "minimum": 1.8678089406054432,
+        "maximum": 2.0677968302119716,
         "values_by_seed": [
-          1.968738689548649,
-          2.0806330583813915,
-          2.13815315986235,
-          2.0616930504770425,
-          2.004289627509849
+          1.8678089406054432,
+          2.0614809233919327,
+          2.0677968302119716,
+          1.996417172409592,
+          1.8728394052164667
         ]
       },
       "rmse": {
-        "mean": 14.281420525851512,
-        "minimum": 12.236190761498213,
-        "maximum": 16.316630474421526,
+        "mean": 14.272854383310227,
+        "minimum": 12.23004880358567,
+        "maximum": 16.306816993812827,
         "values_by_seed": [
-          12.236190761498213,
-          15.491970411732613,
-          16.316630474421526,
-          14.77332066375684,
-          12.58899031784837
+          12.23004880358567,
+          15.477361804151325,
+          16.306816993812827,
+          14.768926026880452,
+          12.581118288120859
         ]
       },
       "r2": {
-        "mean": -0.0014570370556318934,
-        "minimum": -0.0020773701972292002,
-        "maximum": -0.000648580077165839,
+        "mean": -0.00026786582644253707,
+        "minimum": -0.0006155781728456322,
+        "maximum": 5.324344740087472e-05,
         "values_by_seed": [
-          -0.0015404636279843231,
-          -0.0020773701972292002,
-          -0.001820286152632855,
-          -0.000648580077165839,
-          -0.0011984852231472498
+          -0.0005352691778139906,
+          -0.00018838479865923574,
+          -0.0006155781728456322,
+          -5.334043029470159e-05,
+          5.324344740087472e-05
+        ]
+      }
+    },
+    "purchase_occurrence": {
+      "brier_score": {
+        "mean": 0.00889633162556081,
+        "minimum": 0.008890822615862402,
+        "maximum": 0.008904290328115867,
+        "values_by_seed": [
+          0.008890822615862402,
+          0.008904290328115867,
+          0.008897830783097097,
+          0.00889686878437884,
+          0.008891845616349843
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.5842583674658532,
+        "minimum": 0.5252290449178248,
+        "maximum": 0.6189199842333465,
+        "values_by_seed": [
+          0.6189199842333465,
+          0.5252290449178248,
+          0.6057099278504224,
+          0.5754485784305325,
+          0.5959843018971397
+        ]
+      },
+      "average_precision": {
+        "mean": 0.012918382660540528,
+        "minimum": 0.010656096239502174,
+        "maximum": 0.014744974280469812,
+        "values_by_seed": [
+          0.013821805372642385,
+          0.010656096239502174,
+          0.012358072375084829,
+          0.013010965035003437,
+          0.014744974280469812
+        ]
+      }
+    },
+    "positive_spend": {
+      "mae": {
+        "mean": 78.27295067079083,
+        "minimum": 65.7049986544052,
+        "maximum": 89.84371811490531,
+        "values_by_seed": [
+          73.74020044051993,
+          89.84371811490531,
+          85.50922486411571,
+          76.56661128000806,
+          65.7049986544052
+        ]
+      },
+      "rmse": {
+        "mean": 105.97024873581915,
+        "minimum": 90.74631722322735,
+        "maximum": 120.60524484282783,
+        "values_by_seed": [
+          94.29778322269217,
+          117.68708935036551,
+          120.60524484282783,
+          106.51480903998291,
+          90.74631722322735
+        ]
+      },
+      "r2": {
+        "mean": -0.12376507033168638,
+        "minimum": -0.2192145592933592,
+        "maximum": -0.06170575427991176,
+        "values_by_seed": [
+          -0.2192145592933592,
+          -0.07669340925405832,
+          -0.1110762542703394,
+          -0.06170575427991176,
+          -0.1501353745607632
         ]
       }
     },
     "conformal_coverage": {
       "nominal": 0.9,
-      "mean": 0.90825,
-      "minimum": 0.891875,
-      "maximum": 0.9365625,
+      "mean": 0.899578125,
+      "minimum": 0.891484375,
+      "maximum": 0.9046875,
       "values_by_seed": [
-        0.901484375,
-        0.90125,
-        0.910078125,
-        0.891875,
-        0.9365625
+        0.9046875,
+        0.90078125,
+        0.898046875,
+        0.891484375,
+        0.902890625
       ]
     }
   },
@@ -113,56 +190,75 @@
       },
       "model_metrics": {
         "n": 12800,
-        "mae": 1.968738689548649,
-        "rmse": 12.236190761498213,
-        "r2": -0.0015404636279843231,
+        "mae": 1.8678089406054432,
+        "rmse": 12.23004880358567,
+        "r2": -0.0005352691778139906,
         "mean_actual": 0.87249296875,
-        "mean_predicted": 1.1171540551588999,
+        "mean_predicted": 1.0145938780619006,
         "conformal_interval": {
           "nominal_coverage": 0.9,
-          "empirical_coverage": 0.901484375,
-          "mean_width": 2.312049449872891,
-          "calibration_radius": 1.2323887417045098,
+          "empirical_coverage": 0.9046875,
+          "mean_width": 2.591416856448319,
+          "calibration_radius": 1.6084461220262902,
           "calibration_n": 12800,
           "test_n": 12800,
           "calibration_by_randomized_arm": {
             "control": {
               "calibration_n": 4261,
-              "calibration_radius": 1.275742664095475,
+              "calibration_radius": 1.57517352633507,
               "used_pooled_fallback": false
             },
             "email": {
               "calibration_n": 8539,
-              "calibration_radius": 1.2323887417045098,
+              "calibration_radius": 1.629297850649549,
               "used_pooled_fallback": false
             }
           },
-          "method": "stratified split conformal by randomized assignment arm, with pooled fallback when an arm has fewer than 100 calibration observations"
+          "method": "split conformal on unconditional hurdle-model residuals, calibrated by randomized arm"
         }
+      },
+      "purchase_occurrence_metrics": {
+        "n": 12800,
+        "prevalence": 0.008984375,
+        "brier_score": 0.008890822615862402,
+        "roc_auc": 0.6189199842333465,
+        "average_precision": 0.013821805372642385,
+        "mean_predicted_probability": 0.00897820868710964
+      },
+      "positive_spend_metrics": {
+        "n": 115,
+        "mae": 73.74020044051993,
+        "rmse": 94.29778322269217,
+        "r2": -0.2192145592933592,
+        "mean_actual": 97.11226086956522,
+        "mean_predicted": 109.38949944793576,
+        "target": "spend conditional on observed positive spend"
       },
       "by_randomized_arm": {
         "control": {
           "n": 4261,
-          "mae": 1.7123436989427796,
-          "rmse": 10.315911124070452,
-          "r2": -0.004079265675816401,
+          "mae": 1.6104998365699126,
+          "rmse": 10.306572546648722,
+          "r2": -0.0022621837552259105,
           "mean_actual": 0.6055080966909177,
-          "mean_predicted": 1.119961879628353,
-          "conformal_coverage": 0.9042478291480873,
-          "conformal_mean_width": 2.3443552734792603,
-          "conformal_calibration_radius": 1.275742664095475,
+          "mean_predicted": 1.0177960388234022,
+          "purchase_rate": 0.005632480638347806,
+          "conformal_coverage": 0.8974419150434171,
+          "conformal_mean_width": 2.5557801363171015,
+          "conformal_calibration_radius": 1.57517352633507,
           "calibration_n": 4261
         },
         "email": {
           "n": 8539,
-          "mae": 2.0966809608885724,
-          "rmse": 13.089477713718717,
-          "r2": -0.0010679616263185032,
+          "mae": 1.9962073587217797,
+          "rmse": 13.084543213533118,
+          "r2": -0.00031333427635771294,
           "mean_actual": 1.005719639302026,
-          "mean_predicted": 1.1157529379245237,
-          "conformal_coverage": 0.9001053987586368,
-          "conformal_mean_width": 2.2959286963435854,
-          "conformal_calibration_radius": 1.2323887417045098,
+          "mean_predicted": 1.0129959852167476,
+          "purchase_rate": 0.010656985595502986,
+          "conformal_coverage": 0.9083030799859468,
+          "conformal_mean_width": 2.609199742556659,
+          "conformal_calibration_radius": 1.629297850649549,
           "calibration_n": 8539
         }
       },
@@ -186,56 +282,75 @@
       },
       "model_metrics": {
         "n": 12800,
-        "mae": 2.0806330583813915,
-        "rmse": 15.491970411732613,
-        "r2": -0.0020773701972292002,
+        "mae": 2.0614809233919327,
+        "rmse": 15.477361804151325,
+        "r2": -0.00018838479865923574,
         "mean_actual": 1.059971875,
-        "mean_predicted": 1.0391396455684416,
+        "mean_predicted": 1.0203352794312637,
         "conformal_interval": {
           "nominal_coverage": 0.9,
-          "empirical_coverage": 0.90125,
-          "mean_width": 2.285255571356024,
-          "calibration_radius": 1.3224119336909215,
+          "empirical_coverage": 0.90078125,
+          "mean_width": 2.592726895472363,
+          "calibration_radius": 1.609962902153858,
           "calibration_n": 12800,
           "test_n": 12800,
           "calibration_by_randomized_arm": {
             "control": {
               "calibration_n": 4262,
-              "calibration_radius": 1.3224119336909215,
+              "calibration_radius": 1.6075202419495198,
               "used_pooled_fallback": false
             },
             "email": {
               "calibration_n": 8538,
-              "calibration_radius": 1.323115857858355,
+              "calibration_radius": 1.6112903021909644,
               "used_pooled_fallback": false
             }
           },
-          "method": "stratified split conformal by randomized assignment arm, with pooled fallback when an arm has fewer than 100 calibration observations"
+          "method": "split conformal on unconditional hurdle-model residuals, calibrated by randomized arm"
         }
+      },
+      "purchase_occurrence_metrics": {
+        "n": 12800,
+        "prevalence": 0.008984375,
+        "brier_score": 0.008904290328115867,
+        "roc_auc": 0.5252290449178248,
+        "average_precision": 0.010656096239502174,
+        "mean_predicted_probability": 0.008953554118759146
+      },
+      "positive_spend_metrics": {
+        "n": 115,
+        "mae": 89.84371811490531,
+        "rmse": 117.68708935036551,
+        "r2": -0.07669340925405832,
+        "mean_actual": 117.97947826086957,
+        "mean_predicted": 115.39437703521547,
+        "target": "spend conditional on observed positive spend"
       },
       "by_randomized_arm": {
         "control": {
           "n": 4261,
-          "mae": 1.7461739561197378,
-          "rmse": 12.54235406659789,
-          "r2": -0.0028249219860532193,
+          "mae": 1.7253196144010612,
+          "rmse": 12.527995188868436,
+          "r2": -0.0005301058935722747,
           "mean_actual": 0.7118704529453181,
-          "mean_predicted": 1.046710019050148,
-          "conformal_coverage": 0.901196902135649,
-          "conformal_mean_width": 2.2874492199961245,
-          "conformal_calibration_radius": 1.3224119336909215,
+          "mean_predicted": 1.0260576248303144,
+          "purchase_rate": 0.005632480638347806,
+          "conformal_coverage": 0.9023703356019713,
+          "conformal_mean_width": 2.594518160806222,
+          "conformal_calibration_radius": 1.6075202419495198,
           "calibration_n": 4262
         },
         "email": {
           "n": 8539,
-          "mae": 2.247529677978172,
-          "rmse": 16.770929767307965,
-          "r2": -0.0021925018593929035,
+          "mae": 2.2292269519210466,
+          "rmse": 16.75605980182203,
+          "r2": -0.0004160993069388663,
           "mean_actual": 1.2336760744817894,
-          "mean_predicted": 1.0353619946250585,
-          "conformal_coverage": 0.901276496076824,
-          "conformal_mean_width": 2.2841609306656077,
-          "conformal_calibration_radius": 1.323115857858355,
+          "mean_predicted": 1.0174798029415864,
+          "purchase_rate": 0.010656985595502986,
+          "conformal_coverage": 0.8999882890268182,
+          "conformal_mean_width": 2.591833045889557,
+          "conformal_calibration_radius": 1.6112903021909644,
           "calibration_n": 8538
         }
       },
@@ -259,56 +374,75 @@
       },
       "model_metrics": {
         "n": 12800,
-        "mae": 2.13815315986235,
-        "rmse": 16.316630474421526,
-        "r2": -0.001820286152632855,
+        "mae": 2.0677968302119716,
+        "rmse": 16.306816993812827,
+        "r2": -0.0006155781728456322,
         "mean_actual": 1.15884453125,
-        "mean_predicted": 0.9971966661508855,
+        "mean_predicted": 0.9271320945937359,
         "conformal_interval": {
           "nominal_coverage": 0.9,
-          "empirical_coverage": 0.910078125,
-          "mean_width": 2.1681659754818603,
-          "calibration_radius": 1.2187811143183873,
+          "empirical_coverage": 0.898046875,
+          "mean_width": 2.511471663117401,
+          "calibration_radius": 1.6310908903193866,
           "calibration_n": 12800,
           "test_n": 12800,
           "calibration_by_randomized_arm": {
             "control": {
               "calibration_n": 4262,
-              "calibration_radius": 1.2187811143183873,
+              "calibration_radius": 1.6021550463993497,
               "used_pooled_fallback": false
             },
             "email": {
               "calibration_n": 8538,
-              "calibration_radius": 1.2187811143183873,
+              "calibration_radius": 1.6447991093863639,
               "used_pooled_fallback": false
             }
           },
-          "method": "stratified split conformal by randomized assignment arm, with pooled fallback when an arm has fewer than 100 calibration observations"
+          "method": "split conformal on unconditional hurdle-model residuals, calibrated by randomized arm"
         }
+      },
+      "purchase_occurrence_metrics": {
+        "n": 12800,
+        "prevalence": 0.008984375,
+        "brier_score": 0.008897830783097097,
+        "roc_auc": 0.6057099278504224,
+        "average_precision": 0.012358072375084829,
+        "mean_predicted_probability": 0.008980615947566651
+      },
+      "positive_spend_metrics": {
+        "n": 115,
+        "mae": 85.50922486411571,
+        "rmse": 120.60524484282783,
+        "r2": -0.1110762542703394,
+        "mean_actual": 128.9844347826087,
+        "mean_predicted": 102.47871366131587,
+        "target": "spend conditional on observed positive spend"
       },
       "by_randomized_arm": {
         "control": {
           "n": 4261,
-          "mae": 1.8266936727943426,
-          "rmse": 14.039960426066413,
-          "r2": -0.002595088974839621,
+          "mae": 1.7489453579856282,
+          "rmse": 14.022581653305219,
+          "r2": -0.00011458504295713823,
           "mean_actual": 0.8328138934522413,
-          "mean_predicted": 1.0053948312241552,
-          "conformal_coverage": 0.910819056559493,
-          "conformal_mean_width": 2.1679819410484185,
-          "conformal_calibration_radius": 1.2187811143183873,
+          "mean_predicted": 0.9283320218642359,
+          "purchase_rate": 0.005632480638347806,
+          "conformal_coverage": 0.897911288429946,
+          "conformal_mean_width": 2.482301510704778,
+          "conformal_calibration_radius": 1.6021550463993497,
           "calibration_n": 4262
         },
         "email": {
           "n": 8539,
-          "mae": 2.2935728664318287,
-          "rmse": 17.341268822890626,
-          "r2": -0.001832411772325182,
+          "mae": 2.226905171136723,
+          "rmse": 17.33444719416437,
+          "r2": -0.0010443743294221708,
           "mean_actual": 1.3215353085841433,
-          "mean_predicted": 0.9931057443360124,
-          "conformal_coverage": 0.9097083967677714,
-          "conformal_mean_width": 2.1682578095046847,
-          "conformal_calibration_radius": 1.2187811143183873,
+          "mean_predicted": 0.926533325405353,
+          "purchase_rate": 0.010656985595502986,
+          "conformal_coverage": 0.8981145333177187,
+          "conformal_mean_width": 2.5260277023995403,
+          "conformal_calibration_radius": 1.6447991093863639,
           "calibration_n": 8538
         }
       },
@@ -332,56 +466,75 @@
       },
       "model_metrics": {
         "n": 12800,
-        "mae": 2.0616930504770425,
-        "rmse": 14.77332066375684,
-        "r2": -0.000648580077165839,
+        "mae": 1.996417172409592,
+        "rmse": 14.768926026880452,
+        "r2": -5.334043029470159e-05,
         "mean_actual": 1.05212109375,
-        "mean_predicted": 1.028487559751126,
+        "mean_predicted": 0.9637170594041874,
         "conformal_interval": {
           "nominal_coverage": 0.9,
-          "empirical_coverage": 0.891875,
-          "mean_width": 2.1324426833409316,
-          "calibration_radius": 1.174111158263525,
+          "empirical_coverage": 0.891484375,
+          "mean_width": 2.388781525598006,
+          "calibration_radius": 1.4737979438648265,
           "calibration_n": 12800,
           "test_n": 12800,
           "calibration_by_randomized_arm": {
             "control": {
               "calibration_n": 4262,
-              "calibration_radius": 1.1699457049299526,
+              "calibration_radius": 1.4807336460625797,
               "used_pooled_fallback": false
             },
             "email": {
               "calibration_n": 8538,
-              "calibration_radius": 1.174111158263525,
+              "calibration_radius": 1.470363175333179,
               "used_pooled_fallback": false
             }
           },
-          "method": "stratified split conformal by randomized assignment arm, with pooled fallback when an arm has fewer than 100 calibration observations"
+          "method": "split conformal on unconditional hurdle-model residuals, calibrated by randomized arm"
         }
+      },
+      "purchase_occurrence_metrics": {
+        "n": 12800,
+        "prevalence": 0.008984375,
+        "brier_score": 0.00889686878437884,
+        "roc_auc": 0.5754485784305325,
+        "average_precision": 0.013010965035003437,
+        "mean_predicted_probability": 0.008936360757281846
+      },
+      "positive_spend_metrics": {
+        "n": 115,
+        "mae": 76.56661128000806,
+        "rmse": 106.51480903998291,
+        "r2": -0.06170575427991176,
+        "mean_actual": 117.10565217391304,
+        "mean_predicted": 111.31674252594205,
+        "target": "spend conditional on observed positive spend"
       },
       "by_randomized_arm": {
         "control": {
           "n": 4261,
-          "mae": 1.6942948516041263,
-          "rmse": 11.972368441876256,
-          "r2": -0.003088145115990981,
+          "mae": 1.6276038914333206,
+          "rmse": 11.9589214968402,
+          "r2": -0.0008361435458950073,
           "mean_actual": 0.6851396385824924,
-          "mean_predicted": 1.020634448871878,
-          "conformal_coverage": 0.897911288429946,
-          "conformal_mean_width": 2.12578440352482,
-          "conformal_calibration_radius": 1.1699457049299526,
+          "mean_predicted": 0.9560769142146249,
+          "purchase_rate": 0.005632480638347806,
+          "conformal_coverage": 0.8995540952827975,
+          "conformal_mean_width": 2.390417683948538,
+          "conformal_calibration_radius": 1.4807336460625797,
           "calibration_n": 4262
         },
         "email": {
           "n": 8539,
-          "mae": 2.2450264297249047,
-          "rmse": 15.98853122867641,
-          "r2": -0.0003623181397476305,
+          "mae": 2.1804566840901036,
+          "rmse": 15.987466964845268,
+          "r2": -0.00022914593221501356,
           "mean_actual": 1.2352465159854784,
-          "mean_predicted": 1.0324062979472233,
-          "conformal_coverage": 0.8888628645040403,
-          "conformal_mean_width": 2.1357651953793964,
-          "conformal_calibration_radius": 1.174111158263525,
+          "mean_predicted": 0.9675295267484577,
+          "purchase_rate": 0.010656985595502986,
+          "conformal_coverage": 0.8874575477222157,
+          "conformal_mean_width": 2.387965075108298,
+          "conformal_calibration_radius": 1.470363175333179,
           "calibration_n": 8538
         }
       },
@@ -405,56 +558,75 @@
       },
       "model_metrics": {
         "n": 12800,
-        "mae": 2.004289627509849,
-        "rmse": 12.58899031784837,
-        "r2": -0.0011984852231472498,
+        "mae": 1.8728394052164667,
+        "rmse": 12.581118288120859,
+        "r2": 5.324344740087472e-05,
         "mean_actual": 0.9229703125000001,
-        "mean_predicted": 1.1022886942296433,
+        "mean_predicted": 0.9698469835723387,
         "conformal_interval": {
           "nominal_coverage": 0.9,
-          "empirical_coverage": 0.9365625,
-          "mean_width": 2.328774221508074,
-          "calibration_radius": 1.2833792022745625,
+          "empirical_coverage": 0.902890625,
+          "mean_width": 2.6746416792050183,
+          "calibration_radius": 1.7432805194110008,
           "calibration_n": 12800,
           "test_n": 12800,
           "calibration_by_randomized_arm": {
             "control": {
               "calibration_n": 4262,
-              "calibration_radius": 1.2833792022745625,
+              "calibration_radius": 1.7303993030759903,
               "used_pooled_fallback": false
             },
             "email": {
               "calibration_n": 8538,
-              "calibration_radius": 1.2833792022745625,
+              "calibration_radius": 1.7585423251802028,
               "used_pooled_fallback": false
             }
           },
-          "method": "stratified split conformal by randomized assignment arm, with pooled fallback when an arm has fewer than 100 calibration observations"
+          "method": "split conformal on unconditional hurdle-model residuals, calibrated by randomized arm"
         }
+      },
+      "purchase_occurrence_metrics": {
+        "n": 12800,
+        "prevalence": 0.008984375,
+        "brier_score": 0.008891845616349843,
+        "roc_auc": 0.5959843018971397,
+        "average_precision": 0.014744974280469812,
+        "mean_predicted_probability": 0.008989686369147662
+      },
+      "positive_spend_metrics": {
+        "n": 115,
+        "mae": 65.7049986544052,
+        "rmse": 90.74631722322735,
+        "r2": -0.1501353745607632,
+        "mean_actual": 102.73060869565218,
+        "mean_predicted": 106.25795862787665,
+        "target": "spend conditional on observed positive spend"
       },
       "by_randomized_arm": {
         "control": {
           "n": 4261,
-          "mae": 1.6819738191243547,
-          "rmse": 10.055565460407486,
-          "r2": -0.0011955210275482742,
+          "mae": 1.5610426952745478,
+          "rmse": 10.067484348313398,
+          "r2": -0.0035703669620352763,
           "mean_actual": 0.6069960103262145,
-          "mean_predicted": 1.0909254462937916,
-          "conformal_coverage": 0.9443792536963154,
-          "conformal_mean_width": 2.3311016928310537,
-          "conformal_calibration_radius": 1.2833792022745625,
+          "mean_predicted": 0.9675508384262234,
+          "purchase_rate": 0.005632480638347806,
+          "conformal_coverage": 0.9061253226942032,
+          "conformal_mean_width": 2.6511893492584124,
+          "conformal_calibration_radius": 1.7303993030759903,
           "calibration_n": 4262
         },
         "email": {
           "n": 8539,
-          "mae": 2.1651266880006075,
-          "rmse": 13.678805181978777,
-          "r2": -0.001599532696485495,
+          "mae": 2.028427387540219,
+          "rmse": 13.663565246233038,
+          "r2": 0.0006310436033600819,
           "mean_actual": 1.0806429324276847,
-          "mean_predicted": 1.1079590068487628,
-          "conformal_coverage": 0.9326619042042393,
-          "conformal_mean_width": 2.327612802687694,
-          "conformal_calibration_radius": 1.2833792022745625,
+          "mean_predicted": 0.9709927704873871,
+          "purchase_rate": 0.010656985595502986,
+          "conformal_coverage": 0.901276496076824,
+          "conformal_mean_width": 2.6863444989617213,
+          "conformal_calibration_radius": 1.7585423251802028,
           "calibration_n": 8538
         }
       },
@@ -466,15 +638,9 @@
       }
     }
   ],
-  "interpretation": [
-    "Seeds are repeated partitions of the same randomized dataset, not independent replications.",
-    "Compare each model metric with the matched baseline on the same seed.",
-    "Conformal coverage is assessed on held-out observations; arm-level coverage is reported per seed.",
-    "A spend predictor is not evidence of heterogeneous treatment-effect ranking or policy superiority."
-  ],
   "selected_model_seed": 42,
   "selected_seed_report": {
-    "study": "Hillstrom cross-sectional spend prediction",
+    "study": "Hillstrom cross-sectional two-part spend prediction",
     "task_type": "one-period outcome prediction; not time-series forecasting",
     "dataset_rows": 64000,
     "features": [
@@ -493,7 +659,24 @@
       "test": 12800,
       "seed": 42
     },
-    "model": "HistGradientBoostingRegressor with imputation and one-hot encoding",
+    "model": "Hurdle model: HistGradientBoosting purchase classifier \u00d7 log-positive-spend regressor with Duan smearing",
+    "purchase_occurrence_metrics": {
+      "n": 12800,
+      "prevalence": 0.008984375,
+      "brier_score": 0.008904290328115867,
+      "roc_auc": 0.5252290449178248,
+      "average_precision": 0.010656096239502174,
+      "mean_predicted_probability": 0.008953554118759146
+    },
+    "positive_spend_metrics": {
+      "n": 115,
+      "mae": 89.84371811490531,
+      "rmse": 117.68708935036551,
+      "r2": -0.07669340925405832,
+      "mean_actual": 117.97947826086957,
+      "mean_predicted": 115.39437703521547,
+      "target": "spend conditional on observed positive spend"
+    },
     "baseline": {
       "model": "training-mean DummyRegressor",
       "n": 12800,
@@ -505,106 +688,117 @@
     },
     "model_metrics": {
       "n": 12800,
-      "mae": 2.0806330583813915,
-      "rmse": 15.491970411732613,
-      "r2": -0.0020773701972292002,
+      "mae": 2.0614809233919327,
+      "rmse": 15.477361804151325,
+      "r2": -0.00018838479865923574,
       "mean_actual": 1.059971875,
-      "mean_predicted": 1.0391396455684416,
+      "mean_predicted": 1.0203352794312637,
       "conformal_interval": {
         "nominal_coverage": 0.9,
-        "empirical_coverage": 0.90125,
-        "mean_width": 2.285255571356024,
-        "calibration_radius": 1.3224119336909215,
+        "empirical_coverage": 0.90078125,
+        "mean_width": 2.592726895472363,
+        "calibration_radius": 1.609962902153858,
         "calibration_n": 12800,
         "test_n": 12800,
         "calibration_by_randomized_arm": {
           "control": {
             "calibration_n": 4262,
-            "calibration_radius": 1.3224119336909215,
+            "calibration_radius": 1.6075202419495198,
             "used_pooled_fallback": false
           },
           "email": {
             "calibration_n": 8538,
-            "calibration_radius": 1.323115857858355,
+            "calibration_radius": 1.6112903021909644,
             "used_pooled_fallback": false
           }
         },
-        "method": "stratified split conformal by randomized assignment arm, with pooled fallback when an arm has fewer than 100 calibration observations"
+        "method": "split conformal on unconditional hurdle-model residuals, calibrated by randomized arm"
       }
     },
     "by_randomized_arm": {
       "control": {
         "n": 4261,
-        "mae": 1.7461739561197378,
-        "rmse": 12.54235406659789,
-        "r2": -0.0028249219860532193,
+        "mae": 1.7253196144010612,
+        "rmse": 12.527995188868436,
+        "r2": -0.0005301058935722747,
         "mean_actual": 0.7118704529453181,
-        "mean_predicted": 1.046710019050148,
-        "conformal_coverage": 0.901196902135649,
-        "conformal_mean_width": 2.2874492199961245,
-        "conformal_calibration_radius": 1.3224119336909215,
+        "mean_predicted": 1.0260576248303144,
+        "purchase_rate": 0.005632480638347806,
+        "conformal_coverage": 0.9023703356019713,
+        "conformal_mean_width": 2.594518160806222,
+        "conformal_calibration_radius": 1.6075202419495198,
         "calibration_n": 4262
       },
       "email": {
         "n": 8539,
-        "mae": 2.247529677978172,
-        "rmse": 16.770929767307965,
-        "r2": -0.0021925018593929035,
+        "mae": 2.2292269519210466,
+        "rmse": 16.75605980182203,
+        "r2": -0.0004160993069388663,
         "mean_actual": 1.2336760744817894,
-        "mean_predicted": 1.0353619946250585,
-        "conformal_coverage": 0.901276496076824,
-        "conformal_mean_width": 2.2841609306656077,
-        "conformal_calibration_radius": 1.323115857858355,
+        "mean_predicted": 1.0174798029415864,
+        "purchase_rate": 0.010656985595502986,
+        "conformal_coverage": 0.8999882890268182,
+        "conformal_mean_width": 2.591833045889557,
+        "conformal_calibration_radius": 1.6112903021909644,
         "calibration_n": 8538
       }
     },
     "feature_permutation_importance": [
       {
         "feature": "history",
-        "mae_increase": 0.08539657415735095,
-        "standard_deviation": 0.002615249002279621
-      },
-      {
-        "feature": "history_segment",
-        "mae_increase": 0.07512970585956354,
-        "standard_deviation": 0.002795495085111325
-      },
-      {
-        "feature": "recency",
-        "mae_increase": 0.013742326825393114,
-        "standard_deviation": 0.0019049600929095366
-      },
-      {
-        "feature": "newbie",
-        "mae_increase": 0.01185921204246195,
-        "standard_deviation": 0.0003930105710401191
-      },
-      {
-        "feature": "zip_code",
-        "mae_increase": 0.006834310075144086,
-        "standard_deviation": 0.0023614946114962907
+        "mae_increase": 0.009687573942214348,
+        "standard_deviation": 0.0007421242570927712
       },
       {
         "feature": "mens",
-        "mae_increase": 0.0024163805919442303,
-        "standard_deviation": 0.00015760778504327763
+        "mae_increase": 0.002699525982479726,
+        "standard_deviation": 0.0010227530844937366
       },
       {
         "feature": "channel",
-        "mae_increase": 0.0018635792310367865,
-        "standard_deviation": 0.0016367465612564867
+        "mae_increase": 0.002188673584660202,
+        "standard_deviation": 0.0006599260728643474
+      },
+      {
+        "feature": "recency",
+        "mae_increase": 0.0020608052551141696,
+        "standard_deviation": 0.0016325165591270202
+      },
+      {
+        "feature": "zip_code",
+        "mae_increase": 0.0009554039392312141,
+        "standard_deviation": 0.0006053720741048245
+      },
+      {
+        "feature": "newbie",
+        "mae_increase": 0.0004735074941277044,
+        "standard_deviation": 0.0007331250211891967
       },
       {
         "feature": "womens",
-        "mae_increase": 4.897560753214236e-05,
-        "standard_deviation": 6.0321322105988746e-05
+        "mae_increase": 0.00039632467407235694,
+        "standard_deviation": 0.0007099785902341069
+      },
+      {
+        "feature": "history_segment",
+        "mae_increase": -0.002902902263339483,
+        "standard_deviation": 0.0005569316073309479
       }
     ],
+    "smearing_factor": 1.2353595888959175,
     "interpretation": [
-      "This is a cross-sectional prediction task because the source has no repeated time index.",
-      "Conformal coverage is marginal under exchangeability; it is not a conditional guarantee for every customer segment.",
-      "A good spend predictor does not establish heterogeneous treatment-effect or targeting accuracy.",
-      "The randomized holdout uplift benchmark remains the source for policy evaluation."
+      "The purchase classifier estimates P(spend > 0 | X); the severity model estimates E(spend | spend > 0, X).",
+      "Expected spend is the product of purchase probability and positive-spend conditional mean.",
+      "This hurdle predictor is not a treatment-effect estimator; uplift requires separate randomized policy validation.",
+      "Conformal coverage is marginal under exchangeability, not a conditional guarantee for every subgroup.",
+      "This is cross-sectional prediction because the source has no repeated time index."
     ]
-  }
+  },
+  "interpretation": [
+    "Seeds are repeated partitions of the same randomized dataset, not independent replications.",
+    "The occurrence and positive-spend severity tasks are evaluated separately.",
+    "The combined expected-spend prediction is evaluated against a training-mean baseline.",
+    "Conformal coverage is held-out marginal coverage, not a subgroup guarantee.",
+    "A better spend predictor does not establish heterogeneous treatment-effect ranking or policy superiority."
+  ]
 }

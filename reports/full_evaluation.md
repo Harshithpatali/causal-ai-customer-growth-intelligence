@@ -1,155 +1,83 @@
-# Full-dataset training and evaluation report
+# Full evaluation report
 
-## Dataset verification
+## Research conclusion
 
-- File: `hillstrom.csv`
-- Shape: 64,000 rows × 14 original columns
-- Missing cells: 0
-- Exact duplicate rows: 6,562
-- Experiment arms: 3
-- Treatment definition used in the pooled analysis: either email creative vs no email.
-- Pre-treatment model features: recency, history_segment, history, mens, womens, zip_code, newbie, channel.
-- Outcomes: visit, conversion and spend.
+The Hillstrom randomized experiment supports a positive average effect of the pooled email assignment on spend. The current customer-level targeting models have **not demonstrated superiority to emailing everyone**. All uplift scores and budget allocations remain exploratory; this project is not a production-ready targeting system.
 
-Exact duplicate rows were retained. The file has no unique customer identifier, so row-level equality is not sufficient evidence that records are duplicate customer identities. Removing them could alter the randomized sample and treatment proportions.
+## Dataset and estimand
 
-## Randomized experiment descriptive results
+- Source: Kevin Hillstrom / MineThatData Email Analytics Challenge (2008).
+- Raw observations: 64,000, with three randomized arms: No E-Mail, Mens E-Mail, and Womens E-Mail.
+- Primary causal contrast: intention-to-treat effect of assignment to the pooled email-creative mixture versus no email.
+- Features: pre-treatment customer attributes only.
+- Outcomes: visit, conversion, and one-period spend.
+- The source has no stable customer identifier. Exact row equality is not enough to infer duplicate customer identities; raw observations are retained.
 
-| segment       |   customers |   visit_rate |   conversion_rate |   mean_spend |   total_spend |
-|:--------------|------------:|-------------:|------------------:|-------------:|--------------:|
-| Mens E-Mail   |       21307 |      0.18276 |           0.01253 |      1.42262 |   30311.69000 |
-| No E-Mail     |       21306 |      0.10617 |           0.00573 |      0.65279 |   13908.33000 |
-| Womens E-Mail |       21387 |      0.15140 |           0.00884 |      1.07720 |   23038.11000 |
+## Design-based randomized result
 
-## Pooled email vs no-email experiment estimate
+The pooled email-minus-control spend ATE is **$0.5968 per customer** (95% CI $0.3762 to $0.8174). This is an average assignment effect identified by the upstream randomized design. It does not establish that a model can identify which individuals benefit.
 
-| Outcome | Email mean | Control mean | Difference (ATE) | 95% CI | p-value |
-|---|---:|---:|---:|---:|---:|
-| Conversion | 0.01068 | 0.00573 | 0.00495 | [0.00355, 0.00636] | 4.98645e-12 |
-| Visit | 0.16705 | 0.10617 | 0.06088 | [0.05544, 0.06633] | 1.61043e-106 |
-| Spend | $1.24959 | $0.65279 | $0.59680 | [$0.37619, $0.81741] | 1.14837e-07 |
+## Two-part spend prediction
 
-Binary outcomes use a two-proportion z-test with an unpooled standard error. Spend uses Welch's two-sample t-test and Welch-Satterthwaite confidence interval. Email pools men's and women's email creatives; interpret the pooled estimate as the effect of this treatment mixture.
+The stand-alone spend prediction task now uses a hurdle model:
 
-## Model design
+1. A purchase-occurrence classifier estimates P(spend > 0 | X).
+2. A positive-spend severity regressor estimates E(spend | spend > 0, X), using log1p targets and a Duan smearing correction.
+3. Expected spend is the product of the two predictions.
 
-Two-part T-learner trained using pre-treatment features only:
+Five seeds are different partitions of the same 64,000 observations, not independent replications.
 
-1. One logistic-regression conversion model for each treatment arm estimates P(conversion | X, T=t).
-2. One regularized conditional spend model per arm estimates E(spend | conversion, X, T=t) using positive-spend training observations.
-3. Expected spend under each action is the product of those terms.
-4. Estimated incremental spend is mu1(X) - mu0(X).
-
-A 75/25 stratified train/test split was used (random_state=42). Test predictions are saved in `artifacts/test_predictions.csv`. The fitted models are in `artifacts/uplift_model.joblib`.
-
-## Holdout results
-
-- Train rows: 48,000
-- Test rows: 16,000
-- Holdout treatment spend mean: $1.30915
-- Holdout control spend mean: $0.67204
-- Holdout spend ATE: $0.63712
-- Holdout 95% CI: [$0.20622, $1.06802]
-- Holdout ATE p-value: 0.00375861
-- Conversion ROC-AUC, control model: 0.65062
-- Conversion ROC-AUC, treated model: 0.60998
-- Conversion average precision, control model: 0.01245
-- Conversion average precision, treated model: 0.01925
-- Spend RMSE, control model: $10.78966
-- Spend RMSE, treated model: $16.79138
-- Spend R², control model: 0.00196
-- Spend R², treated model: 0.00022
-- Qini-style ranking diagnostic: 1045.60161
-
-## Interpretation and limitations
-
-The experiment-level randomized estimate is the strongest causal result in this project. The model's customer-level treatment effects are estimates, not observable individual causal truths. Spend is sparse and highly zero-inflated. The spend R² values show that the current models explain little of the individual variation in spend; therefore, customer-level rankings and optimizer outputs must be treated as exploratory decision support, not deployment-ready profit guarantees.
-
-The Qini-style value is a ranking diagnostic implemented for this project, not an externally benchmarked or independently validated uplift score. Before a live campaign, evaluate policy value on a fresh randomized holdout, compare against random and business-rule baselines, and run sensitivity analysis on contact cost and contribution margin.
-
-Profit optimization assumes equal contact cost and a user-entered contribution margin multiplier. The dataset does not contain email delivery costs, product-level margins, or realized post-campaign costs.
-
-
-## Randomized holdout policy-value check (inverse propensity weighting)
-
-The test-set policy sends email when predicted incremental spend exceeds $0.05. The pooled email propensity is set to 2/3 based on the original 1:1:1 allocation across two email arms and one no-email arm.
-
-| Holdout policy | IPW estimated spend per customer | 95% CI |
+| Overall held-out spend metric | Training-mean baseline | Hurdle model |
 |---|---:|---:|
-| Model policy | $1.12671 | [$0.82008, $1.43334] |
-| Email everyone | $1.30993 | [$0.99081, $1.62905] |
-| Email nobody | $0.67124 | [$0.38117, $0.96131] |
+| MAE | 2.0532 (range 1.9370–2.1513) | 1.9733 (range 1.8678–2.0678) |
+| RMSE | 14.2716 (range 12.2286–16.3025) | 14.2729 (range 12.2300–16.3068) |
+| R² | -0.0001 (range -0.0003–-0.0000) | -0.0003 (range -0.0006–0.0001) |
 
-The current model policy's point estimate is $0.45548 per customer above the all-control policy, but below the email-everyone point estimate. This is not evidence that the uplift policy is better than blanket emailing. Its confidence interval is wide and overlaps the baseline policy intervals. Do not claim validated policy improvement. This benchmark is a critical model-selection result: improve and revalidate the uplift ranking before presenting the optimizer as production-ready.
+Purchase-occurrence classification across seeds:
+- Brier score: 0.0089 (range 0.0089–0.0089)
+- ROC-AUC: 0.5843 (range 0.5252–0.6189)
+- Average precision: 0.0129 (range 0.0107–0.0147)
 
-IPW evaluation is unbiased under the known randomized assignment propensity when the treatment assignment mechanism is correctly specified. Its variance can be high, especially with sparse outcomes. The test set was used for this diagnostic; further model selection requires nested validation or a new untouched randomized experiment.
+Positive-spend severity among actual purchasers:
+- MAE: 78.2730 (range 65.7050–89.8437)
+- RMSE: 105.9702 (range 90.7463–120.6052)
+- R²: -0.1238 (range -0.2192–-0.0617)
 
-<!-- AUTO-GENERATED RESEARCH SNAPSHOT START -->
-## Latest reproducible model and policy evaluation
+The nominal 90% split-conformal interval had mean held-out coverage 0.900 (range 0.891–0.905) across seeds. This is marginal coverage under exchangeability, not a conditional guarantee for every customer or subgroup.
 
-> This section is generated from the latest full-data rebuild. Repeated seeds are
-> different partitions of the same historical randomized experiment, not
-> independent replications or external validation.
+## Uplift and policy validation
 
-### Spend prediction (cross-sectional, not time-series forecasting)
+Each policy is evaluated at a fixed contact share matching the pooled randomized email allocation. The policy rankings are generated from models trained on a separate training partition; values are evaluated on the randomized holdout. Repeated-seed values below describe sensitivity to partition choice on this one experiment.
 
-| Metric | Baseline (training mean) | Model |
+| Strategy | Mean IPW value ± across-seed SD | Mean DR value |
 |---|---:|---:|
-| MAE | 2.1224 | 2.0806 |
-| RMSE | 15.4759 | 15.4920 |
-| R² | -0.0000 | -0.0021 |
+| T-learner | $1.1362 ± $0.1808 | $1.1443 |
+| S-learner | $1.2492 ± $0.1432 | $1.2590 |
+| X-learner | $1.1739 ± $0.2355 | $1.1814 |
+| Random (seeded) | $1.1700 ± $0.0982 | $1.1738 |
+| Recency (more recent first) | $1.0316 ± $0.1045 | $1.0460 |
+| Historical spend (highest first) | $1.1170 ± $0.1083 | $1.1232 |
 
-The 90% split-conformal interval achieved 0.901
-overall held-out coverage (nominal 0.90); mean
-interval width was 2.285. Calibration is stratified by
-randomized assignment arm, with a transparent pooled fallback for small
-calibration strata.
+Seed-42 paired contrasts against emailing everyone:
 
-| Randomized arm | Test rows | Empirical interval coverage | Mean interval width |
-|---|---:|---:|---:|
-| control | 4261 | 0.901 | 2.287 |
-| email | 8539 | 0.901 | 2.284 |
-
-### Repeated-seed uplift policy values
-
-| Strategy | Mean holdout policy value | Across-seed SD |
+| Learner | IPW difference per customer (95% paired bootstrap CI) | DR difference per customer (95% paired bootstrap CI) |
 |---|---:|---:|
-| T-learner | $1.1362 | $0.1808 |
-| S-learner | $1.2492 | $0.1432 |
-| X-learner | $1.1683 | $0.2440 |
-| Random (seeded) | $1.1700 | $0.0982 |
-| Recency (more recent first) | $1.0316 | $0.1045 |
-| Historical spend (highest first) | $1.1170 | $0.1083 |
+| T-learner | $-0.2465 [$-0.4730, $-0.0357] | $-0.2219 [$-0.4734, $0.0334] |
+| S-learner | $-0.0775 [$-0.3757, $0.2721] | $-0.0534 [$-0.3807, $0.3003] |
+| X-learner | $-0.1637 [$-0.3952, $0.0607] | $-0.1417 [$-0.4195, $0.1057] |
 
-### Paired policy contrasts against emailing everyone
+A confidence interval that includes zero does not establish superiority. IPW and doubly-robust estimates are complementary estimators, not independent experiments. The DR outcome nuisance models are trained on the training split and evaluated on the held-out randomized sample; bootstrap intervals condition on the fitted models and do not capture model-selection uncertainty.
 
-| Strategy | Difference per customer | Paired bootstrap 95% CI |
-|---|---:|---:|
-| T-learner vs Email everyone | $-0.2465 | [$-0.4730, $-0.0357] |
-| S-learner vs Email everyone | $-0.0775 | [$-0.3757, $0.2721] |
-| X-learner vs Email everyone | $-0.1637 | [$-0.3952, $0.0607] |
-| Random (seeded) vs Email everyone | $-0.1395 | [$-0.4416, $0.1730] |
-| Recency (more recent first) vs Email everyone | $-0.2645 | [$-0.4307, $-0.1052] |
-| Historical spend (highest first) vs Email everyone | $-0.1651 | [$-0.3613, $0.0148] |
+## Limitations and decision guardrails
 
-The confidence interval, rather than point-estimate rank alone, determines
-whether a targeting policy has demonstrated superiority. Do not claim a
-targeting win when its paired interval includes zero.
+- Repeated seeds reuse the same historical randomized experiment; they are not external validation.
+- A better purchase or spend predictor does not establish heterogeneous treatment-effect ranking.
+- Customer-level potential outcomes and individual treatment effects are not directly observed.
+- IPW and DR policy estimates have sampling uncertainty; model training and selection uncertainty are not fully represented by the paired holdout bootstrap.
+- Contact costs, product margins, delivery costs, and long-term customer value are absent. Policy value is spend per eligible customer, not profit.
+- The pooled treatment is a mixture of two creatives; creative-specific effects should be considered separately.
+- A prospective randomized policy experiment on a new eligible population is required before operational targeting.
 
-### Randomized average treatment effect
+## Reproducibility
 
-The design-based pooled email-minus-control spend estimate is
-$0.5968 per customer (95% CI
-[$0.3762, $0.8174]). This is an average
-assignment effect and is distinct from the harder customer-level uplift
-ranking problem.
-
-### Interpretation guardrails
-
-- A predictive improvement does not establish causal uplift or policy value.
-- Repeated random seeds measure split sensitivity on this one dataset.
-- Marginal conformal coverage is not a guarantee for every subgroup.
-- The randomized holdout policy evaluation remains the decision criterion;
-  the spend prediction model is not a targeting validation.
-
-<!-- AUTO-GENERATED RESEARCH SNAPSHOT END -->
+The raw CSV in `data/raw/hillstrom.csv` is the source of truth. The GitHub Actions research rebuild regenerates processed data, models, benchmarks, reports, and tests. See `reports/spend_prediction_repeated_seed.json`, `reports/repeated_seed_benchmark.json`, and `reports/uplift_benchmark.json` for machine-readable results.
