@@ -65,6 +65,39 @@ else:
         "`python scripts/run_policy_reliability.py --bootstrap 100`."
     )
 
+st.subheader("Policy value across contact budgets")
+budget_report = report.get("budget_evaluation", {})
+budget_rows = budget_report.get("results", [])
+if budget_rows:
+    budget_frame = pd.DataFrame([{
+        "Contact budget": row["contact_budget"],
+        "Realized contact share": row["realized_contact_share"],
+        "Policy value ($/eligible customer)": row["policy_value_ipw"],
+        "Email everyone ($/eligible customer)": row["email_everyone_value_ipw"],
+        "Difference ($/eligible customer)": row["difference_vs_email_everyone"]["difference_per_customer"],
+        "95% CI lower": row["difference_vs_email_everyone"]["ci_lower"],
+        "95% CI upper": row["difference_vs_email_everyone"]["ci_upper"],
+        "Top-budget Jaccard": row["ranking_stability"]["mean_top_budget_jaccard"],
+    } for row in budget_rows])
+    st.dataframe(budget_frame.round(4), use_container_width=True, hide_index=True)
+    st.plotly_chart(
+        px.line(
+            budget_frame,
+            x="Contact budget",
+            y="Difference ($/eligible customer)",
+            markers=True,
+            title="Policy minus email-everyone by contact budget",
+        ),
+        use_container_width=True,
+    )
+    st.caption(
+        "Each row applies a different top-k cutoff to the same globally trained ranking. "
+        "Intervals are paired bootstrap intervals for historical IPW spend contrasts; "
+        "they do not establish contribution-margin improvement."
+    )
+else:
+    st.warning("Budget evaluations are missing. Re-run the policy reliability pipeline.")
+
 st.subheader("Ranking stability")
 stability = report["ranking_stability"]
 a, b, c, d = st.columns(4)
