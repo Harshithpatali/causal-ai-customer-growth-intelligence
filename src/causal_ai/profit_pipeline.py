@@ -386,7 +386,7 @@ def score_frozen_profit_policy(customers: pd.DataFrame, artifact: dict) -> pd.Da
     cost = float(artifact["contact_cost_assumption"])
     result["predicted_incremental_spend"] = score
     result["predicted_incremental_contribution"] = score * margin
-    result["expected_net_contribution"] = score * margin - cost
+    result["expected_net_contribution_if_contacted"] = score * margin - cost
     result["recommended_action"] = np.where(policy == 1, "CONTACT", "DO_NOT_CONTACT")
     result["policy_contact_share"] = float(policy.mean())
     result["policy_version"] = artifact.get("policy_version", "unknown")
