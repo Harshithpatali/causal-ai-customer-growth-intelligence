@@ -2,7 +2,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from causal_ai.profit_pipeline import (\n    _policy_from_score,\n    _split_indices,\n    run_profit_oriented_pipeline,\n    score_frozen_profit_policy,\n)
+from causal_ai.profit_pipeline import (
+    _policy_from_score,
+    _split_indices,
+    run_profit_oriented_pipeline,
+    score_frozen_profit_policy,
+)
 
 
 def _fixture(n=900, seed=2026):
