@@ -158,7 +158,7 @@ def run_policy_reliability(
         sampled_rows = rng.integers(0, len(train), len(train))
         bootstrap_train = train.iloc[sampled_rows]
         bootstrap_scores[draw] = _fit_t_learner(
-            bootstrap_train, holdout, seed + 100 + draw
+            bootstrap_train, holdout, seed + 1
         )
 
     lower, median, upper = np.quantile(
@@ -173,7 +173,9 @@ def run_policy_reliability(
     top_overlap = []
     for draw in range(n_bootstrap):
         boot_top = set(np.flatnonzero(top_membership[draw]))
-        top_overlap.append(len(set(point_top) & boot_top) / top_n)
+        intersection = len(set(point_top) & boot_top)
+        union = len(set(point_top) | boot_top)
+        top_overlap.append(intersection / union if union else 1.0)
 
     correlations = []
     for draw in range(n_bootstrap):
@@ -209,7 +211,41 @@ def run_policy_reliability(
         ),
     }
 
+    overall_comparison = _bootstrap_policy_difference(
+        outcome, treatment, global_policy, propensity, rng,
+        draws=min(1000, max(500, n_bootstrap * 5)),
+    )
+    overall_policy_value = float(np.mean(
+        (treatment == global_policy) * outcome
+        / np.where(global_policy == 1, propensity, 1 - propensity)
+    ))
+    email_everyone_value = float(np.mean(treatment * outcome / propensity))
+    if overall_comparison["ci_lower"] > 0:
+        overall_decision = (
+            "Promising in this historical holdout; validate prospectively before deployment."
+        )
+        overall_status = "promising_not_validated"
+    elif overall_comparison["ci_upper"] < 0:
+        overall_decision = (
+            "The candidate policy underperforms emailing everyone on this holdout; do not select it."
+        )
+        overall_status = "underperforms"
+    else:
+        overall_decision = (
+            "Evidence is inconclusive versus emailing everyone; retain the simpler baseline."
+        )
+        overall_status = "inconclusive"
+
     result = {
+        "overall_policy_comparison": {
+            "contact_share": float(global_policy.mean()),
+            "global_policy_value_ipw": overall_policy_value,
+            "email_everyone_value_ipw": email_everyone_value,
+            "difference": overall_comparison,
+            "decision_status": overall_status,
+            "business_interpretation": overall_decision,
+            "unit": "estimated spend per eligible customer",
+        },
         "design": {
             "dataset": "Hillstrom / MineThatData randomized email experiment",
             "n_total": int(len(data)),
