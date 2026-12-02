@@ -67,6 +67,9 @@ def run_crossfit_policy_evaluation(
         raise ValueError("Use at least three cross-fitting folds")
     if n_splits > len(df):
         raise ValueError("n_splits cannot exceed the number of observations")
+    arm_counts = df["segment"].value_counts()
+    if len(arm_counts) != len(SEGMENTS) or int(arm_counts.min()) < n_splits:
+        raise ValueError("Every randomized arm must contain at least n_splits observations")
     if n_estimators < 20:
         raise ValueError("Use at least 20 ExtraTrees estimators")
     if n_bootstrap < 100:
