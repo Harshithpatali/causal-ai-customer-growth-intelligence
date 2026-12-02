@@ -87,9 +87,10 @@ def test_frozen_policy_scores_full_batch_and_respects_economic_rule():
         "economic_break_even_uplift_spend": 0.5,
         "contribution_margin_assumption": 0.5,
         "contact_cost_assumption": 0.05,
+        "campaign_budget": 0.15,
         "policy_version": "test-v1",
     }
     scored = score_frozen_profit_policy(customers, artifact)
-    assert scored["recommended_action"].eq("CONTACT").sum() == 6
+    assert scored["recommended_action"].eq("CONTACT").sum() == 3
     assert np.allclose(scored["predicted_incremental_spend"].to_numpy(), 0.7)
     assert np.allclose(scored["expected_net_contribution_if_contacted"].to_numpy(), 0.30)
