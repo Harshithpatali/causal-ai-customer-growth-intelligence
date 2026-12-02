@@ -90,7 +90,7 @@ def _fit_candidate_learners(
     )
     residual_treatment = treatment - PROPENSITY
     pseudo_outcome = (y - outcome_oof) / residual_treatment
-    r_model = _regressor(seed + 7, n_estimators=n_estimators)
+    r_model = make_regressor(seed + 7)
     r_model.fit(x, pseudo_outcome, model__sample_weight=residual_treatment ** 2)
 
     return {
@@ -199,6 +199,211 @@ def _evaluate_policy(frame, score, mu0, mu1, contact_fraction, margin, contact_c
             "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap",
         },
     }
+
+
+def run_validation_only_model_improvement(
+    df: pd.DataFrame,
+    campaign_budget: float,
+    contribution_margin: float,
+    contact_cost: float,
+    eligible_population: int | None = None,
+    seed: int = 42,
+    n_estimators: int = 100,
+    n_bootstrap: int = 500,
+    contact_fractions=DEFAULT_CONTACT_FRACTIONS,
+    report_path: str | Path | None = None,
+    model_path: str | Path | None = None,
+) -> dict:
+    """Tune models on train/validation only; reserve but never read test outcomes."""
+    required = set(FEATURES) | {"segment", "spend", "conversion", "visit"}
+    missing = sorted(required.difference(df.columns))
+    if missing:
+        raise ValueError(f"Missing required columns: {missing}")
+    if len(df) < 60 or df["segment"].isna().any():
+        raise ValueError("At least 60 rows and non-missing assignment labels are required")
+    if not set(df["segment"].unique()).issubset(set(SEGMENTS)):
+        raise ValueError("segment contains an unknown randomized arm")
+
+    campaign_budget, contribution_margin, contact_cost = map(
+        float, (campaign_budget, contribution_margin, contact_cost)
+    )
+    if not np.isfinite([campaign_budget, contribution_margin, contact_cost]).all():
+        raise ValueError("Budget, margin and contact cost must be finite")
+    if campaign_budget < 0 or contact_cost < 0:
+        raise ValueError("Campaign budget and contact cost must be non-negative")
+    if not 0 <= contribution_margin <= 1:
+        raise ValueError("Contribution margin must be between zero and one")
+    if n_estimators < 20 or n_bootstrap < 100:
+        raise ValueError("Use at least 20 estimators and 100 bootstrap replicates")
+
+    population = int(eligible_population if eligible_population is not None else len(df))
+    if population <= 0:
+        raise ValueError("eligible_population must be positive")
+    budget_cap = (
+        1.0 if contact_cost == 0
+        else min(1.0, math.floor((campaign_budget + 1e-12) / contact_cost) / population)
+    )
+    fractions = sorted(set(float(v) for v in contact_fractions))
+    if not fractions or any(not 0 < v <= 1 for v in fractions):
+        raise ValueError("Contact fractions must be values in (0, 1]")
+    fractions = [v for v in fractions if v <= budget_cap + 1e-12]
+    if budget_cap > 0 and not any(math.isclose(v, budget_cap, abs_tol=1e-12) for v in fractions):
+        fractions.append(budget_cap)
+    fractions = sorted(set(fractions))
+
+    data = df.reset_index(drop=True).copy()
+    train_idx, validation_idx, reserved_test_idx = _split_indices(data, seed)
+    # Deliberately do not materialize data.iloc[reserved_test_idx]. Its spend and
+    # other outcomes are not read by this validation-only phase.
+    train = data.iloc[train_idx].copy()
+    validation = data.iloc[validation_idx].copy()
+    for name, part in (("training", train), ("validation", validation)):
+        spend = part["spend"].astype(float).to_numpy()
+        if not np.isfinite(spend).all() or (spend < 0).any():
+            raise ValueError(f"{name} spend must contain finite, non-negative values")
+        counts = part["segment"].value_counts()
+        if any(counts.get(segment, 0) < 10 for segment in SEGMENTS):
+            raise ValueError(f"{name} split needs at least 10 observations from every randomized arm")
+
+    arm_counts = {
+        name: part["segment"].value_counts().to_dict()
+        for name, part in (("train", train), ("validation", validation))
+    }
+    models_by_config = {}
+    for config_index, config in enumerate(MODEL_CONFIGS):
+        models_by_config[config["name"]] = _fit_candidate_learners(
+            train, seed + config_index * 1000, n_estimators, model_config=config
+        )
+
+    candidates = []
+    for config_index, config in enumerate(MODEL_CONFIGS):
+        config_name = config["name"]
+        predictions = _predict_policy_inputs(models_by_config[config_name], validation)
+        for learner_index, learner in enumerate(LEARNERS):
+            score, mu0, mu1 = predictions[learner]
+            for fraction_index, fraction in enumerate(fractions):
+                evaluation = _evaluate_policy(
+                    validation, score, mu0, mu1, fraction,
+                    contribution_margin, contact_cost, n_bootstrap,
+                    seed + config_index * 100000 + learner_index * 10000 + fraction_index * 100,
+                )
+                candidates.append({
+                    "learner": learner, "model_config": config_name,
+                    "contact_fraction_cap": fraction, **evaluation,
+                })
+
+    viable = [
+        row for row in candidates
+        if row["incremental_net_contribution_vs_email_nobody"]["ci_lower"] > 0
+    ]
+    if viable:
+        selected = max(viable, key=lambda row: (
+            row["incremental_net_contribution_vs_email_nobody"]["ci_lower"],
+            row["incremental_net_contribution_vs_email_nobody"]["estimate"],
+            -row["contact_fraction_cap"],
+        ))
+        selected_learner = selected["learner"]
+        selected_config = selected["model_config"]
+        selected_fraction = selected["contact_fraction_cap"]
+        selection_status = "validation_selected_candidate"
+    else:
+        selected = None
+        selected_learner = selected_config = None
+        selected_fraction = 0.0
+        selection_status = "validation_rejected_all_targeting_policies"
+
+    candidate_artifact = None
+    if selected is not None and model_path is not None:
+        selected_models = models_by_config[selected_config]
+        candidate_artifact = {
+            "policy_version": "phase2-validation-candidate-v1",
+            "candidate_status": "validation_only_candidate_not_tested",
+            "learner": selected_learner,
+            "models": selected_models[selected_learner],
+            "model_config": next(config for config in MODEL_CONFIGS if config["name"] == selected_config),
+            "features": list(FEATURES),
+            "contact_fraction_cap": selected_fraction,
+            "economic_break_even_uplift_spend": (
+                contact_cost / contribution_margin if contribution_margin > 0 else None
+            ),
+            "contribution_margin_assumption": contribution_margin,
+            "contact_cost_assumption": contact_cost,
+            "campaign_budget": campaign_budget,
+            "eligible_population": population,
+            "seed": int(seed),
+            "selection_method": "training-only fit; validation-only selection by positive lower bootstrap bound versus email-nobody",
+            "production_approved": False,
+        }
+        path = Path(model_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(candidate_artifact, path)
+
+    payload = {
+        "schema_version": "1.0",
+        "protocol": "phase2_validation_only_model_improvement",
+        "dataset": "Hillstrom / MineThatData randomized three-arm email experiment",
+        "design": {
+            "n": int(len(data)),
+            "train_n": int(len(train)),
+            "validation_n": int(len(validation)),
+            "reserved_test_n": int(len(reserved_test_idx)),
+            "split_proportions": {"train": 0.60, "validation": 0.20, "reserved_test": 0.20},
+            "split_seed": int(seed),
+            "randomized_arm_counts_train_validation": arm_counts,
+            "pooled_email_propensity": PROPENSITY,
+            "test_partition_used_only_for_split_reservation": True,
+            "test_outcomes_read": False,
+            "test_predictions_generated": False,
+            "test_evaluated": False,
+        },
+        "economics": {
+            "campaign_budget": campaign_budget,
+            "contribution_margin_assumption": contribution_margin,
+            "contact_cost_assumption": contact_cost,
+            "eligible_population": population,
+            "budget_contact_fraction_cap": budget_cap,
+            "break_even_incremental_spend_per_contact": (
+                contact_cost / contribution_margin if contribution_margin > 0 else None
+            ),
+            "note": "Hillstrom has spend but no observed contribution margin or delivery cost; all economics are scenario assumptions.",
+        },
+        "model_development": {
+            "learners": list(LEARNERS),
+            "training_rows_only": int(len(train)),
+            "features": list(FEATURES),
+            "model_configurations": [dict(config) for config in MODEL_CONFIGS],
+            "selected_model_config": selected_config,
+            "selected_learner": selected_learner,
+            "selected_candidate": selected,
+            "selection_status": selection_status,
+            "selection_method": "Fit on training only; select the budget-feasible model/configuration/contact fraction with the largest validation 95% lower bootstrap bound versus email-nobody. This is a tuning criterion, not confirmatory inference.",
+            "validation_candidates": candidates,
+            "r_learner": "inner 3-fold treatment-stratified cross-fitted outcome regression; known-propensity Robinson residualization",
+            "candidate_artifact": str(model_path) if candidate_artifact is not None else None,
+            "candidate_artifact_status": (
+                "validation_only_candidate_not_tested" if candidate_artifact is not None else None
+            ),
+        },
+        "sealed_test_partition": {
+            "status": "reserved_not_accessed",
+            "test_outcomes_read": False,
+            "test_predictions_generated": False,
+            "test_evaluated": False,
+            "note": "Only the randomized-arm assignment label was used to stratify the split. No test outcome was read, scored or used for model selection.",
+        },
+        "limitations": [
+            "The validation winner is selected from multiple learner/configuration/budget candidates and may be optimistic; its validation interval is not a confirmatory confidence interval.",
+            "The reserved historical test split was not accessed by this Phase 2 run and must remain sealed.",
+            "A new independent randomized experiment is required for confirmation; do not evaluate this candidate on the previously used historical test split.",
+            "Spend is not profit. Contribution margin, contact cost and budget are supplied scenario assumptions.",
+            "No claim of production readiness or improved out-of-sample business value is made.",
+        ],
+    }
+    if report_path is not None:
+        path = Path(report_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    return payload
 
 
 def run_profit_oriented_pipeline(
