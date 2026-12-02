@@ -28,6 +28,10 @@ The deliverable is a **Streamlit research dashboard** plus a dedicated research-
 | AI Business Reports | Groq-generated executive narrative from aggregate experiment and holdout metrics; Markdown download |
 | Research Analytics & Model Validation | Repeated-split uplift comparison, paired bootstrap contrasts, AIPW/CUPED, multiplicity correction, power planning, spend prediction and conformal intervals |\n| Policy Reliability | Five contact-budget comparisons, bootstrap ranking stability and exploratory subgroup diagnostics |\n| Frozen Policy & Experiment Design | Versioned candidate T-learner, three-arm randomized experiment protocol and contribution-margin measurement requirements |
 
+## Methodology and evidence governance
+
+The authoritative estimand, identification assumptions, implemented estimators, allocation objective and limitations are documented in [Identification, validation and limitations](reports/IDENTIFICATION_AND_LIMITATIONS.md). The machine-readable executive metrics live in [the canonical results registry](reports/authoritative_results.json); the document hierarchy and rebuild workflow are described in [the results source of truth](reports/SOURCE_OF_TRUTH.md). The [model card](reports/model_card.md) and [decision brief](docs/DECISION_BRIEF.md) are synchronized summaries, not independent sources of numeric truth.
+
 ## Dataset
 
 - **Source:** Kevin Hillstrom / MineThatData Email Analytics Challenge (2008).
