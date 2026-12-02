@@ -151,6 +151,7 @@ if report is not None:
         "retention_average_precision_beats_random_prevalence": "Retention ranking beats prevalence baseline",
         "retention_average_precision_beats_recency_baseline": "Retention ranking beats recency-only model",
         "retention_brier_beats_development_prevalence": "Retention Brier beats development-prior baseline",
+        "retention_brier_beats_recency_baseline": "Retention Brier beats recency-only model",
         "retention_probability_calibration_gap_within_10pp": "Retention probability calibration gap is within 10 percentage points",
         "retention_top_decile_lift_above_one": "Retention top-decile lift exceeds 1.0",
         "conditional_revenue_beats_median_baseline": "Conditional revenue beats median baseline",
