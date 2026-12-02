@@ -86,6 +86,14 @@ def validate_data(df):
         unexpected = set(df["segment"].dropna().unique()) - allowed
         if unexpected:
             issues.append(f"Unexpected segments: {sorted(unexpected)}")
+        if "treatment" in df:
+            treatment_values = pd.to_numeric(df["treatment"], errors="coerce")
+            if treatment_values.isna().any() or not treatment_values.isin([0, 1]).all():
+                issues.append("treatment must contain only finite binary values (0/1)")
+            elif not unexpected:
+                expected_treatment = (df["segment"] != "No E-Mail").astype(int)
+                if not treatment_values.astype(int).equals(expected_treatment):
+                    issues.append("treatment must equal 1 for both email arms and 0 for No E-Mail")
 
     if {"conversion", "spend"}.issubset(df.columns):
         conversion = pd.to_numeric(df["conversion"], errors="coerce")

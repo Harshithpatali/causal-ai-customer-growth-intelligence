@@ -54,3 +54,11 @@ def test_validation_rejects_negative_spend():
     result = validate_data(frame)
     assert not result["valid"]
     assert any("spend must be non-negative" in issue for issue in result["issues"])
+
+
+def test_validate_data_rejects_treatment_segment_mismatch():
+    frame=valid_minimal_frame()
+    frame["treatment"]=[0,1]
+    result=validate_data(frame)
+    assert not result["valid"]
+    assert any("treatment must equal" in issue for issue in result["issues"])

@@ -77,3 +77,33 @@ def test_two_proportion_sample_size_returns_valid_design():
     assert result["n_control"] > 0
     assert result["n_treatment"] > 0
     assert result["total_n"] == result["n_control"] + result["n_treatment"]
+
+
+def test_estimators_reject_fractional_treatment_instead_of_truncating():
+    import pytest
+    with pytest.raises(ValueError, match="binary"):
+        mean_difference([1,2,3,4],[0,.5,1,1])
+    with pytest.raises(ValueError, match="binary"):
+        two_proportion_test([0,1,0,1],[0,.5,1,1])
+
+
+def test_estimators_reject_non_finite_outcomes_and_invalid_confidence():
+    import pytest
+    with pytest.raises(ValueError, match="finite"):
+        mean_difference([1,float("nan"),2,3],[0,0,1,1])
+    with pytest.raises(ValueError, match="confidence"):
+        two_proportion_test([0,1,0,1],[0,0,1,1],confidence=1.0)
+
+
+def test_zero_variance_covariate_cannot_be_misreported_as_balanced():
+    import pytest
+    from causal_ai.statistics import standardized_mean_difference
+    assert standardized_mean_difference([2,2],[2,2]) == 0.0
+    with pytest.raises(ValueError,match="undefined"):
+        standardized_mean_difference([2,2],[3,3])
+
+
+def test_aipw_degenerate_zero_effect_has_non_significant_p_value():
+    from causal_ai.statistics import aipw_average_treatment_effect
+    result=aipw_average_treatment_effect([5,5,5,5],[0,1,0,1],.5,[5,5,5,5],[5,5,5,5])
+    assert result["ate"]==0 and result["standard_error"]==0 and result["p_value"]==1

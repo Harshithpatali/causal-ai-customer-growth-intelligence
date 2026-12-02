@@ -34,7 +34,5 @@ jobs:
       - name: Check dependency consistency
         run: pip check
 
-      - name: Rebuild and verify authoritative results
-        run: |
-          python scripts/build_authoritative_results.py
-          git diff --exit-code reports/authoritative_results.json
+      - name: Verify authoritative results semantically
+        run: python scripts/build_authoritative_results.py --check

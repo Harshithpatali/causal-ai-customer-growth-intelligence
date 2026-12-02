@@ -124,6 +124,7 @@ def run_crossfit_policy_evaluation(
         name: np.full(len(data), np.nan, dtype=float)
         for name in learner_names
     }
+    percentile_scores = {name: np.full(len(data), np.nan, dtype=float) for name in learner_names}
     mu0 = {name: np.full(len(data), np.nan, dtype=float) for name in learner_names}
     mu1 = {name: np.full(len(data), np.nan, dtype=float) for name in learner_names}
     fold_id = np.full(len(data), -1, dtype=int)
@@ -153,6 +154,7 @@ def run_crossfit_policy_evaluation(
             nuisance_name = "T-learner" if name in {"R-learner", "Consensus rank ensemble"} else name
             control_prediction, email_prediction = fold_potential[nuisance_name]
             scores[name][valid_idx] = score
+            percentile_scores[name][valid_idx] = pd.Series(score).rank(pct=True, method="average").to_numpy(dtype=float)
             mu0[name][valid_idx] = np.maximum(
                 0.0, np.asarray(control_prediction, dtype=float)
             )
@@ -195,11 +197,16 @@ def run_crossfit_policy_evaluation(
     curves = {}
     for learner_index, name in enumerate(learner_names):
         rows = []
-        curves[name] = qini_curve(
-            outcome, treatment, scores[name], propensity=propensity
-        )
+        curves[name] = qini_curve(outcome, treatment, percentile_scores[name], propensity=propensity)
         for budget_index, budget in enumerate(budget_values):
-            policy = _top_fraction_policy(scores[name], budget)
+            policy = np.zeros(len(data), dtype=int)
+            fold_contact_counts, fold_sizes = [], []
+            for fold in range(n_splits):
+                fold_rows = np.flatnonzero(fold_id == fold)
+                fold_policy = _top_fraction_policy(scores[name][fold_rows], budget)
+                policy[fold_rows] = fold_policy
+                fold_contact_counts.append(int(fold_policy.sum()))
+                fold_sizes.append(int(len(fold_rows)))
             ipw = _ipw_contributions(outcome, treatment, policy, propensity)
             dr = _dr_policy_contributions(
                 outcome, treatment, policy, mu0[name], mu1[name], propensity
@@ -220,6 +227,8 @@ def run_crossfit_policy_evaluation(
             rows.append({
                 "contact_budget": budget,
                 "realized_contact_share": float(policy.mean()),
+                "fold_contact_counts": fold_contact_counts,
+                "fold_contact_shares": [float(c/s) for c,s in zip(fold_contact_counts,fold_sizes)],
                 "policy_value_ipw": float(ipw.mean()),
                 "policy_value_dr": float(dr.mean()),
                 "ipw_difference_vs_email_everyone": _bootstrap_interval(
@@ -264,9 +273,10 @@ def run_crossfit_policy_evaluation(
                 "the mean within-fold percentile rank of those four learner scores."
             ),
             "policy_construction": (
-                "Each learner's out-of-fold scores are pooled across observations; "
-                "the top ceil(N * contact_budget) observations are selected. "
-                "No observed outcomes from a row are used to fit that row's score."
+                "Within each held-out fold, rank only that fold's out-of-fold scores and select "
+                "the top ceil(n_fold * contact_budget) customers. The fold model and cutoff use "
+                "no outcomes from that held-out fold. This avoids raw-score comparisons across "
+                "different fold models and prevents within-fold outcome leakage into policy construction."
             ),
             "ipw": (
                 "Horvitz-Thompson policy value: mean[I(A=pi(X))*Y / "
@@ -283,8 +293,8 @@ def run_crossfit_policy_evaluation(
                 "selection, or choosing among budgets."
             ),
             "qini_auuc": (
-                "HT pseudo-outcome ranking diagnostics computed from out-of-fold "
-                "scores; neither is a profit metric or a calibrated-CATE guarantee."
+                "HT pseudo-outcome ranking diagnostics computed from within-fold percentile-normalized "
+                "out-of-fold scores; neither is a profit metric or a calibrated-CATE guarantee."
             ),
         },
         "baseline_policy_values": {
@@ -304,6 +314,7 @@ def run_crossfit_policy_evaluation(
             "All observations come from one historical randomized experiment; cross-fitting is not external validation.",
             "The R-learner uses inner cross-fitting for the marginal outcome nuisance and known randomized propensity; its DR policy-value nuisance functions are the cross-fitted T-learner outcome predictions.",
             "Bootstrap intervals condition on out-of-fold model predictions and do not include model-refitting or model-selection uncertainty.",
+            "Fold-specific policies are evaluated on their corresponding held-out outcomes; cross-fitting is not independent external validation.",
             "The budget grid is exploratory; selecting the best budget after inspecting results introduces selection optimism.",
             "Spend is not profit; the dataset contains no contribution margin or campaign delivery costs.",
             "Model-implied individual uplift scores are not individually observed causal effects.",

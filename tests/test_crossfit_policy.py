@@ -52,6 +52,7 @@ def test_crossfit_policy_evaluation_uses_complete_out_of_fold_predictions(tmp_pa
     )
 
     assert result["design"]["fold_assignment_complete"] is True
+    assert "within each held-out fold" in result["method"]["policy_construction"]
     assert result["design"]["fold_sizes"] == [200, 200, 200]
     assert set(result["learner_policy_curves"]) == {
         "T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble"
