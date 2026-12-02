@@ -48,8 +48,8 @@ class TwoPartSpendModel:
             raise ValueError("Training data must contain both zero and positive spend")
         self.purchase_model.fit(X, purchase)
         positive = y > 0
-        if positive.sum() < 10:
-            raise ValueError("At least 10 positive-spend training rows are required")
+        if positive.sum() < 5:
+            raise ValueError("At least 5 positive-spend training rows are required")
         log_target = np.log1p(y[positive])
         self.positive_spend_model.fit(X.loc[positive], log_target)
         fitted = self.positive_spend_model.predict(X.loc[positive])
