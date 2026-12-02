@@ -48,6 +48,7 @@ def test_temporal_model_pipeline_selects_on_validation_and_scores_later_customer
     assert "expected_revenue_beats_historical_run_rate_baseline" in evaluation["baseline_checks"]
     assert "expected_revenue_beats_zero_baseline" in evaluation["baseline_checks"]
     assert "retention_probability_calibration_gap_within_10pp" in evaluation["baseline_checks"]
+    assert "retention_brier_beats_recency_baseline" in evaluation["baseline_checks"]
     assert evaluation["test_cohort_n"] == 300
     assert len(scores) == 120
     assert scores["probability_of_churn_90d"].between(0, 1).all()
