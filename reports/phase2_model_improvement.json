@@ -1,0 +1,1921 @@
+{
+  "schema_version": "1.0",
+  "protocol": "phase2_validation_only_model_improvement",
+  "dataset": "Hillstrom / MineThatData randomized three-arm email experiment",
+  "design": {
+    "n": 64000,
+    "train_n": 38400,
+    "validation_n": 12800,
+    "reserved_test_n": 12800,
+    "split_proportions": {
+      "train": 0.6,
+      "validation": 0.2,
+      "reserved_test": 0.2
+    },
+    "split_seed": 42,
+    "randomized_arm_counts_train_validation": {
+      "train": {
+        "Womens E-Mail": 12832,
+        "Mens E-Mail": 12784,
+        "No E-Mail": 12784
+      },
+      "validation": {
+        "Womens E-Mail": 4278,
+        "No E-Mail": 4261,
+        "Mens E-Mail": 4261
+      }
+    },
+    "pooled_email_propensity": 0.6666666666666666,
+    "test_partition_used_only_for_split_reservation": true,
+    "test_outcomes_used_for_fitting_or_selection": false,
+    "test_predictions_generated": false,
+    "test_evaluated": false
+  },
+  "economics": {
+    "campaign_budget": 320.0,
+    "contribution_margin_assumption": 0.4,
+    "contact_cost_assumption": 0.01,
+    "eligible_population": 64000,
+    "budget_contact_fraction_cap": 0.5,
+    "break_even_incremental_spend_per_contact": 0.024999999999999998,
+    "note": "Hillstrom has spend but no observed contribution margin or delivery cost; all economics are scenario assumptions."
+  },
+  "model_development": {
+    "learners": [
+      "T-learner",
+      "S-learner",
+      "X-learner",
+      "R-learner"
+    ],
+    "training_rows_only": 38400,
+    "features": [
+      "recency",
+      "history_segment",
+      "history",
+      "mens",
+      "womens",
+      "zip_code",
+      "newbie",
+      "channel"
+    ],
+    "model_configurations": [
+      {
+        "name": "extra_trees_baseline",
+        "min_samples_leaf": 8,
+        "max_features": 0.9
+      },
+      {
+        "name": "extra_trees_regularized",
+        "min_samples_leaf": 20,
+        "max_features": 0.8
+      }
+    ],
+    "selected_model_config": "extra_trees_regularized",
+    "selected_learner": "T-learner",
+    "selected_candidate": {
+      "learner": "T-learner",
+      "model_config": "extra_trees_regularized",
+      "contact_fraction_cap": 0.25,
+      "contact_share": 0.25,
+      "customers_contacted_in_evaluation_sample": 3200,
+      "policy_value_spend_ipw": 0.94706484375,
+      "policy_value_spend_dr": 0.910943772964267,
+      "incremental_net_contribution_vs_email_nobody": {
+        "estimate": 0.12129749618508466,
+        "ci_lower": 0.043181028535460596,
+        "ci_upper": 0.22566905044370147,
+        "bootstrap_standard_error": 0.04784138761066386,
+        "bootstrap_replicates": 300,
+        "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+      },
+      "incremental_net_contribution_vs_email_everyone": {
+        "estimate": -0.16152367908353013,
+        "ci_lower": -0.34014495427949365,
+        "ci_upper": 0.03084491792717919,
+        "bootstrap_standard_error": 0.09739105044031036,
+        "bootstrap_replicates": 300,
+        "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+      },
+      "email_everyone_spend_value_ipw": 1.3271425781250001,
+      "email_nobody_spend_value_ipw": 0.6404320312499999,
+      "policy_rule": {
+        "economic_break_even_uplift_spend": 0.024999999999999998,
+        "contact_fraction_cap": 0.25,
+        "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+      }
+    },
+    "selection_status": "validation_selected_candidate",
+    "selection_method": "Fit on training only; select the budget-feasible model/configuration/contact fraction with the largest validation 95% lower bootstrap bound versus email-nobody. This is a tuning criterion, not confirmatory inference.",
+    "validation_candidates": [
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.05,
+        "contact_share": 0.05,
+        "customers_contacted_in_evaluation_sample": 640,
+        "policy_value_spend_ipw": 0.712930078125,
+        "policy_value_spend_dr": 0.6764354098730232,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.038255816161987234,
+          "ci_lower": -0.011539988102162243,
+          "ci_upper": 0.09446493704889009,
+          "bootstrap_standard_error": 0.027844535516072338,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2602942643101495,
+          "ci_lower": -0.4511298458058617,
+          "ci_upper": -0.006745710314626087,
+          "bootstrap_standard_error": 0.1093258877449118,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.05,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.1,
+        "contact_share": 0.1,
+        "customers_contacted_in_evaluation_sample": 1280,
+        "policy_value_spend_ipw": 0.754416796875,
+        "policy_value_spend_dr": 0.7247980766879278,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.05710088288794914,
+          "ci_lower": 0.003990778341766903,
+          "ci_upper": 0.11285151730289779,
+          "bootstrap_standard_error": 0.029160395132872285,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2414491975841876,
+          "ci_lower": -0.4207041725106064,
+          "ci_upper": -0.04318577538701755,
+          "bootstrap_standard_error": 0.09917492337953494,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.1,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.15,
+        "contact_share": 0.15,
+        "customers_contacted_in_evaluation_sample": 1920,
+        "policy_value_spend_ipw": 0.80889140625,
+        "policy_value_spend_dr": 0.7827660798837051,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.07978808416626001,
+          "ci_lower": 0.020143443948678893,
+          "ci_upper": 0.16868211568604471,
+          "bootstrap_standard_error": 0.03855266114227229,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2187619963058767,
+          "ci_lower": -0.3861249951331981,
+          "ci_upper": -0.04037107970013458,
+          "bootstrap_standard_error": 0.09726863906955362,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.15,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.2,
+        "contact_share": 0.2,
+        "customers_contacted_in_evaluation_sample": 2560,
+        "policy_value_spend_ipw": 0.8451691406249999,
+        "policy_value_spend_dr": 0.8143692417872501,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.09192934892767797,
+          "ci_lower": 0.023801008061556165,
+          "ci_upper": 0.17867486804802732,
+          "bootstrap_standard_error": 0.03962343903216524,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.20662073154445879,
+          "ci_lower": -0.3768657054185266,
+          "ci_upper": -8.81719878270586e-05,
+          "bootstrap_standard_error": 0.09622218493342326,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.2,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.25,
+        "contact_share": 0.25,
+        "customers_contacted_in_evaluation_sample": 3200,
+        "policy_value_spend_ipw": 0.745135546875,
+        "policy_value_spend_dr": 0.7100104840087641,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.049685845816283714,
+          "ci_lower": -0.10575008179322075,
+          "ci_upper": 0.2032344752664316,
+          "bootstrap_standard_error": 0.07825539946824546,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.24886423465585303,
+          "ci_lower": -0.3948105639468438,
+          "ci_upper": -0.10610466683138145,
+          "bootstrap_standard_error": 0.07681040792489795,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.25,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.3333333333333333,
+        "contact_share": 0.33328125,
+        "customers_contacted_in_evaluation_sample": 4266,
+        "policy_value_spend_ipw": 0.8446300781249999,
+        "policy_value_spend_dr": 0.8060935305367852,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.08728625192749204,
+          "ci_lower": -0.07871239333123067,
+          "ci_upper": 0.2326508672156631,
+          "bootstrap_standard_error": 0.08032140200968918,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.21126382854464468,
+          "ci_lower": -0.3557939624081835,
+          "ci_upper": -0.08364384816330087,
+          "bootstrap_standard_error": 0.0724462635395282,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.3333333333333333,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.5,
+        "contact_share": 0.5,
+        "customers_contacted_in_evaluation_sample": 6400,
+        "policy_value_spend_ipw": 0.91251328125,
+        "policy_value_spend_dr": 0.8733478589980903,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.11252079581201409,
+          "ci_lower": -0.05719574749708459,
+          "ci_upper": 0.27872558245451606,
+          "bootstrap_standard_error": 0.08347847540615014,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.18602928466012267,
+          "ci_lower": -0.320492287634076,
+          "ci_upper": -0.07860871964084756,
+          "bootstrap_standard_error": 0.06807213573755991,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.5,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.05,
+        "contact_share": 0.05,
+        "customers_contacted_in_evaluation_sample": 640,
+        "policy_value_spend_ipw": 0.712930078125,
+        "policy_value_spend_dr": 0.670745063255082,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.038833565538310015,
+          "ci_lower": -0.005132220127727195,
+          "ci_upper": 0.0985456247562645,
+          "bootstrap_standard_error": 0.02798222882061398,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.26184016672506305,
+          "ci_lower": -0.44743679142454484,
+          "ci_upper": -0.07634994524046256,
+          "bootstrap_standard_error": 0.09312701521998884,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.05,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.1,
+        "contact_share": 0.1,
+        "customers_contacted_in_evaluation_sample": 1280,
+        "policy_value_spend_ipw": 0.7216757812500001,
+        "policy_value_spend_dr": 0.6816184568324715,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.042682922969265916,
+          "ci_lower": -0.004796749623038914,
+          "ci_upper": 0.10011846750417759,
+          "bootstrap_standard_error": 0.027592700058230744,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2579908092941071,
+          "ci_lower": -0.4345198498607187,
+          "ci_upper": -0.053510987242554535,
+          "bootstrap_standard_error": 0.10206866232234853,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.1,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.15,
+        "contact_share": 0.15,
+        "customers_contacted_in_evaluation_sample": 1920,
+        "policy_value_spend_ipw": 0.824503125,
+        "policy_value_spend_dr": 0.7827906218878948,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.08265178899143522,
+          "ci_lower": 0.007063152403594595,
+          "ci_upper": 0.16309172289529164,
+          "bootstrap_standard_error": 0.03998795685347513,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.21802194327193786,
+          "ci_lower": -0.4105723971674623,
+          "ci_upper": -0.031042937446935454,
+          "bootstrap_standard_error": 0.09266589655605259,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.15,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.2,
+        "contact_share": 0.2,
+        "customers_contacted_in_evaluation_sample": 2560,
+        "policy_value_spend_ipw": 0.801652734375,
+        "policy_value_spend_dr": 0.7547284107651836,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.07092690454235066,
+          "ci_lower": -0.04133870870299463,
+          "ci_upper": 0.17570115533812058,
+          "bootstrap_standard_error": 0.05559928943331103,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.22974682772102237,
+          "ci_lower": -0.4356343786626911,
+          "ci_upper": -0.040687962021095626,
+          "bootstrap_standard_error": 0.0912236364472237,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.2,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.25,
+        "contact_share": 0.25,
+        "customers_contacted_in_evaluation_sample": 3200,
+        "policy_value_spend_ipw": 0.75996328125,
+        "policy_value_spend_dr": 0.7101055759016529,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.05257777059693838,
+          "ci_lower": -0.09877009344524008,
+          "ci_upper": 0.20220411065980237,
+          "bootstrap_standard_error": 0.07884244888429227,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.24809596166643466,
+          "ci_lower": -0.39437787719263406,
+          "ci_upper": -0.11636485513786657,
+          "bootstrap_standard_error": 0.07352493994645726,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.25,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.3333333333333333,
+        "contact_share": 0.33328125,
+        "customers_contacted_in_evaluation_sample": 4266,
+        "policy_value_spend_ipw": 0.752126953125,
+        "policy_value_spend_dr": 0.700843804079115,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.048040249367923255,
+          "ci_lower": -0.1092548296857349,
+          "ci_upper": 0.21670758703417867,
+          "bootstrap_standard_error": 0.08250963223996362,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2526334828954498,
+          "ci_lower": -0.3941844895103157,
+          "ci_upper": -0.1327577615407637,
+          "bootstrap_standard_error": 0.06891299018435461,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.3333333333333333,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.5,
+        "contact_share": 0.5,
+        "customers_contacted_in_evaluation_sample": 6400,
+        "policy_value_spend_ipw": 0.8548406249999999,
+        "policy_value_spend_dr": 0.8036725731460271,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.08750456949468807,
+          "ci_lower": -0.08891306806090785,
+          "ci_upper": 0.2531093588898922,
+          "bootstrap_standard_error": 0.08282288019935269,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.213169162768685,
+          "ci_lower": -0.3456035755054658,
+          "ci_upper": -0.0841833295668876,
+          "bootstrap_standard_error": 0.06798818024013945,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.5,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.05,
+        "contact_share": 0.05,
+        "customers_contacted_in_evaluation_sample": 640,
+        "policy_value_spend_ipw": 0.7014164062499999,
+        "policy_value_spend_dr": 0.6709674450017975,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.036068630213497016,
+          "ci_lower": -0.011947388228654094,
+          "ci_upper": 0.09153189545449558,
+          "bootstrap_standard_error": 0.025930584275343015,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2624814502586397,
+          "ci_lower": -0.4804986889649851,
+          "ci_upper": -0.06728389655259583,
+          "bootstrap_standard_error": 0.10653234774399606,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.05,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.1,
+        "contact_share": 0.1,
+        "customers_contacted_in_evaluation_sample": 1280,
+        "policy_value_spend_ipw": 0.7346203124999999,
+        "policy_value_spend_dr": 0.7022997205654841,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.04810154043897162,
+          "ci_lower": -0.0027847584893468127,
+          "ci_upper": 0.1001837638998819,
+          "bootstrap_standard_error": 0.02809076282879437,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2504485400331651,
+          "ci_lower": -0.43411367024162145,
+          "ci_upper": -0.04752379845765025,
+          "bootstrap_standard_error": 0.10259389322456433,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.1,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.15,
+        "contact_share": 0.15,
+        "customers_contacted_in_evaluation_sample": 1920,
+        "policy_value_spend_ipw": 0.7752164062499999,
+        "policy_value_spend_dr": 0.7348520140715411,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.060622457841394424,
+          "ci_lower": 0.0033001661676742328,
+          "ci_upper": 0.12294898598713237,
+          "bootstrap_standard_error": 0.030375184050139323,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2379276226307423,
+          "ci_lower": -0.437361364940756,
+          "ci_upper": -0.05289799554263629,
+          "bootstrap_standard_error": 0.0961749924325603,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.15,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.2,
+        "contact_share": 0.2,
+        "customers_contacted_in_evaluation_sample": 2560,
+        "policy_value_spend_ipw": 0.8320253906249999,
+        "policy_value_spend_dr": 0.7920983102849857,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.08302097632677224,
+          "ci_lower": -0.04777921128322235,
+          "ci_upper": 0.2154894198004368,
+          "bootstrap_standard_error": 0.0636241447746532,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2155291041453645,
+          "ci_lower": -0.3888693606477063,
+          "ci_upper": -0.027193124963865636,
+          "bootstrap_standard_error": 0.0915601176176652,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.2,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.25,
+        "contact_share": 0.25,
+        "customers_contacted_in_evaluation_sample": 3200,
+        "policy_value_spend_ipw": 0.865524609375,
+        "policy_value_spend_dr": 0.8257675797083155,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.09598868409610414,
+          "ci_lower": -0.01996461071812958,
+          "ci_upper": 0.19955806909529697,
+          "bootstrap_standard_error": 0.05845372250860464,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.20256139637603257,
+          "ci_lower": -0.3833296959222974,
+          "ci_upper": -0.04175337438135934,
+          "bootstrap_standard_error": 0.08772405678772638,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.25,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.3333333333333333,
+        "contact_share": 0.33328125,
+        "customers_contacted_in_evaluation_sample": 4266,
+        "policy_value_spend_ipw": 0.723512109375,
+        "policy_value_spend_dr": 0.6856714294626431,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.039117411497835174,
+          "ci_lower": -0.11912515101910891,
+          "ci_upper": 0.18092031868260453,
+          "bootstrap_standard_error": 0.07402836549119358,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2594326689743015,
+          "ci_lower": -0.4048584680027018,
+          "ci_upper": -0.1224916676836042,
+          "bootstrap_standard_error": 0.07434805033872832,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.3333333333333333,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.5,
+        "contact_share": 0.5,
+        "customers_contacted_in_evaluation_sample": 6400,
+        "policy_value_spend_ipw": 0.8542207031250001,
+        "policy_value_spend_dr": 0.8210949277533808,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.09161962331413032,
+          "ci_lower": -0.06314419099818172,
+          "ci_upper": 0.2314198372466913,
+          "bootstrap_standard_error": 0.07731063113966288,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.20693045715800643,
+          "ci_lower": -0.3268895398323899,
+          "ci_upper": -0.09381344641572119,
+          "bootstrap_standard_error": 0.06052853220702333,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.5,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.05,
+        "contact_share": 0.05,
+        "customers_contacted_in_evaluation_sample": 640,
+        "policy_value_spend_ipw": 0.655559765625,
+        "policy_value_spend_dr": 0.6285915266642368,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.019118262878472733,
+          "ci_lower": -0.019025217545936203,
+          "ci_upper": 0.060609247604584644,
+          "bootstrap_standard_error": 0.019753055604324485,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.27943181759366403,
+          "ci_lower": -0.4988970170784967,
+          "ci_upper": -0.061496971206380334,
+          "bootstrap_standard_error": 0.10999678553492226,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.05,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.1,
+        "contact_share": 0.1,
+        "customers_contacted_in_evaluation_sample": 1280,
+        "policy_value_spend_ipw": 0.7672218749999999,
+        "policy_value_spend_dr": 0.7418905496443583,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.06393787207052132,
+          "ci_lower": 0.015796915721107103,
+          "ci_upper": 0.1234051270666408,
+          "bootstrap_standard_error": 0.028310293948176288,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.23461220840161537,
+          "ci_lower": -0.4585342988392827,
+          "ci_upper": -0.027355422197131083,
+          "bootstrap_standard_error": 0.10657686937990905,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.1,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.15,
+        "contact_share": 0.15,
+        "customers_contacted_in_evaluation_sample": 1920,
+        "policy_value_spend_ipw": 0.7812796875,
+        "policy_value_spend_dr": 0.7570911232700724,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.06951810152080695,
+          "ci_lower": 0.007140328043488992,
+          "ci_upper": 0.1280717225463236,
+          "bootstrap_standard_error": 0.031381941653804514,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.22903197895132976,
+          "ci_lower": -0.42807308086083073,
+          "ci_upper": -0.040771882634160136,
+          "bootstrap_standard_error": 0.09792428345836275,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.15,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.2,
+        "contact_share": 0.2,
+        "customers_contacted_in_evaluation_sample": 2560,
+        "policy_value_spend_ipw": 0.771603515625,
+        "policy_value_spend_dr": 0.7495991008016523,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.06602129253343889,
+          "ci_lower": -0.0709525689377292,
+          "ci_upper": 0.17860270274096204,
+          "bootstrap_standard_error": 0.06539972198840885,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.23252878793869783,
+          "ci_lower": -0.39390445248090233,
+          "ci_upper": -0.04369413812647036,
+          "bootstrap_standard_error": 0.08501729487976245,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.2,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.25,
+        "contact_share": 0.25,
+        "customers_contacted_in_evaluation_sample": 3200,
+        "policy_value_spend_ipw": 0.7488984375,
+        "policy_value_spend_dr": 0.7221452401928409,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.05453974828991437,
+          "ci_lower": -0.0859980318472838,
+          "ci_upper": 0.18522349013192085,
+          "bootstrap_standard_error": 0.07346915462470888,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.24401033218222237,
+          "ci_lower": -0.3973116703552475,
+          "ci_upper": -0.08473300252337196,
+          "bootstrap_standard_error": 0.07693654330645804,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.25,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.3333333333333333,
+        "contact_share": 0.33328125,
+        "customers_contacted_in_evaluation_sample": 4266,
+        "policy_value_spend_ipw": 0.768889453125,
+        "policy_value_spend_dr": 0.7464192501320707,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.06341653976560625,
+          "ci_lower": -0.09939577647408973,
+          "ci_upper": 0.2157748414762209,
+          "bootstrap_standard_error": 0.08123789419828491,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.23513354070653048,
+          "ci_lower": -0.3897497085266849,
+          "ci_upper": -0.12020934408779624,
+          "bootstrap_standard_error": 0.06799878606908798,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.3333333333333333,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_baseline",
+        "contact_fraction_cap": 0.5,
+        "contact_share": 0.5,
+        "customers_contacted_in_evaluation_sample": 6400,
+        "policy_value_spend_ipw": 0.842989453125,
+        "policy_value_spend_dr": 0.8215798162124633,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.09181357869776337,
+          "ci_lower": -0.07283894929158663,
+          "ci_upper": 0.24318974196520726,
+          "bootstrap_standard_error": 0.08760377755008725,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2067365017743734,
+          "ci_lower": -0.3337486673560066,
+          "ci_upper": -0.08808526100780217,
+          "bootstrap_standard_error": 0.06352857102497778,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.5,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.05,
+        "contact_share": 0.05,
+        "customers_contacted_in_evaluation_sample": 640,
+        "policy_value_spend_ipw": 0.71222578125,
+        "policy_value_spend_dr": 0.6860328456068234,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.03333312524210725,
+          "ci_lower": -0.011167413797994493,
+          "ci_upper": 0.08843337521870591,
+          "bootstrap_standard_error": 0.027210936821803717,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.24948805002650754,
+          "ci_lower": -0.45405420927881446,
+          "ci_upper": -0.06882712977328474,
+          "bootstrap_standard_error": 0.09949208349313246,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.05,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.1,
+        "contact_share": 0.1,
+        "customers_contacted_in_evaluation_sample": 1280,
+        "policy_value_spend_ipw": 0.712930078125,
+        "policy_value_spend_dr": 0.6867196257234608,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.0331078372887622,
+          "ci_lower": -0.02095607308063094,
+          "ci_upper": 0.11284205656633775,
+          "bootstrap_standard_error": 0.030593223576473323,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.24971333797985257,
+          "ci_lower": -0.44502916895623756,
+          "ci_upper": -0.032721096782611314,
+          "bootstrap_standard_error": 0.10038652915389015,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.1,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.15,
+        "contact_share": 0.15,
+        "customers_contacted_in_evaluation_sample": 1920,
+        "policy_value_spend_ipw": 0.7796648437499999,
+        "policy_value_spend_dr": 0.7368431116232378,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.05265723164867303,
+          "ci_lower": -0.0126666047167307,
+          "ci_upper": 0.1318889723389561,
+          "bootstrap_standard_error": 0.038117554313333295,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.23016394361994175,
+          "ci_lower": -0.43592747185733166,
+          "ci_upper": -0.058639424503332344,
+          "bootstrap_standard_error": 0.09365040042361886,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.15,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.2,
+        "contact_share": 0.2,
+        "customers_contacted_in_evaluation_sample": 2560,
+        "policy_value_spend_ipw": 0.934096875,
+        "policy_value_spend_dr": 0.8962061036147257,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.11590242844526814,
+          "ci_lower": 0.03644677288977899,
+          "ci_upper": 0.21577596208298855,
+          "bootstrap_standard_error": 0.04720459692028414,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.1669187468233466,
+          "ci_lower": -0.33398681512747364,
+          "ci_upper": 0.021764275924970763,
+          "bootstrap_standard_error": 0.0911833715899842,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.2,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.25,
+        "contact_share": 0.25,
+        "customers_contacted_in_evaluation_sample": 3200,
+        "policy_value_spend_ipw": 0.94706484375,
+        "policy_value_spend_dr": 0.910943772964267,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.12129749618508466,
+          "ci_lower": 0.043181028535460596,
+          "ci_upper": 0.22566905044370147,
+          "bootstrap_standard_error": 0.04784138761066386,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.16152367908353013,
+          "ci_lower": -0.34014495427949365,
+          "ci_upper": 0.03084491792717919,
+          "bootstrap_standard_error": 0.09739105044031036,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.25,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.3333333333333333,
+        "contact_share": 0.33328125,
+        "customers_contacted_in_evaluation_sample": 4266,
+        "policy_value_spend_ipw": 0.7529355468750001,
+        "policy_value_spend_dr": 0.7208158924250668,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.044413531469404605,
+          "ci_lower": -0.11013078410009247,
+          "ci_upper": 0.18252886278468325,
+          "bootstrap_standard_error": 0.07277571044894675,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2384076437992102,
+          "ci_lower": -0.37808149271949054,
+          "ci_upper": -0.10668956114137813,
+          "bootstrap_standard_error": 0.06864300360329018,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.3333333333333333,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "T-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.5,
+        "contact_share": 0.5,
+        "customers_contacted_in_evaluation_sample": 6400,
+        "policy_value_spend_ipw": 0.9523921875000001,
+        "policy_value_spend_dr": 0.9264263150953623,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.12499051303752279,
+          "ci_lower": -0.045531520235446044,
+          "ci_upper": 0.2967425627223239,
+          "bootstrap_standard_error": 0.08931484905192634,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.157830662231092,
+          "ci_lower": -0.28141605535100117,
+          "ci_upper": -0.04931380385725824,
+          "bootstrap_standard_error": 0.057845381963283045,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.5,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.05,
+        "contact_share": 0.05,
+        "customers_contacted_in_evaluation_sample": 640,
+        "policy_value_spend_ipw": 0.71087578125,
+        "policy_value_spend_dr": 0.6875507119693921,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.0327371868924914,
+          "ci_lower": -0.011454311884056018,
+          "ci_upper": 0.09398328968959915,
+          "bootstrap_standard_error": 0.027166339437086583,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.24922254202717878,
+          "ci_lower": -0.4494292807126336,
+          "ci_upper": -0.06546554382499169,
+          "bootstrap_standard_error": 0.09751236579461042,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.05,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.1,
+        "contact_share": 0.1,
+        "customers_contacted_in_evaluation_sample": 1280,
+        "policy_value_spend_ipw": 0.71086640625,
+        "policy_value_spend_dr": 0.6896170767716566,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.03306373281339715,
+          "ci_lower": -0.014406972659552816,
+          "ci_upper": 0.0896651900283657,
+          "bootstrap_standard_error": 0.027752615710061934,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.24889599610627303,
+          "ci_lower": -0.4293987960776243,
+          "ci_upper": -0.06909959771292884,
+          "bootstrap_standard_error": 0.09409491665784359,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.1,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.15,
+        "contact_share": 0.15,
+        "customers_contacted_in_evaluation_sample": 1920,
+        "policy_value_spend_ipw": 0.8043304687499999,
+        "policy_value_spend_dr": 0.7659347922588605,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.06309081900827873,
+          "ci_lower": 0.0020829595753357353,
+          "ci_upper": 0.13339807956394142,
+          "bootstrap_standard_error": 0.036507841599921,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2188689099113914,
+          "ci_lower": -0.39982231498946497,
+          "ci_upper": -0.028849120694066355,
+          "bootstrap_standard_error": 0.09601563185772333,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.15,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.2,
+        "contact_share": 0.2,
+        "customers_contacted_in_evaluation_sample": 2560,
+        "policy_value_spend_ipw": 0.8350910156250001,
+        "policy_value_spend_dr": 0.8016093508386143,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.07686064244018023,
+          "ci_lower": 0.006833371768620973,
+          "ci_upper": 0.1545813008393646,
+          "bootstrap_standard_error": 0.03760155537833477,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.20509908647948993,
+          "ci_lower": -0.4133464121397935,
+          "ci_upper": -0.01900024391223807,
+          "bootstrap_standard_error": 0.09897652493939944,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.2,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.25,
+        "contact_share": 0.25,
+        "customers_contacted_in_evaluation_sample": 3200,
+        "policy_value_spend_ipw": 0.9012914062499999,
+        "policy_value_spend_dr": 0.8701316202472745,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.10376955020364438,
+          "ci_lower": 0.027621144876818177,
+          "ci_upper": 0.21307919367570471,
+          "bootstrap_standard_error": 0.048236250048982195,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.17819017871602583,
+          "ci_lower": -0.3551612144915711,
+          "ci_upper": 0.021915319998775065,
+          "bootstrap_standard_error": 0.09281052579649957,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.25,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.3333333333333333,
+        "contact_share": 0.33328125,
+        "customers_contacted_in_evaluation_sample": 4266,
+        "policy_value_spend_ipw": 0.7899433593749999,
+        "policy_value_spend_dr": 0.7589804486935721,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.05847626908216339,
+          "ci_lower": -0.09171275032093182,
+          "ci_upper": 0.24037061543923646,
+          "bootstrap_standard_error": 0.0813079461016765,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.22348345983750684,
+          "ci_lower": -0.35518684321397975,
+          "ci_upper": -0.09701684143920145,
+          "bootstrap_standard_error": 0.06660763675046003,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.3333333333333333,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "S-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.5,
+        "contact_share": 0.5,
+        "customers_contacted_in_evaluation_sample": 6400,
+        "policy_value_spend_ipw": 0.96486328125,
+        "policy_value_spend_dr": 0.9364821161299475,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.12780974855671356,
+          "ci_lower": -0.0573004166719804,
+          "ci_upper": 0.2948267441756917,
+          "bootstrap_standard_error": 0.09312075256290213,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.15414998036295657,
+          "ci_lower": -0.2722829073046745,
+          "ci_upper": -0.03496097159500655,
+          "bootstrap_standard_error": 0.05798217046764519,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.5,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.05,
+        "contact_share": 0.05,
+        "customers_contacted_in_evaluation_sample": 640,
+        "policy_value_spend_ipw": 0.6586359375,
+        "policy_value_spend_dr": 0.6211165308424274,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.007366599336348851,
+          "ci_lower": -0.022828580821385256,
+          "ci_upper": 0.05361054660008165,
+          "bootstrap_standard_error": 0.019153372610836637,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.27545457593226597,
+          "ci_lower": -0.4600978350855114,
+          "ci_upper": -0.07891116812047246,
+          "bootstrap_standard_error": 0.09589707143926186,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.05,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.1,
+        "contact_share": 0.1,
+        "customers_contacted_in_evaluation_sample": 1280,
+        "policy_value_spend_ipw": 0.72761484375,
+        "policy_value_spend_dr": 0.6956645366253508,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.036685801649518235,
+          "ci_lower": -0.012752886395378587,
+          "ci_upper": 0.10700492241922607,
+          "bootstrap_standard_error": 0.03006623175568345,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.24613537361909654,
+          "ci_lower": -0.43350898256792697,
+          "ci_upper": -0.05373653656363376,
+          "bootstrap_standard_error": 0.09982987833861758,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.1,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.15,
+        "contact_share": 0.15,
+        "customers_contacted_in_evaluation_sample": 1920,
+        "policy_value_spend_ipw": 0.7569972656249999,
+        "policy_value_spend_dr": 0.7246700802602457,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.04778801910347617,
+          "ci_lower": -0.008958941292868483,
+          "ci_upper": 0.12137757558414897,
+          "bootstrap_standard_error": 0.03302416222246519,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2350331561651386,
+          "ci_lower": -0.4277511243635402,
+          "ci_upper": -0.01509370093892893,
+          "bootstrap_standard_error": 0.10485294461407492,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.15,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.2,
+        "contact_share": 0.2,
+        "customers_contacted_in_evaluation_sample": 2560,
+        "policy_value_spend_ipw": 0.740621484375,
+        "policy_value_spend_dr": 0.7077572579959608,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.040522890197762215,
+          "ci_lower": -0.06559383691406018,
+          "ci_upper": 0.137728171658946,
+          "bootstrap_standard_error": 0.053964239192013264,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.24229828507085255,
+          "ci_lower": -0.414422618316061,
+          "ci_upper": -0.07710108627076978,
+          "bootstrap_standard_error": 0.08697561135319742,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.2,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.25,
+        "contact_share": 0.25,
+        "customers_contacted_in_evaluation_sample": 3200,
+        "policy_value_spend_ipw": 0.763597265625,
+        "policy_value_spend_dr": 0.7335177998142463,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.050327106925076415,
+          "ci_lower": -0.06755982479381988,
+          "ci_upper": 0.15188850013510655,
+          "bootstrap_standard_error": 0.056318964915573366,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.2324940683435384,
+          "ci_lower": -0.3708566097520228,
+          "ci_upper": -0.05820601957087875,
+          "bootstrap_standard_error": 0.08723364410276899,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.25,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.3333333333333333,
+        "contact_share": 0.33328125,
+        "customers_contacted_in_evaluation_sample": 4266,
+        "policy_value_spend_ipw": 0.8048753906249999,
+        "policy_value_spend_dr": 0.7790834384064311,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.06772054986195036,
+          "ci_lower": -0.04614274745777623,
+          "ci_upper": 0.1798824345303779,
+          "bootstrap_standard_error": 0.05838314188131562,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.21510062540666441,
+          "ci_lower": -0.38336244524012697,
+          "ci_upper": -0.06338636034120572,
+          "bootstrap_standard_error": 0.0854247657787777,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.3333333333333333,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "X-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.5,
+        "contact_share": 0.5,
+        "customers_contacted_in_evaluation_sample": 6400,
+        "policy_value_spend_ipw": 0.8991492187500001,
+        "policy_value_spend_dr": 0.8731614509697914,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.10368456738729445,
+          "ci_lower": -0.07849526702697313,
+          "ci_upper": 0.23987994387801673,
+          "bootstrap_standard_error": 0.08296894278684316,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.17913660788132035,
+          "ci_lower": -0.2941223646977787,
+          "ci_upper": -0.06784947323061834,
+          "bootstrap_standard_error": 0.05964867415442896,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.5,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.05,
+        "contact_share": 0.05,
+        "customers_contacted_in_evaluation_sample": 640,
+        "policy_value_spend_ipw": 0.6708960937499999,
+        "policy_value_spend_dr": 0.6462804427258863,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.017432164089732374,
+          "ci_lower": -0.016697676023298268,
+          "ci_upper": 0.05686693528013911,
+          "bootstrap_standard_error": 0.01785245050360189,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.26538901117888236,
+          "ci_lower": -0.45262674628870475,
+          "ci_upper": -0.057091822750128675,
+          "bootstrap_standard_error": 0.10276976524496372,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.05,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.1,
+        "contact_share": 0.1,
+        "customers_contacted_in_evaluation_sample": 1280,
+        "policy_value_spend_ipw": 0.7463414062499999,
+        "policy_value_spend_dr": 0.716825657675713,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.045150250069663125,
+          "ci_lower": -0.009812148049401798,
+          "ci_upper": 0.10507070089394441,
+          "bootstrap_standard_error": 0.030478795449713995,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.23767092519895164,
+          "ci_lower": -0.45869501552195646,
+          "ci_upper": -0.05030657569066345,
+          "bootstrap_standard_error": 0.10131132731524156,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.1,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.15,
+        "contact_share": 0.15,
+        "customers_contacted_in_evaluation_sample": 1920,
+        "policy_value_spend_ipw": 0.7923222656249999,
+        "policy_value_spend_dr": 0.7614444673905219,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.06249777395558662,
+          "ci_lower": 0.0020433440824582385,
+          "ci_upper": 0.13591113312475686,
+          "bootstrap_standard_error": 0.033347627533670175,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.22032340131302816,
+          "ci_lower": -0.4187174915282916,
+          "ci_upper": 0.005878036970887864,
+          "bootstrap_standard_error": 0.10913876306710873,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.15,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.2,
+        "contact_share": 0.2,
+        "customers_contacted_in_evaluation_sample": 2560,
+        "policy_value_spend_ipw": 0.81315234375,
+        "policy_value_spend_dr": 0.7822694296051591,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.07032775884144153,
+          "ci_lower": -0.026354164983586264,
+          "ci_upper": 0.16352568475535292,
+          "bootstrap_standard_error": 0.05229818348404059,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.21249341642717326,
+          "ci_lower": -0.4227780273358905,
+          "ci_upper": -0.054987169978285455,
+          "bootstrap_standard_error": 0.09013962359607473,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.2,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.25,
+        "contact_share": 0.25,
+        "customers_contacted_in_evaluation_sample": 3200,
+        "policy_value_spend_ipw": 0.882608203125,
+        "policy_value_spend_dr": 0.8505548358114836,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.09714192132397131,
+          "ci_lower": -0.009284710929372417,
+          "ci_upper": 0.2200209368465721,
+          "bootstrap_standard_error": 0.06180958501837066,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.18567925394464344,
+          "ci_lower": -0.38159285800694054,
+          "ci_upper": -0.01627037831812199,
+          "bootstrap_standard_error": 0.08920173877806951,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.25,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.3333333333333333,
+        "contact_share": 0.33328125,
+        "customers_contacted_in_evaluation_sample": 4266,
+        "policy_value_spend_ipw": 0.807437109375,
+        "policy_value_spend_dr": 0.7765099167753599,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.06669114120952183,
+          "ci_lower": -0.08541251711290168,
+          "ci_upper": 0.21048451891457817,
+          "bootstrap_standard_error": 0.07516248692990884,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.21613003405909295,
+          "ci_lower": -0.35426854956183074,
+          "ci_upper": -0.07158013109828266,
+          "bootstrap_standard_error": 0.0721483266851693,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.3333333333333333,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      },
+      {
+        "learner": "R-learner",
+        "model_config": "extra_trees_regularized",
+        "contact_fraction_cap": 0.5,
+        "contact_share": 0.5,
+        "customers_contacted_in_evaluation_sample": 6400,
+        "policy_value_spend_ipw": 0.853509375,
+        "policy_value_spend_dr": 0.8285394548586809,
+        "incremental_net_contribution_vs_email_nobody": {
+          "estimate": 0.08583576894285024,
+          "ci_lower": -0.08343421939858615,
+          "ci_upper": 0.2613937873019296,
+          "bootstrap_standard_error": 0.0859470098339814,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "incremental_net_contribution_vs_email_everyone": {
+          "estimate": -0.19698540632576453,
+          "ci_lower": -0.3317764396052952,
+          "ci_upper": -0.0760365244307372,
+          "bootstrap_standard_error": 0.06611392021330133,
+          "bootstrap_replicates": 300,
+          "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences"
+        },
+        "email_everyone_spend_value_ipw": 1.3271425781250001,
+        "email_nobody_spend_value_ipw": 0.6404320312499999,
+        "policy_rule": {
+          "economic_break_even_uplift_spend": 0.024999999999999998,
+          "contact_fraction_cap": 0.5,
+          "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap"
+        }
+      }
+    ],
+    "r_learner": "inner 3-fold treatment-stratified cross-fitted outcome regression; known-propensity Robinson residualization",
+    "candidate_artifact": "artifacts/phase2_validation_candidate.joblib",
+    "candidate_artifact_status": "validation_only_candidate_not_tested"
+  },
+  "sealed_test_partition": {
+    "status": "reserved_not_accessed",
+    "test_outcomes_used_for_fitting_or_selection": false,
+    "test_predictions_generated": false,
+    "test_evaluated": false,
+    "note": "Only the randomized-arm assignment label was used to stratify the split. No test outcome was used for model fitting, validation scoring, prediction or model selection."
+  },
+  "limitations": [
+    "The validation winner is selected from multiple learner/configuration/budget candidates and may be optimistic; its validation interval is not a confirmatory confidence interval.",
+    "The reserved historical test split was not accessed by this Phase 2 run and must remain sealed.",
+    "A new independent randomized experiment is required for confirmation; do not evaluate this candidate on the previously used historical test split.",
+    "Spend is not profit. Contribution margin, contact cost and budget are supplied scenario assumptions.",
+    "No claim of production readiness or improved out-of-sample business value is made."
+  ]
+}
