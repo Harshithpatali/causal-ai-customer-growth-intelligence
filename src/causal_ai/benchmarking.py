@@ -278,6 +278,12 @@ def run_uplift_benchmark(
     )
     train, test = data.iloc[train_idx].copy(), data.iloc[test_idx].copy()
     uplift_scores, feature_importance, potential_outcomes = _fit_binary_learners(train, test, seed)
+    # Include the R-learner in the same repeated-seed holdout benchmark so its
+    # split sensitivity is directly comparable with T/S/X and simple policies.
+    from .crossfit_policy import _fit_r_learner
+    uplift_scores["R-learner"] = _fit_r_learner(
+        train, test, seed + 50, n_estimators=160
+    )
     y = test["spend"].astype(float).to_numpy()
     a = (test["segment"] != "No E-Mail").astype(int).to_numpy()
     propensity = 2.0 / 3.0
@@ -530,6 +536,7 @@ def run_uplift_benchmark(
             "T-learner": "Separate ExtraTrees expected-spend outcome models in pooled email and control arms; uplift = mu1(x)-mu0(x).",
             "S-learner": "One ExtraTrees expected-spend model with treatment indicator; predict each row under treatment=1 and treatment=0, then subtract.",
             "X-learner": "T-learner outcome models impute treated and control conditional effects; separate ExtraTrees effect models are combined using known pooled propensity e=2/3.",
+            "R-learner": "Robinson residualization with a three-fold cross-fitted marginal outcome nuisance and known randomized propensity; a weighted ExtraTrees effect model estimates the residual treatment response. DR values use the T-learner outcome nuisance models.",
             "policy_value": "Holdout Horvitz-Thompson IPW and doubly-robust policy values. DR outcome nuisance models are trained on the independent training split and evaluated on the randomized holdout.",
             "policy_contrast": "Paired difference of per-row IPW contributions on the same randomized holdout.",
             "bootstrap": "Paired nonparametric bootstrap resampling holdout rows; percentile 95% interval. This quantifies holdout sampling uncertainty conditional on the fitted policies, not model-training uncertainty.",
