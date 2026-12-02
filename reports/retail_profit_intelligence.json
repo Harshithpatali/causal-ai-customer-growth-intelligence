@@ -53,7 +53,7 @@
     "customers_scored": 5312,
     "historical_repeat_customer_share": 0.6899472891566265,
     "mean_all_time_net_revenue_per_scored_customer": 2497.6122564006027,
-    "mean_predicted_90d_churn_probability": 0.5923443358756326,
+    "mean_predicted_90d_churn_probability": 0.6331090603133412,
     "monthly_sales": [
       {
         "month": "2010-09",
@@ -295,17 +295,33 @@
   },
   "customer_model_evaluation": {
     "temporal_evaluation": {
-      "retention_model_selection_metric": "validation average precision for 90-day no-purchase label",
+      "retention_model_selection_metric": "validation average precision; Brier score is used as the tie-breaker",
       "selected_retention_model": "regularized_logistic",
       "validation_candidates": {
+        "recency_logistic": {
+          "n": 3391,
+          "churn_prevalence": 0.4270126806251843,
+          "average_precision_baseline": 0.4270126806251843,
+          "average_precision_lift_vs_prevalence": 1.3881132816698538,
+          "roc_auc": 0.6719881612133654,
+          "average_precision": 0.5927419734172659,
+          "brier_score": 0.24247348851406147,
+          "mean_predicted_churn_probability": 0.5664033474293381,
+          "predicted_minus_observed_prevalence": 0.13939066680415374,
+          "top_decile_churn_rate": 0.6647058823529411,
+          "top_decile_lift": 1.5566420214494636,
+          "top_decile_capture_rate": 0.15607734806629833
+        },
         "regularized_logistic": {
           "n": 3391,
           "churn_prevalence": 0.4270126806251843,
           "average_precision_baseline": 0.4270126806251843,
-          "average_precision_lift_vs_prevalence": 1.4927393758185872,
-          "roc_auc": 0.7336059746988054,
-          "average_precision": 0.6374186423430593,
-          "brier_score": 0.210485881371821,
+          "average_precision_lift_vs_prevalence": 1.492794471634096,
+          "roc_auc": 0.7336155714094795,
+          "average_precision": 0.637442168954931,
+          "brier_score": 0.21208193215042564,
+          "mean_predicted_churn_probability": 0.5015353864293994,
+          "predicted_minus_observed_prevalence": 0.0745227058042151,
           "top_decile_churn_rate": 0.6911764705882353,
           "top_decile_lift": 1.6186321904452388,
           "top_decile_capture_rate": 0.162292817679558
@@ -314,45 +330,147 @@
           "n": 3391,
           "churn_prevalence": 0.4270126806251843,
           "average_precision_baseline": 0.4270126806251843,
-          "average_precision_lift_vs_prevalence": 1.4419154924380952,
-          "roc_auc": 0.7204387545033454,
-          "average_precision": 0.6157161996609738,
-          "brier_score": 0.21880727565160854,
-          "top_decile_churn_rate": 0.6411764705882353,
-          "top_decile_lift": 1.501539649008775,
-          "top_decile_capture_rate": 0.1505524861878453
+          "average_precision_lift_vs_prevalence": 1.4435793860121755,
+          "roc_auc": 0.7195199583147324,
+          "average_precision": 0.6164267033163168,
+          "brier_score": 0.22054566872706804,
+          "mean_predicted_churn_probability": 0.5134587645704917,
+          "predicted_minus_observed_prevalence": 0.08644608394530734,
+          "top_decile_churn_rate": 0.6441176470588236,
+          "top_decile_lift": 1.5084274455638609,
+          "top_decile_capture_rate": 0.15124309392265192
         }
+      },
+      "validation_prior_baseline_metrics": {
+        "baseline": "development_prevalence_constant_probability",
+        "predicted_churn_probability": 0.5131247752606976,
+        "average_precision": 0.4270126806251843,
+        "roc_auc": 0.5,
+        "brier_score": 0.25208814405299435
       },
       "test_retention_metrics": {
         "n": 4411,
         "churn_prevalence": 0.6817048288369985,
         "average_precision_baseline": 0.6817048288369985,
-        "average_precision_lift_vs_prevalence": 1.2762124019325933,
-        "roc_auc": 0.786416926506717,
-        "average_precision": 0.8700001570191133,
-        "brier_score": 0.2324003113054378,
-        "top_decile_churn_rate": 0.9230769230769231,
-        "top_decile_lift": 1.3540712696016985,
-        "top_decile_capture_rate": 0.13568340538742932
+        "average_precision_lift_vs_prevalence": 1.2765376586779613,
+        "roc_auc": 0.786587468745766,
+        "average_precision": 0.8702218861130424,
+        "brier_score": 0.2464421985802673,
+        "mean_predicted_churn_probability": 0.40457892943877355,
+        "predicted_minus_observed_prevalence": -0.2771258993982249,
+        "top_decile_churn_rate": 0.920814479638009,
+        "top_decile_lift": 1.3507524674703217,
+        "top_decile_capture_rate": 0.13535084802128367
       },
-      "positive_revenue_model": "positive_future_revenue_conditional",
+      "test_prior_baseline_metrics": {
+        "baseline": "development_prevalence_constant_probability",
+        "predicted_churn_probability": 0.46581335061568374,
+        "average_precision": 0.6817048288369985,
+        "roc_auc": 0.5,
+        "brier_score": 0.2635924855459015
+      },
+      "test_recency_baseline_metrics": {
+        "n": 4411,
+        "churn_prevalence": 0.6817048288369985,
+        "average_precision_baseline": 0.6817048288369985,
+        "average_precision_lift_vs_prevalence": 1.2213176374101544,
+        "roc_auc": 0.7196046357170401,
+        "average_precision": 0.8325781309662967,
+        "brier_score": 0.2270331878201678,
+        "mean_predicted_churn_probability": 0.5072283741728901,
+        "predicted_minus_observed_prevalence": -0.17447645466410833,
+        "top_decile_churn_rate": 0.9049773755656109,
+        "top_decile_lift": 1.3275208525506847,
+        "top_decile_capture_rate": 0.13302294645826404
+      },
+      "test_brier_improvement_vs_development_prevalence": 0.01715028696563417,
+      "positive_revenue_model_selection_metric": "validation conditional MAE among customers with positive future net revenue",
+      "positive_revenue_model": "hist_gradient_boosting_log1p",
+      "positive_revenue_validation_candidates": {
+        "conditional_mean_baseline": {
+          "n": 1938,
+          "mae": 1040.951224215924,
+          "rmse": 3466.9259031788692,
+          "wape": 0.8681245561941972,
+          "mean_actual": 1199.0804969040248,
+          "mean_predicted": 1077.9268499257055
+        },
+        "conditional_median_baseline": {
+          "n": 1938,
+          "mae": 900.0083813209494,
+          "rmse": 3539.3468652468537,
+          "wape": 0.7505821199199996,
+          "mean_actual": 1199.0804969040248,
+          "mean_predicted": 476.5299999999998
+        },
+        "hist_gradient_boosting": {
+          "n": 1938,
+          "mae": 674.8622798565116,
+          "rmse": 2806.50054512867,
+          "wape": 0.5628164928034252,
+          "mean_actual": 1199.0804969040248,
+          "mean_predicted": 762.4771070836243
+        },
+        "hist_gradient_boosting_log1p": {
+          "n": 1938,
+          "mae": 666.00918166815,
+          "rmse": 2700.566017992289,
+          "wape": 0.5554332535536668,
+          "mean_actual": 1199.0804969040248,
+          "mean_predicted": 742.7532047257189
+        }
+      },
       "positive_revenue_training_rows": 3284,
       "positive_revenue_test_rows": 1396,
       "test_conditional_revenue_metrics": {
         "n": 1396,
-        "mae": 866.989227642131,
-        "rmse": 2344.033857457253,
-        "wape": 0.9228685198720211,
+        "mae": 833.2843659180185,
+        "rmse": 2295.4836802440104,
+        "wape": 0.8869913084141386,
         "mean_actual": 939.4504297994268,
-        "mean_predicted": 1496.4775892671507
+        "mean_predicted": 1463.2513187558036
+      },
+      "test_conditional_revenue_candidate_metrics": {
+        "conditional_mean_baseline": {
+          "n": 1396,
+          "mae": 997.7606341731552,
+          "rmse": 2877.4883276477685,
+          "wape": 1.062068420561772,
+          "mean_actual": 939.4504297994268,
+          "mean_predicted": 1149.4237341656515
+        },
+        "conditional_median_baseline": {
+          "n": 1396,
+          "mae": 712.7578080229225,
+          "rmse": 2898.8444889265816,
+          "wape": 0.7586965585561516,
+          "mean_actual": 939.4504297994268,
+          "mean_predicted": 530.2449999999999
+        },
+        "hist_gradient_boosting": {
+          "n": 1396,
+          "mae": 866.989227642131,
+          "rmse": 2344.033857457253,
+          "wape": 0.9228685198720211,
+          "mean_actual": 939.4504297994268,
+          "mean_predicted": 1496.4775892671507
+        },
+        "hist_gradient_boosting_log1p": {
+          "n": 1396,
+          "mae": 833.2843659180185,
+          "rmse": 2295.4836802440104,
+          "wape": 0.8869913084141386,
+          "mean_actual": 939.4504297994268,
+          "mean_predicted": 1463.2513187558036
+        }
       },
       "test_expected_revenue_metrics": {
         "n": 4411,
-        "mae": 483.6045752386382,
-        "rmse": 1443.304082477452,
-        "wape": 1.6199242097147644,
+        "mae": 477.4669254939185,
+        "rmse": 1417.878063754922,
+        "wape": 1.5993650009700686,
         "mean_actual": 296.1020970301519,
-        "mean_predicted": 644.0399258431165
+        "mean_predicted": 641.9165046882686
       },
       "test_mean_baseline_revenue_metrics": {
         "n": 4411,
@@ -362,7 +480,34 @@
         "mean_actual": 296.1020970301519,
         "mean_predicted": 605.1907425469863
       },
-      "test_forecast_mae_improvement_vs_mean_baseline": 161.54743650918977,
+      "test_historical_run_rate_baseline_revenue_metrics": {
+        "n": 4411,
+        "mae": 391.754680684652,
+        "rmse": 1707.1443534631223,
+        "wape": 1.3122557643235497,
+        "mean_actual": 296.1020970301519,
+        "mean_predicted": 552.4698178417592
+      },
+      "test_zero_baseline_revenue_metrics": {
+        "n": 4411,
+        "mae": 298.5353094536386,
+        "rmse": 1698.9768987290647,
+        "wape": 1.0,
+        "mean_actual": 296.1020970301519,
+        "mean_predicted": 0.0
+      },
+      "test_forecast_mae_improvement_vs_mean_baseline": 167.68508625390945,
+      "test_forecast_mae_improvement_vs_run_rate_baseline": -85.71224480926651,
+      "baseline_checks": {
+        "retention_average_precision_beats_random_prevalence": true,
+        "retention_average_precision_beats_recency_baseline": true,
+        "retention_brier_beats_development_prevalence": true,
+        "retention_top_decile_lift_above_one": true,
+        "conditional_revenue_beats_median_baseline": false,
+        "expected_revenue_beats_development_mean_baseline": true,
+        "expected_revenue_beats_historical_run_rate_baseline": false
+      },
+      "recommendations_pass_predictive_benchmarks": false,
       "test_cohort_n": 4411,
       "feature_count": 12,
       "feature_columns": [
@@ -380,11 +525,13 @@
         "customer_age_days"
       ],
       "outcome_definition": "churn_90d=1 when a customer with prior history makes no positive-net purchase in the following 90 days; this is a behavioural inactivity label, not contractual subscription churn.",
-      "evaluation_design": "Chronological point-in-time snapshots. Retention candidate selection uses the validation snapshot; final reported metrics use the later untouched test snapshot. Customers may recur across snapshots as in a real temporal scoring process."
+      "evaluation_design": "Chronological point-in-time snapshots. Retention candidate selection and conditional-revenue candidate selection use the validation snapshot; final reported metrics use the later untouched test snapshot. Customers may recur across snapshots as in a real temporal scoring process.",
+      "probability_note": "Unweighted classifiers are used so probability estimates are not deliberately distorted by class balancing. Brier score is compared with a constant development-prevalence prior.",
+      "historical_run_rate_baseline_definition": "max(0, net_revenue_180d \u00d7 label_days / feature_days)"
     },
     "scoring_model": {
       "retention_model": "regularized_logistic",
-      "conditional_revenue_model": "positive_future_revenue_conditional",
+      "conditional_revenue_model": "hist_gradient_boosting_log1p",
       "positive_revenue_training_rows": 4680,
       "training_snapshots": 3
     }
