@@ -87,6 +87,8 @@ def test_transaction_summaries_include_cohorts_markets_and_returns():
     assert result["country_performance"][0]["country"] in {"UK", "France"}
     assert result["cohort_retention"]
     assert result["customer_segments"]
+    assert result["monthly_product_demand"]
+    assert {row["stock_code"] for row in result["monthly_product_demand"]} == {"SKU-1", "SKU-2"}
 
 
 def test_monthly_forecast_uses_rolling_origin_validation():

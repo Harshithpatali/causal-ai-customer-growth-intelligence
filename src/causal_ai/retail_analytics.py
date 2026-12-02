@@ -207,6 +207,15 @@ def summarize_transactions(transactions: pd.DataFrame) -> dict[str, Any]:
         products["refund_value"] / products["gross_revenue"],
         0.0,
     )
+    top_product_codes = products.head(10)["stock_code"].tolist()
+    demand_rows = frame.loc[
+        frame["stock_code"].isin(top_product_codes) & frame["quantity"].gt(0)
+    ].copy()
+    product_monthly_demand = (
+        demand_rows.groupby(["stock_code", "description", "month"], as_index=False)
+        .agg(units_sold=("quantity", "sum"))
+        .sort_values(["stock_code", "month"])
+    )
     countries = (
         frame.groupby("country", dropna=False, as_index=False)
         .agg(
@@ -348,6 +357,7 @@ def summarize_transactions(transactions: pd.DataFrame) -> dict[str, Any]:
         "kpis": kpis,
         "monthly_sales": monthly.to_dict(orient="records"),
         "top_products_by_net_sales": products.to_dict(orient="records"),
+        "monthly_product_demand": product_monthly_demand.to_dict(orient="records"),
         "country_performance": countries.to_dict(orient="records"),
         "customer_segments": segments.to_dict(orient="records"),
         "cohort_retention": cohort_rows,
@@ -430,3 +440,83 @@ def forecast_monthly_revenue(monthly_sales, horizon: int = 3) -> dict[str, Any]:
         "history_months": int(len(values)),
         "interval_note": "Indicative 80% residual band from a very small rolling-origin backtest; not a calibrated prediction interval.",
     }
+
+
+def forecast_product_demand(monthly_product_demand, horizon: int = 3) -> list[dict[str, Any]]:
+    """Forecast next-month SKU demand using small rolling-origin baseline tests.
+
+    Only positive quantities are treated as demand. The selected method is the
+    lower-MAE option between a trailing-three-month mean and a linear trend.
+    Results are short-horizon planning estimates, not a stock-out-adjusted model.
+    """
+    frame = pd.DataFrame(monthly_product_demand)
+    required = {"stock_code", "description", "month", "units_sold"}
+    if not required.issubset(frame.columns) or frame.empty:
+        return []
+    if horizon < 1:
+        raise ValueError("Forecast horizon must be positive")
+
+    results = []
+    for (stock_code, description), group in frame.groupby(
+        ["stock_code", "description"], dropna=False
+    ):
+        try:
+            periods = pd.PeriodIndex(
+                pd.to_datetime(group["month"]).dt.to_period("M"), freq="M"
+            )
+            units = pd.to_numeric(group["units_sold"], errors="coerce").to_numpy(float)
+        except (TypeError, ValueError):
+            continue
+        series = pd.Series(units, index=periods).groupby(level=0).sum().sort_index()
+        if len(series) == 0:
+            continue
+        full_index = pd.period_range(series.index.min(), series.index.max(), freq="M")
+        series = series.reindex(full_index, fill_value=0.0)
+        values = series.to_numpy(dtype=float)
+        if len(values) < 6 or not np.isfinite(values).all():
+            continue
+
+        errors = {"trailing_3_month_mean": [], "linear_trend": []}
+        for origin in range(max(4, len(values) - 3), len(values)):
+            train = values[:origin]
+            actual = values[origin]
+            errors["trailing_3_month_mean"].append(actual - float(np.mean(train[-3:])))
+            trend = np.polyfit(np.arange(len(train)), train, 1)
+            errors["linear_trend"].append(actual - float(np.polyval(trend, len(train))))
+        candidate_mae = {
+            name: float(np.mean(np.abs(np.asarray(residuals, dtype=float))))
+            for name, residuals in errors.items()
+        }
+        selected = min(candidate_mae, key=candidate_mae.get)
+        residuals = np.asarray(errors[selected], dtype=float)
+        spread = (
+            float(np.std(residuals, ddof=1))
+            if len(residuals) > 1 else float(abs(residuals[0]))
+        )
+
+        forecast = []
+        last = series.index[-1]
+        for step in range(1, horizon + 1):
+            if selected == "trailing_3_month_mean":
+                point = float(np.mean(values[-3:]))
+            else:
+                trend = np.polyfit(np.arange(len(values)), values, 1)
+                point = float(np.polyval(trend, len(values) - 1 + step))
+            point = max(0.0, point)
+            width = 1.28 * spread
+            forecast.append({
+                "month": str(last + step),
+                "forecast_units": point,
+                "lower_80": max(0.0, point - width),
+                "upper_80": max(0.0, point + width),
+            })
+        results.append({
+            "stock_code": str(stock_code),
+            "description": str(description),
+            "selected_method": selected,
+            "validation_mae_units": candidate_mae[selected],
+            "validation_periods": int(len(residuals)),
+            "forecast": forecast,
+            "interval_note": "Indicative residual band from a small rolling-origin backtest; not a stock-out-adjusted or calibrated prediction interval.",
+        })
+    return results

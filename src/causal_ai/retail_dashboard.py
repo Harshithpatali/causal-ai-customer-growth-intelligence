@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 from io import BytesIO
@@ -16,6 +17,7 @@ if str(ROOT / "src") not in sys.path:
 
 from causal_ai.retail_analytics import (
     forecast_monthly_revenue,
+    forecast_product_demand,
     normalize_uploaded_transactions,
     profile_dataframe,
     suggest_column_mapping,
@@ -43,8 +45,12 @@ STAGES = [
 def _money(value, currency="GBP"):
     if value is None or pd.isna(value):
         return "—"
-    symbol = "£" if currency == "GBP" else currency + " "
-    return symbol + format(float(value), ",.2f")
+    formatted = format(float(value), ",.2f")
+    symbols = {"GBP": "£", "USD": "$", "EUR": "€", "INR": "₹", "CAD": "C$", "AUD": "A$"}
+    if currency == "Source currency":
+        return f"{formatted} (source currency)"
+    return symbols.get(currency, currency + " ") + formatted
+
 
 
 def _pct(value):
@@ -80,29 +86,34 @@ def _reference_analytics(report):
     baseline = report["historical_commercial_baseline"]
     commercial = report.get("commercial_analytics", {})
     source = report["dataset"]
-    kpis = {
+    # The headline KPIs and monthly/product charts all use the same full-history
+    # transaction aggregation. The 180-day model window remains separate in the
+    # model-validation section of Stage 4.
+    kpis = dict(commercial.get("kpis", {}))
+    kpis.update({
         "rows": source.get("valid_customer_transaction_lines"),
         "customers": source.get("unique_customers"),
         "invoices": source.get("unique_invoices"),
         "products": source.get("unique_products"),
-        "gross_sales": baseline.get("gross_sales"),
-        "net_sales": baseline.get("net_sales_after_returns"),
-        "refund_value": baseline.get("refund_value"),
-        "refund_share": baseline.get("refund_share_of_gross_sales"),
-        "average_positive_invoice": baseline.get("average_positive_net_invoice_value"),
-        "repeat_customer_share": baseline.get("historical_repeat_customer_share"),
-        "average_customer_net_revenue": baseline.get("mean_all_time_net_revenue_per_scored_customer"),
         "date_start": source.get("date_min"),
         "date_end": source.get("date_max"),
-        "period_days": max(
-            1,
-            (pd.Timestamp(source.get("date_max")) - pd.Timestamp(source.get("date_min"))).days + 1,
-        ),
-    }
+    })
+    kpis.setdefault("gross_sales", baseline.get("gross_sales"))
+    kpis.setdefault("net_sales", baseline.get("net_sales_after_returns"))
+    kpis.setdefault("refund_value", baseline.get("refund_value"))
+    kpis.setdefault("refund_share", baseline.get("refund_share_of_gross_sales"))
+    kpis.setdefault("average_positive_invoice", baseline.get("average_positive_net_invoice_value"))
+    kpis.setdefault("repeat_customer_share", baseline.get("historical_repeat_customer_share"))
+    kpis.setdefault("average_customer_net_revenue", baseline.get("mean_all_time_net_revenue_per_scored_customer"))
+    kpis.setdefault(
+        "period_days",
+        max(1, (pd.Timestamp(source.get("date_max")) - pd.Timestamp(source.get("date_min"))).days + 1),
+    )
     return {
         "kpis": kpis,
-        "monthly_sales": baseline.get("monthly_sales", []),
-        "top_products_by_net_sales": baseline.get("top_products_by_net_sales", []),
+        "monthly_sales": commercial.get("monthly_sales") or baseline.get("monthly_sales", []),
+        "top_products_by_net_sales": commercial.get("top_products_by_net_sales") or baseline.get("top_products_by_net_sales", []),
+        "monthly_product_demand": commercial.get("monthly_product_demand", []),
         "country_performance": commercial.get("country_performance", []),
         "customer_segments": commercial.get("customer_segments", []),
         "cohort_retention": commercial.get("cohort_retention", []),
@@ -111,7 +122,8 @@ def _reference_analytics(report):
     }
 
 
-def _action_plan(analytics, forecast, model_evidence):
+
+def _action_plan(analytics, forecast, model_evidence, currency):
     kpis = analytics["kpis"]
     actions = []
     refund_share = kpis.get("refund_share")
@@ -157,7 +169,7 @@ def _action_plan(analytics, forecast, model_evidence):
     if forecast.get("available"):
         actions.append({
             "priority": "Medium",
-            "finding": f"The selected baseline forecast is {forecast.get('selected_method')} with rolling-origin MAE {_money(forecast.get('validation_mae'))}.",
+            "finding": f"The selected baseline forecast is {forecast.get('selected_method')} with rolling-origin MAE {_money(forecast.get('validation_mae'), currency)}.",
             "action": "Use the short-horizon forecast for capacity discussion only; compare it with actuals monthly and refresh the backtest.",
             "kpi": "Monthly forecast MAE and forecast bias",
             "evidence": "Baseline forecast with small backtest",
@@ -288,6 +300,11 @@ def _render_insights(analytics, currency):
     cols2[1].metric("Products", _num(kpis.get("products")))
     cols2[2].metric("Average positive order", _money(kpis.get("average_positive_invoice"), currency))
     cols2[3].metric("Repeat customer share", _pct(kpis.get("repeat_customer_share")))
+    st.metric(
+        "Historical net sales per identified customer",
+        _money(kpis.get("average_customer_net_revenue"), currency),
+    )
+    st.caption("Historical customer sales are a value proxy, not lifetime contribution value or a forecast of future customer profit.")
 
     monthly = pd.DataFrame(analytics.get("monthly_sales", []))
     st.subheader("Monthly revenue and order trend")
@@ -323,6 +340,7 @@ def _render_insights(analytics, currency):
         st.dataframe(segments, use_container_width=True, hide_index=True)
 
 
+
 def _render_statistics(analytics):
     st.header("3. Statistical analysis")
     st.write("Separate descriptive patterns and statistical associations from claims about what caused a business outcome.")
@@ -355,17 +373,39 @@ def _render_forecasting(analytics, forecast, model_evidence, currency, is_refere
     st.write("Forecasts are estimates with measurable error, not guaranteed outcomes.")
     if forecast.get("available"):
         a, b, c = st.columns(3)
-        a.metric("Selected baseline", forecast["selected_method"].replace("_", " ").title())
+        a.metric("Selected revenue baseline", forecast["selected_method"].replace("_", " ").title())
         b.metric("Rolling-origin MAE", _money(forecast.get("validation_mae"), currency))
         c.metric("Validation periods", _num(forecast.get("validation_periods")))
         forecast_frame = pd.DataFrame(forecast["forecast"])
         st.subheader("Next three monthly net-sales estimates")
         st.dataframe(forecast_frame, use_container_width=True, hide_index=True)
-        plot = forecast_frame.set_index("month")[["forecast_net_revenue", "lower_80", "upper_80"]]
-        st.line_chart(plot)
+        st.line_chart(forecast_frame.set_index("month")[["forecast_net_revenue", "lower_80", "upper_80"]])
         st.caption(forecast.get("interval_note", ""))
     else:
         st.info(forecast.get("reason", "Not enough history to produce a monthly forecast."))
+
+    product_forecasts = forecast.get("product_demand", [])
+    st.subheader("SKU-level demand forecast")
+    if product_forecasts:
+        rows = []
+        for item in product_forecasts:
+            first = item["forecast"][0]
+            rows.append({
+                "SKU": item["stock_code"],
+                "Product": item["description"],
+                "Method": item["selected_method"],
+                "Rolling-origin MAE (units)": item["validation_mae_units"],
+                "Next month": first["month"],
+                "Forecast units": first["forecast_units"],
+                "Indicative lower": first["lower_80"],
+                "Indicative upper": first["upper_80"],
+            })
+        demand_frame = pd.DataFrame(rows)
+        st.dataframe(demand_frame, use_container_width=True, hide_index=True)
+        st.bar_chart(demand_frame.set_index("SKU")["Forecast units"])
+        st.caption(product_forecasts[0].get("interval_note", ""))
+    else:
+        st.info("SKU-level demand forecasts need a product field and at least six months of monthly unit history.")
 
     if is_reference and model_evidence:
         st.divider()
@@ -373,12 +413,12 @@ def _render_forecasting(analytics, forecast, model_evidence, currency, is_refere
         ret = model_evidence.get("retention", {})
         rev = model_evidence.get("revenue", {})
         a, b, c, d = st.columns(4)
-        a.metric("Retention average precision", f"{ret.get('average_precision', float('nan')):.3f}")
-        b.metric("Retention ROC-AUC", f"{ret.get('roc_auc', float('nan')):.3f}")
+        a.metric("Inactivity average precision", f"{ret.get('average_precision', float('nan')):.3f}")
+        b.metric("Inactivity ROC-AUC", f"{ret.get('roc_auc', float('nan')):.3f}")
         c.metric("Probability calibration gap", _pct(ret.get("calibration_gap")))
         d.metric("Revenue MAE", _money(rev.get("mae"), currency))
         st.caption(
-            "The 90-day target is no positive-net purchase in the next 90 days: a behavioural inactivity proxy, not contractual churn. Revenue is signed net sales, not contribution or profit."
+            "The 90-day target is no positive-net purchase in the next 90 days: a behavioural inactivity proxy, not contractual churn. Revenue is signed net sales, not contribution or profit. Actual customer lifetime value cannot be inferred without costs and longer, complete customer histories."
         )
         if not model_evidence.get("recommendations_pass_predictive_benchmarks", False):
             st.error(
@@ -390,13 +430,14 @@ def _render_forecasting(analytics, forecast, model_evidence, currency, is_refere
             )
     else:
         st.info(
-            "For an uploaded company file, this version produces a transparent monthly revenue baseline. Customer churn, purchase propensity and customer lifetime value need suitable customer history, a defined future label and a separate time-based model validation."
+            "For uploaded company data, this version produces revenue and SKU-demand baseline forecasts. Customer purchase/churn models need customer history, a defined future label and separate time-based validation. Customer lifetime value also needs cost and longer-term contribution data."
         )
 
 
-def _render_optimization(analytics, currency):
+
+def _render_optimization(analytics, forecast, currency):
     st.header("5. Optimization & planning")
-    st.write("Use transparent operational inputs. Scenario outputs are not observed profit or causal campaign effects.")
+    st.write("Use forecast demand and transparent operational inputs. Scenario outputs are not observed profit or causal campaign effects.")
     products = pd.DataFrame(analytics.get("top_products_by_net_sales", []))
     kpis = analytics["kpis"]
     if not products.empty and "units_sold" in products:
@@ -404,16 +445,29 @@ def _render_optimization(analytics, currency):
         selected = st.selectbox("Product for reorder scenario", names)
         product = products.loc[products["description"].astype(str).eq(selected)].iloc[0]
         period_days = max(1, int(kpis.get("period_days") or 1))
-        daily_demand = float(product.get("units_sold", 0) or 0) / period_days
+        historical_daily_demand = float(product.get("units_sold", 0) or 0) / period_days
+        item_forecast = next(
+            (item for item in forecast.get("product_demand", [])
+             if str(item.get("stock_code")) == str(product.get("stock_code"))),
+            None,
+        )
+        if item_forecast and item_forecast.get("forecast"):
+            first = item_forecast["forecast"][0]
+            forecast_month_days = pd.Period(first["month"], freq="M").days_in_month
+            daily_demand = float(first["forecast_units"]) / max(1, forecast_month_days)
+            demand_basis = f"SKU forecast for {first['month']}"
+        else:
+            daily_demand = historical_daily_demand
+            demand_basis = f"historical average over {period_days} days"
         left, middle, right = st.columns(3)
         lead_days = left.number_input("Supplier lead time (days)", min_value=1, max_value=180, value=14)
         safety_days = middle.number_input("Safety stock (days)", min_value=0, max_value=90, value=7)
         on_hand = right.number_input("Current on-hand units", min_value=0, value=0, step=1)
         reorder_point = daily_demand * (lead_days + safety_days)
-        suggested = max(0, int(round(reorder_point - on_hand)))
+        suggested = max(0, int(math.ceil(reorder_point)) - int(on_hand))
         st.metric("Indicative reorder quantity", _num(suggested))
         st.caption(
-            f"Based on {daily_demand:.2f} observed units/day over {period_days} days. Does not include supplier minimums, open purchase orders, stock-outs or target service levels."
+            f"Demand basis: {demand_basis} ({daily_demand:.2f} units/day). Excludes stock-outs, open purchase orders, supplier minimums, demand seasonality, service-level targets and lead-time uncertainty."
         )
     else:
         st.info("Product demand planning requires product and quantity fields.")
@@ -434,7 +488,8 @@ def _render_optimization(analytics, currency):
     )
 
 
-def _render_action_plan(analytics, forecast, model_evidence, dataset_name):
+
+def _render_action_plan(analytics, forecast, model_evidence, dataset_name, currency):
     st.header("6. Business action plan")
     st.write("Prioritize actions by the quality of the evidence, the business risk and the next measurement needed.")
     limits = [
@@ -443,7 +498,7 @@ def _render_action_plan(analytics, forecast, model_evidence, dataset_name):
         "Marketing spend, treatment assignment, offer exposure and acquisition cost are unavailable.",
         "The 90-day no-purchase target is a behavioural inactivity proxy, not contractual churn.",
     ]
-    actions = _action_plan(analytics, forecast, model_evidence)
+    actions = _action_plan(analytics, forecast, model_evidence, currency)
     action_frame = pd.DataFrame(actions)
     st.dataframe(action_frame, use_container_width=True, hide_index=True)
     with st.expander("Evidence boundaries and data required for better decisions"):
@@ -495,6 +550,7 @@ def _render_action_plan(analytics, forecast, model_evidence, dataset_name):
             model_evidence=model_evidence,
             action_plan=actions,
             evidence_limits=limits,
+            product_demand_forecast=forecast.get('product_demand', []),
         )
         with st.spinner("Writing the stakeholder explanation from aggregate evidence..."):
             try:
@@ -546,9 +602,17 @@ def run_dashboard():
     stage = st.sidebar.radio("Business workflow", STAGES, index=0)
     uploaded_file = st.sidebar.file_uploader(
         "Use company data instead",
-        type=["csv", "xlsx", "xls"],
+        type=["csv", "xlsx"],
         help="CSV or Excel transaction data. Data is analysed in memory for this session.",
     )
+    currency = "GBP"
+    if uploaded_file is not None:
+        currency = st.sidebar.selectbox(
+            "Currency displayed",
+            ["Source currency", "GBP", "USD", "EUR", "INR"],
+            index=0,
+            key="retail_upload_currency",
+        )
     raw_frame = None
     profile = None
     if uploaded_file is not None:
@@ -583,7 +647,6 @@ def run_dashboard():
             profile["transaction_audit"] = audit
             analytics = summarize_transactions(normalized)
             dataset_name = uploaded_file.name
-            currency = "Use source currency"
             is_reference = False
             model_evidence = {}
         except Exception as exc:
@@ -616,6 +679,9 @@ def run_dashboard():
             ),
         }
     forecast = forecast_monthly_revenue(analytics.get("monthly_sales", []), horizon=3)
+    forecast["product_demand"] = forecast_product_demand(
+        analytics.get("monthly_product_demand", []), horizon=3
+    )
     st.title("Customer Profit Intelligence")
     st.caption(
         f"{dataset_name} · {STAGES.index(stage) + 1}/6 · "
@@ -630,9 +696,9 @@ def run_dashboard():
     elif stage == STAGES[3]:
         _render_forecasting(analytics, forecast, model_evidence, currency, is_reference)
     elif stage == STAGES[4]:
-        _render_optimization(analytics, currency)
+        _render_optimization(analytics, forecast, currency)
     elif stage == STAGES[5]:
-        _render_action_plan(analytics, forecast, model_evidence, dataset_name)
+        _render_action_plan(analytics, forecast, model_evidence, dataset_name, currency)
 
     if uploaded_file is not None and stage != STAGES[0]:
         with st.expander("Uploaded dataset profile and column mapping"):

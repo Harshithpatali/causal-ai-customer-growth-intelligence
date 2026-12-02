@@ -6,11 +6,11 @@ An end-to-end retail analytics and decision-support project built around the **U
 
 | Stage | Business question | Current deliverables |
 |---|---|---|
-| 1. Data understanding & quality | Can we trust the data? | CSV/XLSX upload, schema mapping, missing values, duplicates, data types, invalid dates/revenue and return-line checks |
+| 1. Data understanding & quality | Can we trust the data? | CSV/XLSX upload, schema mapping, missing values, duplicates, data types, IQR outlier flags, invalid dates/revenue and return-line checks |
 | 2. Business insights | What happened? | Gross/net sales, refunds, monthly trends, products, markets and repeat-customer profile |
 | 3. Statistical analysis | What patterns are present, and how strong is the evidence? | Cohort retention, monthly correlations and monotonic trend tests, with explicit non-causal interpretation |
-| 4. Forecasting & prediction | What may happen next? | Three-month revenue baseline selected by a small rolling-origin backtest; UCI customer inactivity and revenue model validation |
-| 5. Optimization & planning | What should we plan for? | Demand-based reorder scenario and discount break-even arithmetic with user-supplied assumptions |
+| 4. Forecasting & prediction | What may happen next? | Three-month net-sales baseline, SKU-level demand forecasts with rolling-origin baseline checks, and UCI customer inactivity/revenue model validation |
+| 5. Optimization & planning | What should we plan for? | Forecast-based reorder scenario and discount break-even arithmetic with user-supplied assumptions |
 | 6. Business action plan | What should happen now? | Prioritized actions, KPIs, evidence labels, limitations and a Groq-generated stakeholder explanation |
 
 The main Streamlit application now opens directly into this six-stage retail workspace. The older Hillstrom research dashboard pages were removed from the main navigation so they do not compete with the UCI retail product.

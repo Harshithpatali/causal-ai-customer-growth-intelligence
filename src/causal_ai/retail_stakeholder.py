@@ -28,6 +28,7 @@ def build_stakeholder_context(
     model_evidence: dict[str, Any],
     action_plan,
     evidence_limits,
+    product_demand_forecast=None,
 ) -> dict[str, Any]:
     """Whitelist aggregate evidence; never pass transaction or customer-level rows."""
     context = {
@@ -69,6 +70,16 @@ def build_stakeholder_context(
             "validation_mae": _finite(forecast.get("validation_mae")),
             "periods": list(forecast.get("forecast", []))[:3],
         },
+        "product_demand_forecast": [
+            {
+                "product": str(item.get("description", item.get("stock_code", "Unknown")))[:80],
+                "sku": str(item.get("stock_code", ""))[:40],
+                "method": str(item.get("selected_method", "")),
+                "validation_mae_units": _finite(item.get("validation_mae_units")),
+                "next_period": list(item.get("forecast", []))[:2],
+            }
+            for item in list(product_demand_forecast or [])[:5]
+        ],
         "model_evidence": {
             key: _finite(value) for key, value in model_evidence.items()
         },

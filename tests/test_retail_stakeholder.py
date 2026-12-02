@@ -26,12 +26,20 @@ def test_stakeholder_context_is_compact_and_aggregate_only():
             "evidence": "Holdout",
         }],
         evidence_limits=["No COGS"],
+        product_demand_forecast=[{
+            "stock_code": "SKU-1",
+            "description": "Widget",
+            "selected_method": "trailing_3_month_mean",
+            "validation_mae_units": 2.0,
+            "forecast": [{"month": "2024-02", "forecast_units": 8.0}],
+        }],
     )
     serialized = json.dumps(context)
     assert len(serialized) <= MAX_CONTEXT_CHARS
     assert "customer_id" not in serialized
     assert "customer_scores" not in serialized
     assert "Widget" in serialized
+    assert "product_demand_forecast" in serialized
 
 
 def test_groq_explanation_requires_an_api_key():
