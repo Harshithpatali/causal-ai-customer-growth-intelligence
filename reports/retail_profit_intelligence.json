@@ -5669,6 +5669,159 @@
       },
       "contribution": {
         "selected_model": "historical_run_rate",
+        "validation_metrics": {
+          "zero_baseline": {
+            "mean_fold_mae": 113.13139184750982,
+            "fold_count": 4
+          },
+          "mean_baseline": {
+            "mean_fold_mae": 164.60939728082127,
+            "fold_count": 4
+          },
+          "historical_run_rate": {
+            "mean_fold_mae": 106.76838835623218,
+            "fold_count": 4
+          },
+          "hist_gradient_boosting": {
+            "mean_fold_mae": 107.34413880475661,
+            "fold_count": 4
+          }
+        },
+        "validation_fold_diagnostics": [
+          {
+            "validation_snapshot": "2010-08-28",
+            "target_distribution": {
+              "n": 3378,
+              "zero_share": 0.4218472468916519,
+              "positive_share": 0.5586145648312612,
+              "negative_share": 0.019538188277087035,
+              "mean": 159.76844605082974,
+              "median": 38.9768476206589,
+              "p10": 0.0,
+              "p90": 355.0653547674885,
+              "p95": 572.1577937095444,
+              "p99": 1673.7181055872334,
+              "top_one_percent_positive_contribution_share": 0.23018861194306622
+            },
+            "historical_run_rate": {
+              "n": 3378,
+              "mae": 135.18054036064763,
+              "mean_actual": 159.76844605082974,
+              "mean_predicted": 115.43463746652922,
+              "bias": -44.33380858430051
+            },
+            "hist_gradient_boosting": {
+              "n": 3378,
+              "mae": 175.92230998358815,
+              "mean_actual": 159.76844605082974,
+              "mean_predicted": 0.011686888669033578,
+              "bias": -159.7567591621607
+            }
+          },
+          {
+            "validation_snapshot": "2010-11-26",
+            "target_distribution": {
+              "n": 4297,
+              "zero_share": 0.6467302769373982,
+              "positive_share": 0.3318594368163835,
+              "negative_share": 0.021410286246218293,
+              "mean": 96.02070090653362,
+              "median": 0.0,
+              "p10": 0.0,
+              "p90": 227.26270554099963,
+              "p95": 417.9221204009368,
+              "p99": 1388.374653975441,
+              "top_one_percent_positive_contribution_share": 0.24444021632048402
+            },
+            "historical_run_rate": {
+              "n": 4297,
+              "mae": 115.70855726021327,
+              "mean_actual": 96.02070090653362,
+              "mean_predicted": 121.87453288919443,
+              "bias": 25.853831982660807
+            },
+            "hist_gradient_boosting": {
+              "n": 4297,
+              "mae": 111.01986615725775,
+              "mean_actual": 96.02070090653362,
+              "mean_predicted": 108.0296330174086,
+              "bias": 12.00893211087498
+            }
+          },
+          {
+            "validation_snapshot": "2011-02-24",
+            "target_distribution": {
+              "n": 4579,
+              "zero_share": 0.6483948460362524,
+              "positive_share": 0.3395937977724394,
+              "negative_share": 0.012011356191308145,
+              "mean": 74.19470879972032,
+              "median": 0.0,
+              "p10": 0.0,
+              "p90": 187.03437056950648,
+              "p95": 327.9596088031086,
+              "p99": 963.4093784554011,
+              "top_one_percent_positive_contribution_share": 0.2144054536224107
+            },
+            "historical_run_rate": {
+              "n": 4579,
+              "mae": 103.4509513644629,
+              "mean_actual": 74.19470879972032,
+              "mean_predicted": 121.34863130726026,
+              "bias": 47.153922507539946
+            },
+            "hist_gradient_boosting": {
+              "n": 4579,
+              "mae": 71.61321446324366,
+              "mean_actual": 74.19470879972032,
+              "mean_predicted": 19.133147579387234,
+              "bias": -55.06156122033308
+            }
+          },
+          {
+            "validation_snapshot": "2011-05-25",
+            "target_distribution": {
+              "n": 4979,
+              "zero_share": 0.6639887527615987,
+              "positive_share": 0.31994376380799355,
+              "negative_share": 0.016067483430407713,
+              "mean": 79.67482875191067,
+              "median": 0.0,
+              "p10": 0.0,
+              "p90": 171.85461229086582,
+              "p95": 304.0299961214123,
+              "p99": 908.4334504004049,
+              "top_one_percent_positive_contribution_share": 0.29673448816664877
+            },
+            "historical_run_rate": {
+              "n": 4979,
+              "mae": 72.73350443960496,
+              "mean_actual": 79.67482875191067,
+              "mean_predicted": 84.63511848504665,
+              "bias": 4.96028973313598
+            },
+            "hist_gradient_boosting": {
+              "n": 4979,
+              "mae": 70.82116461493689,
+              "mean_actual": 79.67482875191067,
+              "mean_predicted": 18.971494706750082,
+              "bias": -60.70333404516059
+            }
+          }
+        ],
+        "holdout_target_distribution": {
+          "n": 5283,
+          "zero_share": 0.58603066439523,
+          "positive_share": 0.4001514291122468,
+          "negative_share": 0.013817906492523187,
+          "mean": 114.90329986799499,
+          "median": 0.0,
+          "p10": 0.0,
+          "p90": 252.0057552786733,
+          "p95": 412.92244721940926,
+          "p99": 1213.6485247890776,
+          "top_one_percent_positive_contribution_share": 0.2856515136673165
+        },
         "holdout_metrics": {
           "n": 5283,
           "mae": 87.86922438444313,
@@ -5699,6 +5852,7 @@
             "bias": -37.71869802888689
           }
         },
+        "model_selection_explanation": "Historical run-rate carries forward each customer's own recent observed contribution at the horizon scaling factor. The gradient-boosting regressor uses absolute-error loss, which targets a conditional median and can be conservative for a right-tailed customer contribution distribution. The development-fold target distributions and candidate errors are reported to test whether this explains the observed selection; the final holdout distribution is descriptive only.",
         "scenario_release_gate_passed": false
       },
       "operational_recommendations_enabled": false,
