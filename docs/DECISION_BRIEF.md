@@ -2,64 +2,57 @@
 
 ## Executive decision
 
-**The email campaign increased average customer spend in the randomized experiment. The current uplift-targeting model has not demonstrated that selecting customers is better than emailing everyone.**
+**The pooled email assignment increased average customer spend in this historical randomized experiment. The current uplift-targeting policies have not demonstrated superiority to emailing everyone.**
 
-**Decision:** Treat the positive average email effect as evidence about the tested campaign mixture in this historical experiment. Do not deploy the current customer-level ranking as a superior targeting policy. A fresh randomized policy test is needed before changing contact strategy.
+**Decision:** Do not deploy the customer-level ranking as a superior targeting policy. Retain email-everyone as the benchmark and run a pre-registered randomized policy experiment before changing contact allocation.
 
 ## The experiment
 
-The public 2008 Hillstrom / MineThatData Email Analytics Challenge contains 64,000 randomized customer records assigned to three approximately equal groups:
+The 2008 Hillstrom / MineThatData dataset contains `64,000` randomized observations across No E-Mail, Mens E-Mail and Womens E-Mail. The primary intention-to-treat contrast pools the two email creatives against no email. The pooled email assignment propensity is `2/3`; the control propensity is `1/3`.
 
-- **No E-Mail:** control group
-- **Mens E-Mail:** one email creative
-- **Womens E-Mail:** another email creative
+## Canonical average treatment effects
 
-The primary analysis pools the two email arms and compares assignment to either email with assignment to no email. Under this pooled design, the email assignment propensity is 2/3 and the control propensity is 1/3. The estimand is intention-to-treat: the effect of assignment, whether or not a customer opened or engaged with the email.
+All numeric values below are rendered from `reports/authoritative_results.json`. Rebuild that JSON before updating this brief; do not edit the figures manually.
 
-## Average treatment effect: what happened on average?
-
-The latest reproducible advanced-statistics report gives the following pooled email-versus-control estimates:
-
-| Outcome | Email group | No-email group | Average effect | 95% confidence interval |
+| Outcome | Email mean/rate | Control mean/rate | ATE | 95% confidence interval |
 |---|---:|---:|---:|---:|
-| Visit | 16.705% | 10.617% | +6.088 percentage points | [+5.544, +6.633] pp |
-| Conversion | 1.068% | 0.573% | +0.495 percentage points | [+0.355, +0.636] pp |
-| Spend per customer | $1.2496 | $0.6528 | +$0.5968 | [+$0.3762, +$0.8174] |
+| Visit | 16.7049% | 10.6167% | +6.0882 pp | [+5.5439, +6.6325] pp |
+| Conversion | 1.0681% | 0.5726% | +0.4955 pp | [+0.3548, +0.6361] pp |
+| Spend per customer | $1.2496 | $0.6528 | +$0.596796 | [+$0.376185, +$0.817407] |
 
-The spend p-value is approximately 1.15e-7. The AIPW spend estimate is +$0.5943 (95% CI +$0.3739 to +$0.8148), closely agreeing with the unadjusted randomized estimate. Baseline balance is strong: the largest absolute standardized mean difference is about 0.015.
+Cross-fitted AIPW spend ATE: **+$0.593880 per customer**. It is close to, but not identical with, the design-based difference-in-means estimate. Both are estimates of average spend, not profit.
 
-**Interpretation:** assignment to the pooled email treatment increased average spend in this sample. This is spend, not profit. The dataset does not record email delivery cost or contribution margin, and the experiment is historical rather than a forecast of current campaign performance.
+## Targeting decision
 
-## Targeting: did the model improve on emailing everyone?
+The canonical registry records five repeated seeds and five cross-fitting folds. Across the evaluated contact-budget and learner grid, no tested policy has a positive lower 95% confidence bound versus email-everyone under either IPW or DR evaluation.
 
-Average treatment effect and targeting performance answer different questions. A positive average effect says that email helped on average. It does not show that the model can correctly rank which customers benefit most.
+Repeated splits reuse the same experiment. Cross-fit intervals condition on out-of-fold predictions and omit full model-selection uncertainty. They are not external replications.
 
-The current five-fold cross-fitted evaluation evaluates T-, S-, X- and R-learners and a consensus rank policy at contact budgets from 10% to 100%. Across the tested learner/budget grid, **no policy has a positive lower 95% confidence bound versus emailing everyone** under either the IPW or doubly-robust comparison. At the 66.7% budget, all learned policies have negative estimated policy-value differences versus email-everyone; several of their paired intervals exclude zero in the negative direction.
+**Decision:** the current targeting model is not approved as a replacement for email-everyone. A new randomized test is required before operational rollout.
 
-The five repeated-seed holdouts are sensitivity analyses on partitions of the same 64,000 records, not five independent experiments. The current reconciled reports, not older single-seed snapshots, should be used when describing model performance.
+## Spend prediction is not uplift validation
 
-**Decision:** the current targeting model is not approved as a replacement for email-everyone. Preserve the incumbent as the benchmark and run a pre-registered randomized policy experiment before changing contact allocation.
+The canonical snapshot records:
+- Training-mean baseline MAE: **$2.122388**; hurdle model MAE: **$2.061481** (2.87% lower).
+- Baseline RMSE: **$15.475920**; model RMSE: **$15.477362** (marginally worse).
+- Model R-squared: **−0.000188**.
+- Nominal conformal interval coverage: **90%**; empirical marginal coverage: **90.08%**.
 
-## Prediction diagnostics are not targeting proof
+This is weak outcome prediction and does not validate individual treatment effects or uplift ranking.
 
-The latest separate one-period spend prediction report shows MAE **2.0615** versus **2.1224** for the training-mean baseline (about 2.87% lower), but RMSE is **15.4774** versus **15.4759** (slightly worse) and R-squared is **-0.00019**. This is not a convincing predictive improvement. Split-conformal intervals achieved 90.08% empirical marginal coverage against a 90% nominal target; this is not a subgroup-specific guarantee.
+## Business implications and next action
 
-These prediction metrics do not validate CATE estimates or uplift ranking. Predicting who spends is not the same as predicting whose spending changes because of treatment.
+The data contain no observed email delivery cost or product contribution margin. Any net-contribution figure is a scenario result based on user-supplied assumptions, not realized profit.
 
-## Recommended next action
+1. Keep the ATE and policy-value questions separate.
+2. Obtain actual contact costs and contribution-margin data.
+3. Pre-register a targeted-policy versus email-everyone versus no-email randomized test.
+4. Specify the primary outcome, guardrails, eligibility, sample size and stopping rule before launch.
+5. Evaluate the policy on an untouched randomized sample.
 
-1. Keep the average treatment effect and the targeting-policy result separate in all stakeholder communication.
-2. Obtain actual contact costs and contribution margins before making profitability claims.
-3. Pre-register a new randomized policy test: targeted policy versus email-everyone versus no-email.
-4. Define the primary outcome, guardrails, sample size, eligibility rules and stopping rule before launch.
-5. Evaluate policy value on a randomized holdout and report uncertainty; do not select the policy on the same data used to train it.
+## Identification and scope
 
-## Stakeholder handoff
+The primary ATE relies on the upstream randomization, consistency, positivity, no interference and correct outcome measurement. Only pre-treatment covariates are used in uplift features. Individual potential outcomes are not observed. The project does not claim client delivery or production deployment.
 
-The intended decision owner is a CRM / lifecycle marketing lead. Before an operational decision, confirm campaign cost, contribution margin, eligible audience, contact capacity and customer-contact frequency limits. This portfolio project does not claim client delivery, employment on a marketing team or external stakeholder sign-off.
-
-## Source and limitations
-
-The source is the public historical Hillstrom randomized email experiment. Individual customer treatment effects are not directly observed. The analysis relies on correct assignment and outcome records, consistency, positivity and no interference. Balance diagnostics are reassuring but cannot prove every randomization assumption. Opens, clicks and visits are post-treatment variables and are not adjustment covariates for the total assignment effect.
-
-**Source of truth:** [Canonical results snapshot](../reports/authoritative_results.json), [source hierarchy and interpretation](../reports/SOURCE_OF_TRUTH.md), and [full evaluation report](../reports/full_evaluation.md).
+**Methodology and limitations:** [Identification, validation and limitations](../reports/IDENTIFICATION_AND_LIMITATIONS.md).  
+**Source hierarchy:** [Results source of truth](../reports/SOURCE_OF_TRUTH.md).
