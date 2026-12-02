@@ -1,112 +1,90 @@
-# Retail Growth & Contribution Intelligence
+# Retail Growth & Profit Intelligence
 
-A reproducible, production-inspired **Data Science portfolio case study** built on the public UCI Online Retail II dataset. It demonstrates how a retail analytics team can move from data quality and commercial diagnostics to temporal prediction, unit-economics scenarios, operational planning and evidence-governed recommendations. It is not presented as a live company deployment.
+A business-first data science case study built on **UCI Online Retail II** (dataset 502). The goal is to turn more than one million historical retail transaction lines into defensible commercial insight: understand what happened, identify revenue leakage, estimate what may happen next, and prioritize decisions that can improve commercial performance.
 
-**No private company data is required to run the portfolio.** Observed customer, invoice, product, date, quantity and sales events come from UCI. Because the source has no COGS or operating-cost fields, the portfolio includes a separate, deterministic financial scenario layer with clearly documented assumptions. Simulated contribution is never labelled actual company profit, and its model metrics cannot enable operational recommendations.
+> **Evidence first:** Online Retail II provides invoice, product, date, quantity, unit price, customer and country fields. It does not provide product costs, inventory positions, campaign exposure, marketing spend or randomized interventions. This project therefore reports observed sales and returns, not company profit; purchase propensity, not treatment uplift; and sales velocity, not stock availability. Financial scenarios are explicitly assumption-based.
 
-## Six-stage business workflow
+## Business questions
 
-| Stage | Business question | Current deliverables |
+| Workstream | Business question | Output |
 |---|---|---|
-| 1. Data understanding & quality | Can we trust the data? | CSV/XLSX upload, schema mapping, missing values, duplicates, data types, IQR outlier flags, invalid dates/revenue and return-line checks |
-| 2. Business insights | What happened? | Gross/net sales, refunds, monthly trends, products, markets and repeat-customer profile |
-| 3. Statistical analysis | What patterns are present, and how strong is the evidence? | Cohort retention, monthly correlations and monotonic trend tests, with explicit non-causal interpretation |
-| 4. Forecasting & prediction | What may happen next? | Three-month net-sales baseline, SKU-level demand forecasts, UCI behavioural model validation, and scenario-conditioned purchase/contribution model evaluation with time-based holdout checks |
-| 5. Optimization & planning | What should we plan for? | Conservative/base/upside contribution sensitivity, forecast-based reorder scenario and discount break-even arithmetic; every assumed input is labelled |
-| 6. Business action plan | What should happen now? | Prioritized actions, KPIs, evidence labels, limitations and a Groq-generated stakeholder explanation |
+| Commercial performance | Where does revenue come from, and where is it lost? | Gross/net sales, refunds, order value, market and product mix |
+| Customer intelligence | Which customers are active, repeat, valuable or becoming inactive? | RFM-style features, cohorts, repeat-purchase/inactivity probability |
+| Product intelligence | Which products drive sales and returns? | SKU performance, units, return exposure and demand |
+| Forecasting | What level of sales or demand might be expected? | Backtested monthly net-sales and product-demand forecasts |
+| Decision science | Which actions are worth investigating first? | Evidence-labelled actions, break-even and scenario calculators |
+| Executive communication | How should a decision-maker interpret the results? | Groq-generated management narrative from bounded aggregate evidence |
 
-The main Streamlit application now opens directly into this six-stage retail workspace. The older Hillstrom research dashboard pages were removed from the main navigation so they do not compete with the UCI retail product.
+## Data
+
+The pipeline downloads the official UCI archive and extracts the workbook to `data/raw/online_retail_ii.xlsx`.
+
+Dataset citation: Chen, D. (2012). [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii), UCI Machine Learning Repository, dataset 502, [DOI: 10.24432/C5CG6D](https://doi.org/10.24432/C5CG6D), CC BY 4.0.
+
+Raw data, private uploads, customer-level scores and local model binaries are excluded from Git. Only code, tests, documentation and reviewed aggregate evidence belong in the public repository.
+
+## Analytical workflow
+
+1. **Ingest and validate.** Download the source, inspect data types/missingness/duplicates, normalize the schema, retain signed return/cancellation quantities and record exclusions.
+2. **Understand the business.** Reconcile gross sales, refund value and net sales; profile order/customer/product/country trends; identify concentration and return exposure.
+3. **Build customer features.** Construct point-in-time recency, frequency, monetary, return and product-diversity features. Keep customer identifiers out of model features.
+4. **Model responsibly.** Use time-ordered development/validation/test periods, compare against simple baselines, calibrate probabilities on development data only, and report ranking, calibration and error metrics.
+5. **Forecast with backtests.** Compare seasonal-naive and statistical/ML candidates using rolling-origin evaluation; report MAE/WAPE/bias and do not claim accuracy without a baseline comparison.
+6. **Translate evidence into decisions.** Rank opportunities by observed magnitude, confidence and feasibility. Gate financial/causal decisions on missing company cost and experiment data.
+7. **Communicate.** Groq is used only to explain an allow-listed aggregate evidence pack. Python calculations and release gates remain authoritative.
 
 ## Run locally
 
-~~~bash
+```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
+python -m pip install --upgrade pip
 pip install -r requirements-dev.txt
 python scripts/run_retail_profit_pipeline.py
 streamlit run app.py
-~~~
+```
 
-The pipeline downloads the official UCI workbook when it is not already present. It writes:
-- reports/retail_profit_intelligence.json — source profile, commercial metrics, model evaluation and evidence gates
-- reports/retail_customer_scores.csv — research/demo customer predictions; never sent to Groq
-- artifacts/retail_profit_models.joblib — local fitted model bundle; not committed
+The first pipeline run downloads the UCI workbook into `data/raw/`. A full Excel read and modelling run can require substantial memory and time. The command writes aggregate outputs under `reports/generated/` and model artefacts under `artifacts/local/` (both are git-ignored).
 
-The public-data workflow builds and validates the same report from GitHub Actions. The raw workbook and model bundle are not committed to the repository.
+## Groq management narrative
 
-## Portfolio mode: no company data required
+Groq is retained for executive-language synthesis only. Set `GROQ_API_KEY` and optionally `GROQ_MODEL` as environment variables or Streamlit secrets. The model receives aggregate summaries and evidence limitations; never raw transactions, customer identifiers or customer prediction rows.
 
-The public-data workflow automatically builds a financial scenario from observed UCI transactions. It creates conservative, base and upside operating-contribution estimates from fixed, deterministic assumptions for SKU COGS, returns recovery, fulfilment, payment, service and return handling. The app labels these as simulated scenarios. The same public customer/order/date/quantity/revenue events are retained; only cost fields are assumed.
+## Repository layout
 
-The base scenario also exercises the 180-day feature / 90-day outcome customer modelling workflow, expanding-window development folds and a later holdout. Purchase outcomes are observed in the public transactions. Contribution outcomes are calculated using assumed costs, so their holdout metrics measure fit to the scenario—not real-company financial forecast accuracy. The public scenario never enables customer targeting, budget allocation or production actions. See [the scenario methodology](docs/PUBLIC_ECONOMICS_SCENARIO.md).
+```text
+.
+├── app.py
+├── configs/
+├── data/
+│   ├── raw/                 # downloaded UCI workbook (git-ignored)
+│   ├── processed/           # local derived data (git-ignored)
+│   └── templates/           # empty schemas for future company integrations
+├── docs/                    # methodology, data contract and decision policy
+├── reports/
+│   └── generated/            # local run outputs (git-ignored)
+├── scripts/                  # reproducible CLI entry points
+├── src/causal_ai/            # ingestion, analytics, modelling and Groq narrative
+├── tests/                    # unit and integration checks
+└── .github/workflows/        # CI and reproducible public-data build
+```
 
-## Optional private company data integration
+## Decision guardrails
 
-In the sidebar, upload a finance-approved CSV or Excel workbook only when you have permission and a restricted environment. Map the transaction date and either:
-- a signed net revenue/amount column; or
-- quantity and unit price.
+- **Net sales are not profit.** Add finance-approved COGS, fulfilment, payment and service costs before measuring contribution.
+- **Prediction is not causation.** No randomized intervention exists in the UCI data. Do not interpret propensity or observational association as campaign uplift.
+- **Inactivity is not contractual churn.** A 90-day no-purchase target is a chosen behavioural proxy.
+- **Historical demand is not inventory availability.** No stock-on-hand/stockout history is present.
+- **Forecasts need baselines.** A model that does not beat a sensible seasonal/run-rate baseline should not be promoted.
+- **Do not publish identifiable customer scores.** Generated customer-level outputs are local-only.
 
-Customer ID, product/SKU, order/invoice and country/region are optional but enable richer analysis. The upload is processed in memory for the current Streamlit session. Do not upload confidential records to a publicly accessible deployment.
+## Development quality
 
-For an actual company deployment, use the separate private-company contract with product cost, fulfilment/payment/service costs, inventory on hand, supplier lead times, acquisition source, marketing cost and randomized treatment assignment. No populated company data is included in this public repository.
-
-## Groq stakeholder explanation
-
-Groq generates the management narrative only. Python remains the source of truth for calculations, statistical tests, forecasts, prediction metrics and recommendation rules.
-
-Configure secrets in Streamlit Community Cloud or environment variables:
-
-~~~toml
-GROQ_API_KEY = "your_groq_api_key"
-GROQ_MODEL = "openai/gpt-oss-120b"
-~~~
-
-The Groq request is deliberately bounded: it receives an allow-listed aggregate evidence pack, not transaction rows, customer identifiers or individual prediction scores. Monthly history, product/market summaries and action items are capped; prompt context is limited to 7,000 characters and generated output to 850 tokens. The narrative must distinguish observed results, statistical associations, forecasts and assumption-based scenarios. It must state failed predictive gates and missing evidence rather than invent business impact.
-
-## What this portfolio does—and does not—claim
-
-- The UCI transaction events are public observations; the financial cost layer is simulated and assumption-dependent.
-- Scenario contribution is not accounting profit, company-verified contribution or actual margin.
-- Scenario-model contribution MAE is not a production forecast-accuracy claim.
-- Purchase prediction is not treatment uplift. No campaign treatment, spend, contact cost or randomized offer assignment exists in UCI.
-- Inventory on hand and open purchase orders are not fabricated. The reorder calculator requires explicit operational inputs.
-- No company deployment, business uplift or realized cost saving is claimed.
-
-## Dataset and evidence boundaries
-
-**Dataset:** Chen, D. (2012). [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii), UCI Machine Learning Repository, dataset 502, CC BY 4.0. DOI: [10.24432/C5CG6D](https://doi.org/10.24432/C5CG6D).
-
-The source contains invoice and product identifiers, descriptions, dates, quantities, unit prices, customer IDs and countries. It includes cancellations and returns. Net sales are signed quantity multiplied by unit price.
-
-Important limitations:
-- The source does not contain COGS or fulfilment, payment and service costs. Net sales are not profit.
-- There is no acquisition spend, campaign exposure or randomized marketing assignment. The dataset cannot identify incremental campaign effects or price elasticity.
-- The 90-day no-purchase target is a behavioural inactivity proxy, not contractual churn.
-- Customer-level targeting remains disabled until predictive release checks pass.
-- A separate randomized company experiment is required to estimate incremental contribution from retention actions.
-- Reorder quantities, discount break-even values and lifetime economics depend on assumptions or company-provided inputs.
-
-See docs/RETAIL_COMPANY_DATA_CONTRACT.md, docs/RETAIL_RANDOMIZED_EXPERIMENT_PROTOCOL.md and reports/RETAIL_PROFIT_INTELLIGENCE.md for measurement requirements and methodology.
-
-## Development checks
-
-~~~bash
+```bash
 python -m compileall -q app.py src scripts tests
 pytest -q
 pip check
-~~~
+```
 
-
-## Separate historical research archive
-
-The earlier Hillstrom randomized email experiment is retained as a separate historical research archive; it is not part of the active UCI retail workflow. Its raw/processed data and automatic rebuild workflow have been removed from the active data paths. The archival notes are in [archive/hillstrom](archive/hillstrom/README.md); historical benchmark reports and the [authoritative results registry](reports/authoritative_results.json) remain available.
-
-
-## Company-specific prediction and contribution extension
-
-The UCI Online Retail II case remains the public reference. The company extension uses a separate cost-enriched order-line file at data/templates/company_transaction_lines_template.csv and optional inventory snapshot at data/templates/company_inventory_snapshot_template.csv.
-
-It validates currency, transaction keys and finance cost fields; calculates operating contribution using net revenue after discounts/refunds; creates 180-day point-in-time customer-history features; predicts 90-day repeat purchase and contribution; and evaluates models using expanding-window folds with a final later holdout. Scores remain diagnostic unless both purchase and contribution release gates pass. They are not causal treatment effects.
-
-For randomized retention economics, continue using data/templates/retail_retention_experiment_template.csv, which retains all assigned customers including non-purchasers. See docs/RETAIL_COMPANY_DATA_CONTRACT.md and reports/RETAIL_DATA_REQUIREMENTS.md for finance definitions and privacy requirements. Do not commit populated company files or customer scores to this public repository.
+See [methodology and evidence policy](docs/METHODOLOGY_AND_EVIDENCE.md), [company data contract](docs/RETAIL_COMPANY_DATA_CONTRACT.md), and [randomized experiment protocol](docs/RETAIL_RANDOMIZED_EXPERIMENT_PROTOCOL.md).
