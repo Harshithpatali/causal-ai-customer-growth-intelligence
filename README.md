@@ -79,3 +79,8 @@ python -m compileall -q app.py src scripts tests
 pytest -q
 pip check
 ~~~
+
+
+## Separate historical research archive
+
+The earlier Hillstrom randomized email experiment is retained as a separate research archive; it is not part of the UCI retail workflow or used to train the retail models. Its canonical metrics and evidence hierarchy remain available in the [authoritative results registry](reports/authoritative_results.json) and [results source of truth](reports/SOURCE_OF_TRUTH.md).
