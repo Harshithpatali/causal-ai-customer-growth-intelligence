@@ -605,7 +605,7 @@ def analyze_company_transactions(
         ),
         "return_line_share": float(transactions["quantity"].lt(0).mean()),
     })
-    return {"data_summary": data_summary, "model_report": model_report, "scores": scores}
+    return {"transactions": transactions, "data_summary": data_summary, "model_report": model_report, "scores": scores}
 
 
 def validate_inventory_snapshot(frame: pd.DataFrame) -> pd.DataFrame:

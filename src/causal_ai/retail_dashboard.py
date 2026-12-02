@@ -27,6 +27,11 @@ from causal_ai.retail_stakeholder import (
     build_stakeholder_context,
     generate_stakeholder_explanation,
 )
+from causal_ai.retail_company import (
+    analyze_company_transactions,
+    validate_company_transactions,
+    build_company_inventory_plan,
+)
 
 
 REPORT_PATH = ROOT / "reports" / "retail_profit_intelligence.json"
@@ -80,6 +85,20 @@ def _read_upload(uploaded_file):
     if not usable:
         raise ValueError("No non-empty worksheet was found in the workbook.")
     return pd.concat(usable, ignore_index=True)
+
+
+@st.cache_data(show_spinner=False, max_entries=3)
+def _cached_company_analysis(payload: bytes):
+    company_frame = pd.read_csv(BytesIO(payload), low_memory=False)
+    return analyze_company_transactions(company_frame)
+
+
+@st.cache_data(show_spinner=False, max_entries=3)
+def _cached_company_inventory_plan(transaction_payload: bytes, inventory_payload: bytes):
+    transaction_frame = pd.read_csv(BytesIO(transaction_payload), low_memory=False)
+    inventory_frame = pd.read_csv(BytesIO(inventory_payload), low_memory=False)
+    transactions, _ = validate_company_transactions(transaction_frame)
+    return build_company_inventory_plan(transactions, inventory_frame, lookback_days=90)
 
 
 def _reference_analytics(report):
@@ -285,6 +304,94 @@ def _render_data_stage(report, uploaded, raw_frame, profile, analytics):
             st.dataframe(raw_frame.head(8), use_container_width=True, hide_index=True)
 
 
+def _render_company_data_quality(company_result):
+    st.header("Company cost and customer-history data")
+    summary = company_result["data_summary"]
+    a, b, c, d = st.columns(4)
+    a.metric("Costed customers", _num(summary.get("customers")))
+    b.metric("Orders", _num(summary.get("orders")))
+    c.metric("Transaction lines", _num(summary.get("rows_analysed")))
+    d.metric("Currency", summary.get("currency", "—"))
+    e, f, g = st.columns(3)
+    e.metric("Net revenue", _money(summary.get("net_revenue"), summary.get("currency", "GBP")))
+    f.metric("Operating contribution", _money(summary.get("contribution_before_campaign"), summary.get("currency", "GBP")))
+    g.metric("Return-line share", _pct(summary.get("return_line_share")))
+    st.caption(
+        "Contribution is net revenue minus signed COGS, fulfilment, payment, service and refund-handling costs. "
+        "Campaign/contact cost for customers with no orders is not present in order-line data."
+    )
+
+
+def _render_company_model_evidence(company_result):
+    st.header("Company-specific customer prediction and contribution")
+    report = company_result["model_report"]
+    purchase = report["purchase_model"]
+    contribution = report["contribution_model"]
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**90-day purchase probability**")
+        metrics = purchase["final_holdout_metrics"]
+        a, b = st.columns(2)
+        a.metric("Average precision", f"{metrics['average_precision']:.3f}")
+        b.metric("Prevalence baseline", f"{metrics['average_precision_baseline']:.3f}")
+        a, b = st.columns(2)
+        a.metric("Brier score", f"{metrics['brier_score']:.3f}")
+        b.metric("Calibration gap", f"{metrics['calibration_gap']:+.1%}")
+        st.caption(f"Selected model: {purchase['selected']} · final holdout: {report['final_holdout_snapshot']}")
+        if purchase["release_gate_passed"]:
+            st.success("Purchase model passed its holdout checks.")
+        else:
+            st.warning("Purchase model failed its release gate. Do not use these probabilities for targeting.")
+    with right:
+        st.markdown("**90-day operating contribution**")
+        metrics = contribution["final_holdout_metrics"]
+        currency = company_result["data_summary"]["currency"]
+        st.metric("Contribution MAE", _money(metrics["mae"], currency))
+        baselines = contribution["baselines"]
+        a, b = st.columns(2)
+        a.metric("Run-rate baseline MAE", _money(baselines["historical_run_rate"]["mae"], currency))
+        b.metric("Mean baseline MAE", _money(baselines["mean_baseline"]["mae"], currency))
+        st.caption(f"Selected model: {contribution['selected']} · holdout rows: {metrics['n']:,}")
+        if contribution["release_gate_passed"]:
+            st.success("Contribution model beat both required baselines.")
+        else:
+            st.warning("Contribution model did not beat both baselines. Do not use predicted contribution for spend allocation.")
+    st.caption(
+        f"Development snapshots: {len(report['development_snapshots'])} · "
+        f"rolling-origin validation folds: {len(report['rolling_origin_folds'])} · "
+        f"current diagnostic score snapshot: {report.get('score_snapshot')}"
+    )
+    if report["recommendations_enabled"]:
+        st.success(
+            "Both predictive release gates passed. Scores are still predictive, not treatment effects; "
+            "run a randomized holdout before claiming incremental retention value."
+        )
+    else:
+        st.error(
+            "Operational customer recommendations remain disabled unless both purchase probability "
+            "and contribution prediction pass their independent final-holdout gates."
+        )
+
+
+def _render_company_inventory_plan(inventory_plan):
+    st.header("Company inventory reorder plan")
+    if inventory_plan is None or inventory_plan.empty:
+        st.info("No valid inventory recommendations are available yet.")
+        return
+    st.dataframe(
+        inventory_plan[[
+            "product_id", "on_hand_units", "on_order_units", "daily_demand_rate",
+            "lead_time_days", "safety_stock_units", "recommended_reorder_units",
+        ]],
+        use_container_width=True,
+        hide_index=True,
+    )
+    st.caption(
+        "Based on recent positive sales velocity and latest inventory position. "
+        "This is not adjusted for stock-out periods, seasonality, supplier constraints or safety-service targets."
+    )
+
+
 def _render_insights(analytics, currency):
     st.header("2. Business insights")
     st.write("Understand performance before asking a model to explain or predict it.")
@@ -435,7 +542,7 @@ def _render_forecasting(analytics, forecast, model_evidence, currency, is_refere
 
 
 
-def _render_optimization(analytics, forecast, currency):
+def _render_optimization(analytics, forecast, currency, company_result=None, inventory_plan=None):
     st.header("5. Optimization & planning")
     st.write("Use forecast demand and transparent operational inputs. Scenario outputs are not observed profit or causal campaign effects.")
     products = pd.DataFrame(analytics.get("top_products_by_net_sales", []))
@@ -482,6 +589,9 @@ def _render_optimization(analytics, forecast, currency):
         st.metric("Required order-volume lift to break even", f"{required_lift:.1%}")
     st.caption("This is unit-economics arithmetic under assumptions, not an estimate of price elasticity.")
     st.divider()
+    if company_result is not None:
+        st.divider()
+        _render_company_inventory_plan(inventory_plan)
     st.subheader("Marketing budget allocation")
     st.warning(
         "Do not allocate retention or discount budgets from customer inactivity scores alone. The UCI data has no treatment assignment, contact cost or contribution margin. Collect company cost data and run a randomized holdout to estimate incremental contribution first."
@@ -489,17 +599,48 @@ def _render_optimization(analytics, forecast, currency):
 
 
 
-def _render_action_plan(analytics, forecast, model_evidence, dataset_name, currency):
+def _render_action_plan(analytics, forecast, model_evidence, dataset_name, currency, company_result=None, inventory_plan=None):
     st.header("6. Business action plan")
     st.write("Prioritize actions by the quality of the evidence, the business risk and the next measurement needed.")
     limits = [
         "UCI Online Retail II is observational transaction data, not a randomized campaign experiment.",
-        "Product cost, fulfilment cost, payment cost and service cost are unavailable; net sales are not profit.",
-        "Marketing spend, treatment assignment, offer exposure and acquisition cost are unavailable.",
+        "The public UCI source has no product cost or marketing assignment; its net sales must not be described as profit.",
         "The 90-day no-purchase target is a behavioural inactivity proxy, not contractual churn.",
         "Customer repeat-purchase segments are based on positive-net invoices; historical customer spend is not contribution LTV.",
     ]
     actions = _action_plan(analytics, forecast, model_evidence, currency)
+    if company_result is not None:
+        company_report = company_result["model_report"]
+        if not company_report["recommendations_enabled"]:
+            actions.append({
+                "priority": "High",
+                "finding": "Company customer purchase/contribution release gates are not both passed.",
+                "action": "Do not allocate retention budget from customer scores. Improve out-of-time probability calibration and contribution MAE against historical baselines, then retest on a later untouched period.",
+                "kpi": "Purchase AP, Brier/calibration gap and contribution MAE vs run-rate baseline",
+                "evidence": "Company temporal holdout",
+            })
+        else:
+            actions.append({
+                "priority": "Medium",
+                "finding": "Both company predictive gates passed, but predictive scores do not identify incremental campaign effects.",
+                "action": "Run a randomized retention holdout to estimate incremental 90-day contribution, including all assigned non-purchasers and campaign-contact costs.",
+                "kpi": "ITT contribution per eligible randomized customer",
+                "evidence": "Predictive model pass; causal effect not yet measured",
+            })
+        limits.extend([
+            "Company contribution is calculated only from supplied and finance-approved variable costs.",
+            "Campaign-contact costs for non-purchasers are not included in transaction-line contribution; use the randomized experiment file for this.",
+            "Purchase and contribution predictions are not causal treatment effects.",
+        ])
+    if inventory_plan is not None and not inventory_plan.empty:
+        reorder_count = int(inventory_plan["recommended_reorder_units"].gt(0).sum())
+        actions.append({
+            "priority": "Medium" if reorder_count else "Low",
+            "finding": f"{reorder_count} products have positive reorder suggestions at the latest inventory snapshot.",
+            "action": "Validate open purchase orders, stock-out periods and supplier constraints before approving replenishment.",
+            "kpi": "Stock-out rate, fill rate and inventory days of supply",
+            "evidence": "Recent sales velocity and submitted inventory snapshot",
+        })
     action_frame = pd.DataFrame(actions)
     st.dataframe(action_frame, use_container_width=True, hide_index=True)
     with st.expander("Evidence boundaries and data required for better decisions"):
@@ -552,6 +693,7 @@ def _render_action_plan(analytics, forecast, model_evidence, dataset_name, curre
             action_plan=actions,
             evidence_limits=limits,
             product_demand_forecast=forecast.get('product_demand', []),
+            company_evidence=company_result,
         )
         with st.spinner("Writing the stakeholder explanation from aggregate evidence..."):
             try:
@@ -606,6 +748,36 @@ def run_dashboard():
         type=["csv", "xlsx"],
         help="CSV or Excel transaction data. Data is analysed in memory for this session.",
     )
+    with st.sidebar.expander("Company contribution and inventory data", expanded=False):
+        company_file = st.file_uploader(
+            "Cost-enriched customer transaction lines (CSV)",
+            type=["csv"],
+            key="retail_company_costed_transactions",
+            help="Requires pseudonymous customer/order IDs, timestamps, net revenue, signed COGS and allocated variable costs.",
+        )
+        inventory_file = st.file_uploader(
+            "Inventory snapshot (CSV, optional)",
+            type=["csv"],
+            key="retail_company_inventory",
+        )
+        transaction_template_path = ROOT / "data" / "templates" / "company_transaction_lines_template.csv"
+        inventory_template_path = ROOT / "data" / "templates" / "company_inventory_snapshot_template.csv"
+        if transaction_template_path.exists():
+            st.download_button(
+                "Download company transaction template",
+                transaction_template_path.read_bytes(),
+                file_name="company_transaction_lines_template.csv",
+                mime="text/csv",
+                key="download_company_transactions_template",
+            )
+        if inventory_template_path.exists():
+            st.download_button(
+                "Download inventory template",
+                inventory_template_path.read_bytes(),
+                file_name="company_inventory_snapshot_template.csv",
+                mime="text/csv",
+                key="download_company_inventory_template",
+            )
     currency = "GBP"
     if uploaded_file is not None:
         currency = st.sidebar.selectbox(
@@ -616,6 +788,22 @@ def run_dashboard():
         )
     raw_frame = None
     profile = None
+    company_result = None
+    company_error = None
+    inventory_plan = None
+    inventory_error = None
+    if company_file is not None:
+        try:
+            with st.spinner("Validating company costs and fitting time-based customer models..."):
+                company_result = _cached_company_analysis(company_file.getvalue())
+            if inventory_file is not None:
+                inventory_plan = _cached_company_inventory_plan(
+                    company_file.getvalue(), inventory_file.getvalue()
+                )
+        except Exception as exc:
+            company_error = str(exc)
+    elif inventory_file is not None:
+        inventory_error = "Upload the cost-enriched company transaction file before adding inventory."
     if uploaded_file is not None:
         try:
             raw_frame = _read_upload(uploaded_file)
@@ -684,22 +872,36 @@ def run_dashboard():
         analytics.get("monthly_product_demand", []), horizon=3
     )
     st.title("Customer Profit Intelligence")
+    if company_error:
+        st.error("Company contribution analysis could not run: " + company_error)
+        st.caption("Check the required schema, finance cost fields and minimum mature history in the company data contract.")
+    if inventory_error:
+        st.warning("Inventory planning could not run: " + inventory_error)
     st.caption(
         f"{dataset_name} · {STAGES.index(stage) + 1}/6 · "
         + ("Uploaded company data" if uploaded_file is not None else "UCI public reference case")
     )
     if stage == STAGES[0]:
         _render_data_stage(report, uploaded_file, raw_frame, profile, analytics)
+        if company_result is not None:
+            _render_company_data_quality(company_result)
     elif stage == STAGES[1]:
         _render_insights(analytics, currency)
+        if company_result is not None:
+            _render_company_data_quality(company_result)
     elif stage == STAGES[2]:
         _render_statistics(analytics)
     elif stage == STAGES[3]:
         _render_forecasting(analytics, forecast, model_evidence, currency, is_reference)
+        if company_result is not None:
+            _render_company_model_evidence(company_result)
     elif stage == STAGES[4]:
-        _render_optimization(analytics, forecast, currency)
+        _render_optimization(analytics, forecast, currency, company_result, inventory_plan)
     elif stage == STAGES[5]:
-        _render_action_plan(analytics, forecast, model_evidence, dataset_name, currency)
+        _render_action_plan(
+            analytics, forecast, model_evidence, dataset_name, currency,
+            company_result, inventory_plan,
+        )
 
     if uploaded_file is not None and stage != STAGES[0]:
         with st.expander("Uploaded dataset profile and column mapping"):

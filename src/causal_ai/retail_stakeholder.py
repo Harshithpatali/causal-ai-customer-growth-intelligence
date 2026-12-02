@@ -29,6 +29,7 @@ def build_stakeholder_context(
     action_plan,
     evidence_limits,
     product_demand_forecast=None,
+    company_evidence: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Whitelist aggregate evidence; never pass transaction or customer-level rows."""
     context = {
@@ -98,6 +99,36 @@ def build_stakeholder_context(
         ],
         "evidence_limits": [str(item)[:180] for item in list(evidence_limits)[:8]],
     }
+    if company_evidence:
+        data = company_evidence.get("data_summary", {})
+        models = company_evidence.get("model_report", {})
+        purchase = models.get("purchase_model", {})
+        contribution = models.get("contribution_model", {})
+        context["company_customer_prediction_and_contribution"] = {
+            "scope": "Aggregated cost-enriched company evidence only; no customer scores or identifiers",
+            "data_summary": {
+                key: _finite(data.get(key)) for key in (
+                    "rows_analysed", "customers", "orders", "products", "currency",
+                    "net_revenue", "signed_cogs", "contribution_before_campaign",
+                    "contribution_margin_on_positive_revenue", "return_line_share",
+                    "campaign_cost_complete_for_non_buyers",
+                ) if key in data
+            },
+            "purchase_model": {
+                "selected": purchase.get("selected"),
+                "final_holdout_metrics": purchase.get("final_holdout_metrics", {}),
+                "release_gate_passed": bool(purchase.get("release_gate_passed", False)),
+            },
+            "contribution_model": {
+                "selected": contribution.get("selected"),
+                "final_holdout_metrics": contribution.get("final_holdout_metrics", {}),
+                "baseline_metrics": contribution.get("baselines", {}),
+                "release_gate_passed": bool(contribution.get("release_gate_passed", False)),
+            },
+            "recommendations_enabled": bool(models.get("recommendations_enabled", False)),
+            "holdout_snapshot": models.get("final_holdout_snapshot"),
+            "score_snapshot": models.get("score_snapshot"),
+        }
     compact = json.dumps(context, ensure_ascii=False, separators=(",", ":"), default=_finite)
     if len(compact) > MAX_CONTEXT_CHARS:
         context["monthly_revenue"] = context["monthly_revenue"][-6:]

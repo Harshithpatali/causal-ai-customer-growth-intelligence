@@ -45,3 +45,54 @@ def test_stakeholder_context_is_compact_and_aggregate_only():
 def test_groq_explanation_requires_an_api_key():
     with pytest.raises(ValueError, match="GROQ_API_KEY"):
         generate_stakeholder_explanation({"dataset": "demo"}, api_key="")
+
+
+def test_company_evidence_sent_to_groq_is_aggregate_only():
+    context = build_stakeholder_context(
+        dataset_name="Company case",
+        kpis={"rows": 10, "customers": 2, "net_sales": 100},
+        monthly_sales=[],
+        top_products=[],
+        country_performance=[],
+        forecast={"available": False},
+        model_evidence={},
+        action_plan=[],
+        evidence_limits=["No campaign control group"],
+        company_evidence={
+            "data_summary": {
+                "rows_analysed": 30,
+                "customers": 12,
+                "orders": 40,
+                "products": 5,
+                "currency": "GBP",
+                "net_revenue": 1500.0,
+                "signed_cogs": 700.0,
+                "contribution_before_campaign": 500.0,
+                "campaign_cost_complete_for_non_buyers": False,
+            },
+            "model_report": {
+                "purchase_model": {
+                    "selected": "regularized_logistic",
+                    "final_holdout_metrics": {"average_precision": 0.7},
+                    "release_gate_passed": False,
+                },
+                "contribution_model": {
+                    "selected": "historical_run_rate",
+                    "final_holdout_metrics": {"mae": 20.0},
+                    "baselines": {"historical_run_rate": {"mae": 20.0}},
+                    "release_gate_passed": False,
+                },
+                "recommendations_enabled": False,
+                "final_holdout_snapshot": "2024-01-01",
+                "score_snapshot": "2024-03-31",
+            },
+            "scores": [{"customer_id": "PRIVATE-CUSTOMER", "predicted_contribution_90d": 99}],
+            "transactions": [{"customer_id": "PRIVATE-CUSTOMER", "net_revenue": 100}],
+        },
+    )
+    serialized = json.dumps(context)
+    assert "company_customer_prediction_and_contribution" in context
+    assert "PRIVATE-CUSTOMER" not in serialized
+    assert "transactions" not in context["company_customer_prediction_and_contribution"]
+    assert "scores" not in context["company_customer_prediction_and_contribution"]
+    assert context["company_customer_prediction_and_contribution"]["recommendations_enabled"] is False
