@@ -7,6 +7,7 @@ from causal_ai.profit_pipeline import (
     _split_indices,
     run_profit_oriented_pipeline,
     score_frozen_profit_policy,
+    run_validation_only_model_improvement,
 )
 
 
@@ -104,3 +105,27 @@ def test_frozen_policy_scores_full_batch_and_respects_economic_rule():
     assert scored["recommended_action"].eq("CONTACT").sum() == 3
     assert np.allclose(scored["predicted_incremental_spend"].to_numpy(), 0.7)
     assert np.allclose(scored["expected_net_contribution_if_contacted"].to_numpy(), 0.30)
+
+
+def test_phase2_runner_uses_validation_only_and_seals_test_outcomes(tmp_path):
+    report = tmp_path / "phase2_report.json"
+    artifact = tmp_path / "phase2_candidate.joblib"
+    result = run_validation_only_model_improvement(
+        _fixture(), campaign_budget=1000, contribution_margin=0.5, contact_cost=0.05,
+        eligible_population=900, seed=13, n_estimators=24, n_bootstrap=100,
+        contact_fractions=(0.10, 0.25, 0.50, 1.0),
+        report_path=report, model_path=artifact,
+    )
+    design = result["design"]
+    assert design["test_outcomes_used_for_fitting_or_selection"] is False
+    assert design["test_predictions_generated"] is False
+    assert design["test_evaluated"] is False
+    assert "final_randomized_test" not in result
+    assert result["sealed_test_partition"]["status"] == "reserved_not_accessed"
+    assert result["model_development"]["model_configurations"][1]["name"] == "extra_trees_regularized"
+    assert report.exists()
+    if result["model_development"]["selected_candidate"] is not None:
+        assert artifact.exists()
+        assert result["model_development"]["candidate_artifact_status"] == "validation_only_candidate_not_tested"
+    else:
+        assert not artifact.exists()
