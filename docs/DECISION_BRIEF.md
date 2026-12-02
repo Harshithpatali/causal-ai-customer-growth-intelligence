@@ -34,15 +34,15 @@ The spend p-value is approximately 1.15e-7. The AIPW spend estimate is +$0.5943 
 
 Average treatment effect and targeting performance answer different questions. A positive average effect says that email helped on average. It does not show that the model can correctly rank which customers benefit most.
 
-On the seed-42 randomized holdout, the S-learner's estimated policy value was $1.1108 per customer. Its paired difference versus emailing everyone was **-$0.0775 per customer**, with a 95% bootstrap interval of **[-$0.4115, +$0.2531]**. The interval crosses zero, so the evaluation does not establish that the S-learner is better or worse than emailing everyone. Other learned policies did not show a reliable advantage either; T-learner and recency-only targeting were significantly worse in this paired bootstrap.
+The current five-fold cross-fitted evaluation evaluates T-, S-, X- and R-learners and a consensus rank policy at contact budgets from 10% to 100%. Across the tested learner/budget grid, **no policy has a positive lower 95% confidence bound versus emailing everyone** under either the IPW or doubly-robust comparison. At the 66.7% budget, all learned policies have negative estimated policy-value differences versus email-everyone; several of their paired intervals exclude zero in the negative direction.
 
-Across five stratified splits of the same 64,000-row dataset, the S-learner had the highest mean policy value and won three of five splits. These are repeated partitions of one experiment, not five independent replications. The result is evidence of split sensitivity, not independent confirmation.
+The five repeated-seed holdouts are sensitivity analyses on partitions of the same 64,000 records, not five independent experiments. The current reconciled reports, not older single-seed snapshots, should be used when describing model performance.
 
-**Decision:** the targeting model is exploratory. Do not claim personalization has won. A new randomized policy experiment should compare the pre-specified targeting rule directly against email-everyone and no-email policies.
+**Decision:** the current targeting model is not approved as a replacement for email-everyone. Preserve the incumbent as the benchmark and run a pre-registered randomized policy experiment before changing contact allocation.
 
 ## Prediction diagnostics are not targeting proof
 
-The separate one-period spend prediction model achieved MAE 2.081 versus 2.122 for a training-mean baseline, but its RMSE (15.492) was slightly worse than the baseline (15.476) and its R² was -0.0021. This is essentially no useful predictive lift over the baseline. Split-conformal intervals achieved 90.1% empirical marginal coverage against a 90% nominal target, but that is not a subgroup-specific guarantee.
+The latest separate one-period spend prediction report shows MAE **2.0615** versus **2.1224** for the training-mean baseline (about 2.87% lower), but RMSE is **15.4774** versus **15.4759** (slightly worse) and R-squared is **-0.00019**. This is not a convincing predictive improvement. Split-conformal intervals achieved 90.08% empirical marginal coverage against a 90% nominal target; this is not a subgroup-specific guarantee.
 
 These prediction metrics do not validate CATE estimates or uplift ranking. Predicting who spends is not the same as predicting whose spending changes because of treatment.
 
@@ -62,4 +62,4 @@ The intended decision owner is a CRM / lifecycle marketing lead. Before an opera
 
 The source is the public historical Hillstrom randomized email experiment. Individual customer treatment effects are not directly observed. The analysis relies on correct assignment and outcome records, consistency, positivity and no interference. Balance diagnostics are reassuring but cannot prove every randomization assumption. Opens, clicks and visits are post-treatment variables and are not adjustment covariates for the total assignment effect.
 
-**Source of truth:** [Full evaluation report](full_evaluation.md) and the generated JSON snapshots in `reports/`.
+**Source of truth:** [Canonical results snapshot](../reports/authoritative_results.json), [source hierarchy and interpretation](../reports/SOURCE_OF_TRUTH.md), and [full evaluation report](../reports/full_evaluation.md).

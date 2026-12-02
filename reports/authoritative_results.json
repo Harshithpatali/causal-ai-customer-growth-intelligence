@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "dataset": "Hillstrom / MineThatData randomized email experiment",
+  "sample_size": 64000,
+  "randomization": {
+    "pooled_email_propensity": 0.6666666666666666,
+    "max_absolute_standardized_mean_difference": 0.01532062835726887,
+    "balance_threshold_0_1_passed": true
+  },
+  "average_treatment_effect": {
+    "visit": {
+      "treated_rate": 0.16704923408441466,
+      "control_rate": 0.10616727682343002,
+      "ate": 0.06088195726098464,
+      "ci_lower": 0.055438674210343264,
+      "ci_upper": 0.06632524031162601,
+      "p_value": 1.7497869967580046e-93
+    },
+    "conversion": {
+      "treated_rate": 0.010680657703658593,
+      "control_rate": 0.005726086548390125,
+      "ate": 0.004954571155268468,
+      "ci_lower": 0.0035484265065062756,
+      "ci_upper": 0.00636071580403066,
+      "p_value": 4.271613795144971e-10
+    },
+    "spend": {
+      "treated_mean": 1.2495854218391345,
+      "control_mean": 0.6527893551112361,
+      "ate": 0.5967960667278983,
+      "ci_lower": 0.3761852701533674,
+      "ci_upper": 0.8174068633024292,
+      "p_value": 1.1483719230445045e-7
+    },
+    "aipw_spend_ate": 0.59388004024604,
+    "interpretation": "Pooled email assignment increased average spend in this historical randomized experiment; this is not profit."
+  },
+  "uplift_policy_evaluation": {
+    "repeated_seed_count": 5,
+    "crossfit_folds": 5,
+    "contact_budgets_evaluated": [
+      0.1,
+      0.25,
+      0.5,
+      0.6666666667,
+      0.75,
+      1
+    ],
+    "any_policy_with_positive_95ci_vs_email_everyone": false,
+    "decision": "No tested targeting policy demonstrated superiority to email-everyone.",
+    "important_caveat": "Repeated splits reuse one experiment. Cross-fit bootstrap intervals condition on out-of-fold predictions and omit full model-selection uncertainty."
+  },
+  "spend_prediction": {
+    "baseline_mae": 2.122388009033203,
+    "model_mae": 2.0614809233919327,
+    "mae_improvement_fraction": 0.02869743203506645,
+    "baseline_rmse": 15.475919632784578,
+    "model_rmse": 15.477361804151325,
+    "rmse_improvement_fraction": -0.00009318808839587602,
+    "model_r2": -0.00018838479865923574,
+    "conformal_nominal_coverage": 0.9,
+    "conformal_empirical_coverage": 0.90078125
+  },
+  "profitability": {
+    "observed_contact_cost_available": false,
+    "observed_contribution_margin_available": false,
+    "profit_claim_permitted": false,
+    "interpretation": "Profit outputs are scenario calculations using explicit user-supplied assumptions."
+  },
+  "source_reports": {
+    "average_treatment_effect": "reports/advanced_statistics.json",
+    "uplift_repeated_seed": "reports/repeated_seed_benchmark.json",
+    "uplift_crossfit": "reports/benchmark_reconciliation.json",
+    "spend_prediction": "reports/spend_prediction.json"
+  },
+  "validation": {
+    "ate_estimators_within_0_05": true,
+    "policy_flag_matches_reported_intervals": true,
+    "max_abs_smd_below_0_1": true
+  }
+}
