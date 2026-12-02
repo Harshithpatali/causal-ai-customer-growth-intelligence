@@ -37,12 +37,24 @@
     "mean_predicted": 1.0391396455684416,
     "conformal_interval": {
       "nominal_coverage": 0.9,
-      "empirical_coverage": 0.901015625,
-      "mean_width": 2.2847443549616524,
+      "empirical_coverage": 0.90125,
+      "mean_width": 2.285255571356024,
       "calibration_radius": 1.3224119336909215,
       "calibration_n": 12800,
       "test_n": 12800,
-      "method": "split conformal with absolute residuals and finite-sample higher quantile"
+      "calibration_by_randomized_arm": {
+        "control": {
+          "calibration_n": 4262,
+          "calibration_radius": 1.3224119336909215,
+          "used_pooled_fallback": false
+        },
+        "email": {
+          "calibration_n": 8538,
+          "calibration_radius": 1.323115857858355,
+          "used_pooled_fallback": false
+        }
+      },
+      "method": "stratified split conformal by randomized assignment arm, with pooled fallback when an arm has fewer than 100 calibration observations"
     }
   },
   "by_randomized_arm": {
@@ -53,7 +65,10 @@
       "r2": -0.0028249219860532193,
       "mean_actual": 0.7118704529453181,
       "mean_predicted": 1.046710019050148,
-      "conformal_coverage": 0.901196902135649
+      "conformal_coverage": 0.901196902135649,
+      "conformal_mean_width": 2.2874492199961245,
+      "conformal_calibration_radius": 1.3224119336909215,
+      "calibration_n": 4262
     },
     "email": {
       "n": 8539,
@@ -62,7 +77,10 @@
       "r2": -0.0021925018593929035,
       "mean_actual": 1.2336760744817894,
       "mean_predicted": 1.0353619946250585,
-      "conformal_coverage": 0.9009251668813678
+      "conformal_coverage": 0.901276496076824,
+      "conformal_mean_width": 2.2841609306656077,
+      "conformal_calibration_radius": 1.323115857858355,
+      "calibration_n": 8538
     }
   },
   "feature_permutation_importance": [

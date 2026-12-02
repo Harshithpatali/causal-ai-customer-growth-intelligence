@@ -83,3 +83,73 @@ The test-set policy sends email when predicted incremental spend exceeds $0.05. 
 The current model policy's point estimate is $0.45548 per customer above the all-control policy, but below the email-everyone point estimate. This is not evidence that the uplift policy is better than blanket emailing. Its confidence interval is wide and overlaps the baseline policy intervals. Do not claim validated policy improvement. This benchmark is a critical model-selection result: improve and revalidate the uplift ranking before presenting the optimizer as production-ready.
 
 IPW evaluation is unbiased under the known randomized assignment propensity when the treatment assignment mechanism is correctly specified. Its variance can be high, especially with sparse outcomes. The test set was used for this diagnostic; further model selection requires nested validation or a new untouched randomized experiment.
+
+<!-- AUTO-GENERATED RESEARCH SNAPSHOT START -->
+## Latest reproducible model and policy evaluation
+
+> This section is generated from the latest full-data rebuild. Repeated seeds are
+> different partitions of the same historical randomized experiment, not
+> independent replications or external validation.
+
+### Spend prediction (cross-sectional, not time-series forecasting)
+
+| Metric | Baseline (training mean) | Model |
+|---|---:|---:|
+| MAE | 2.1224 | 2.0806 |
+| RMSE | 15.4759 | 15.4920 |
+| R² | -0.0000 | -0.0021 |
+
+The 90% split-conformal interval achieved 0.901
+overall held-out coverage (nominal 0.90); mean
+interval width was 2.285. Calibration is stratified by
+randomized assignment arm, with a transparent pooled fallback for small
+calibration strata.
+
+| Randomized arm | Test rows | Empirical interval coverage | Mean interval width |
+|---|---:|---:|---:|
+| control | 4261 | 0.901 | 2.287 |
+| email | 8539 | 0.901 | 2.284 |
+
+### Repeated-seed uplift policy values
+
+| Strategy | Mean holdout policy value | Across-seed SD |
+|---|---:|---:|
+| T-learner | $1.1362 | $0.1808 |
+| S-learner | $1.2492 | $0.1432 |
+| X-learner | $1.1683 | $0.2440 |
+| Random (seeded) | $1.1700 | $0.0982 |
+| Recency (more recent first) | $1.0316 | $0.1045 |
+| Historical spend (highest first) | $1.1170 | $0.1083 |
+
+### Paired policy contrasts against emailing everyone
+
+| Strategy | Difference per customer | Paired bootstrap 95% CI |
+|---|---:|---:|
+| T-learner vs Email everyone | $-0.2465 | [$-0.4730, $-0.0357] |
+| S-learner vs Email everyone | $-0.0775 | [$-0.3757, $0.2721] |
+| X-learner vs Email everyone | $-0.1637 | [$-0.3952, $0.0607] |
+| Random (seeded) vs Email everyone | $-0.1395 | [$-0.4416, $0.1730] |
+| Recency (more recent first) vs Email everyone | $-0.2645 | [$-0.4307, $-0.1052] |
+| Historical spend (highest first) vs Email everyone | $-0.1651 | [$-0.3613, $0.0148] |
+
+The confidence interval, rather than point-estimate rank alone, determines
+whether a targeting policy has demonstrated superiority. Do not claim a
+targeting win when its paired interval includes zero.
+
+### Randomized average treatment effect
+
+The design-based pooled email-minus-control spend estimate is
+$0.5968 per customer (95% CI
+[$0.3762, $0.8174]). This is an average
+assignment effect and is distinct from the harder customer-level uplift
+ranking problem.
+
+### Interpretation guardrails
+
+- A predictive improvement does not establish causal uplift or policy value.
+- Repeated random seeds measure split sensitivity on this one dataset.
+- Marginal conformal coverage is not a guarantee for every subgroup.
+- The randomized holdout policy evaluation remains the decision criterion;
+  the spend prediction model is not a targeting validation.
+
+<!-- AUTO-GENERATED RESEARCH SNAPSHOT END -->

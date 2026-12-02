@@ -1,9 +1,9 @@
 {
-  "trained_at_utc": "2026-11-06T06:56:22.011181+00:00",
-  "source_commit": "04256b0faefeb268af28d3e1237e4e516d082172",
+  "trained_at_utc": "2026-12-02T04:31:25.489727+00:00",
+  "source_commit": "4bb7db2af77eb8f06ee6460ae555a32fea920dc5",
   "python_version": "3.12.16",
   "package_versions": {
-    "numpy": "2.5.4",
+    "numpy": "2.5.5",
     "pandas": "2.3.3",
     "scipy": "1.18.1",
     "scikit-learn": "1.9.1",
