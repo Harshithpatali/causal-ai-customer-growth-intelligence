@@ -301,6 +301,8 @@ def run_profit_oriented_pipeline(
                 path = Path(model_path)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 joblib.dump(artifact, path)
+                promotion["model_artifact"] = str(path)
+                promotion["model_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
         else:
             promotion = {
                 "status": "not_promoted",
