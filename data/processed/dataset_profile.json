@@ -1,0 +1,116 @@
+{
+  "dataset": "Hillstrom / MineThatData Email Analytics Challenge",
+  "source_file": "data/raw/hillstrom.csv",
+  "source_git_blob_sha": "083522a43100d6c8a15ae960877a5520a1860bd7",
+  "processed_file": "data/processed/hillstrom_processed.csv",
+  "rows": 64000,
+  "columns": 21,
+  "column_names": [
+    "recency",
+    "history_segment_ordinal",
+    "history",
+    "mens",
+    "womens",
+    "newbie",
+    "zip_rural",
+    "zip_suburban",
+    "zip_urban",
+    "channel_phone",
+    "channel_web",
+    "channel_multichannel",
+    "recency_band_code",
+    "history_log1p",
+    "history_per_recency",
+    "prior_category_breadth",
+    "treatment",
+    "arm_code",
+    "visit",
+    "conversion",
+    "spend"
+  ],
+  "missing_cells": 0,
+  "exact_duplicate_rows_retained": 6562,
+  "treatment_arm_counts": {
+    "No E-Mail": 21306,
+    "Mens E-Mail": 21307,
+    "Womens E-Mail": 21387
+  },
+  "conversion_counts": {
+    "No E-Mail": 122,
+    "Mens E-Mail": 267,
+    "Womens E-Mail": 189
+  },
+  "visit_counts": {
+    "No E-Mail": 2262,
+    "Mens E-Mail": 3894,
+    "Womens E-Mail": 3238
+  },
+  "mean_spend_by_arm": {
+    "No E-Mail": 0.652789,
+    "Mens E-Mail": 1.422617,
+    "Womens E-Mail": 1.077202
+  },
+  "recency_band_counts": {
+    "1": 22393,
+    "2": 14192,
+    "3": 14014,
+    "4": 13401
+  },
+  "category_mappings": {
+    "zip_rural": "Rural",
+    "zip_suburban": "Surburban (source spelling; normalized label Suburban)",
+    "zip_urban": "Urban",
+    "channel_phone": "Phone",
+    "channel_web": "Web",
+    "channel_multichannel": "Multichannel",
+    "recency_band_code": {
+      "1": "1-3 months",
+      "2": "4-6 months",
+      "3": "7-9 months",
+      "4": "10-12 months"
+    },
+    "arm_code": {
+      "0": "No E-Mail",
+      "1": "Mens E-Mail",
+      "2": "Womens E-Mail"
+    }
+  },
+  "engineered_features": {
+    "history_segment_ordinal": "Ordered history segment index, 1-7",
+    "history_log1p": "Natural log of 1 + history",
+    "history_per_recency": "history / (recency + 1)",
+    "prior_category_breadth": "mens + womens, 0-2",
+    "recency_band_code": "Recency month groups, 1-4"
+  },
+  "feature_groups": {
+    "pre_treatment": [
+      "recency",
+      "history_segment_ordinal",
+      "history",
+      "mens",
+      "womens",
+      "newbie",
+      "zip_rural",
+      "zip_suburban",
+      "zip_urban",
+      "channel_phone",
+      "channel_web",
+      "channel_multichannel",
+      "recency_band_code",
+      "history_log1p",
+      "history_per_recency",
+      "prior_category_breadth"
+    ],
+    "assignment": [
+      "treatment",
+      "arm_code"
+    ],
+    "outcomes": [
+      "visit",
+      "conversion",
+      "spend"
+    ]
+  },
+  "leakage_guardrail": "Only pre_treatment fields should be predictors. treatment/arm_code are randomized assignment fields. visit/conversion/spend are post-assignment outcomes and must not be predictors.",
+  "duplicate_policy": "Exact duplicate rows retained because there is no unique customer identifier; identical feature rows do not prove identical customer identity."
+}
