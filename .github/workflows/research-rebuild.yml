@@ -67,6 +67,12 @@ jobs:
       - name: Evaluate global policy by subgroup and bootstrap ranking stability
         run: python scripts/run_policy_reliability.py --seed 42 --bootstrap 100
 
+      - name: Run all-learner bootstrap ranking stability and treatment interactions
+        run: python scripts/run_deep_diagnostics.py --bootstrap 25 --estimators 40
+
+      - name: Reconcile five-seed and cross-fitted policy evidence
+        run: python scripts/run_benchmark_reconciliation.py
+
       - name: Freeze candidate policy and generate prospective experiment design
         env:
           GITHUB_SHA: ${{ github.sha }}
@@ -97,6 +103,9 @@ jobs:
           test -s reports/repeated_seed_benchmark.json
           test -s reports/policy_reliability.json
           test -s reports/crossfit_policy_evaluation.json
+          test -s reports/benchmark_reconciliation.json
+          test -s reports/learner_rank_stability.json
+          test -s reports/feature_interactions.json
           test -s reports/frozen_policy_spec.json
           test -s reports/policy_experiment_design.json
           test -s reports/prospective_policy_experiment_protocol.md
@@ -111,7 +120,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f data/processed/hillstrom_processed.csv data/processed/dataset_profile.json
           git add -f artifacts/uplift_model.joblib artifacts/spend_forecaster.joblib artifacts/metrics.json artifacts/summary.json artifacts/model_manifest.json
-          git add -f reports/advanced_statistics.json reports/uplift_benchmark.json reports/repeated_seed_benchmark.json reports/repeated_seed_diagnostics.html reports/policy_reliability.json reports/crossfit_policy_evaluation.json reports/spend_prediction.json reports/spend_prediction_repeated_seed.json reports/research_summary.json
+          git add -f reports/advanced_statistics.json reports/uplift_benchmark.json reports/repeated_seed_benchmark.json reports/repeated_seed_diagnostics.html reports/policy_reliability.json reports/crossfit_policy_evaluation.json reports/benchmark_reconciliation.json reports/learner_rank_stability.json reports/feature_interactions.json reports/spend_prediction.json reports/spend_prediction_repeated_seed.json reports/research_summary.json
           git add -f reports/full_evaluation.md reports/model_card.md
           git add -f reports/frozen_policy_spec.json reports/policy_experiment_design.json reports/prospective_policy_experiment_protocol.md
           git add -f artifacts/frozen_targeting_policy.joblib
