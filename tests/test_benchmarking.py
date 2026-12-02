@@ -44,7 +44,7 @@ def test_uplift_benchmark_includes_meta_learners_baselines_and_creatives(tmp_pat
     )
 
     ranking = result["binary_uplift_benchmark"]
-    assert {"T-learner", "S-learner", "X-learner", "R-learner"}.issubset(ranking)
+    assert {"T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble"}.issubset(ranking)
     assert {"Random (seeded)", "Recency (more recent first)",
             "Historical spend (highest first)"}.issubset(ranking)
     for values in ranking.values():
@@ -84,7 +84,7 @@ def test_uplift_benchmark_includes_meta_learners_baselines_and_creatives(tmp_pat
     assert "treatment" in result["model_feature_importance"]["S-learner"]
     assert "treatment" not in result["model_feature_importance"]["T-learner"]
     assert "treatment" not in result["model_feature_importance"]["X-learner"]
-    assert set(result["uplift_score_diagnostics"]) == {"T-learner", "S-learner", "X-learner", "R-learner"}
+    assert set(result["uplift_score_diagnostics"]) == {"T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble"}
     for diagnostics in result["uplift_score_diagnostics"].values():
         assert diagnostics["histogram"]["counts"]
         assert sum(diagnostics["histogram"]["counts"]) == 225
