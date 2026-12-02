@@ -59,7 +59,7 @@ def build_customer_snapshot(
         raise ValueError("Feature and label windows must be positive")
 
     cutoff = pd.Timestamp(snapshot_date).normalize()
-    label_end = cutoff + pd.Timedelta(days=int(label_days))
+    label_end = cutoff + pd.Timedelta(value=int(label_days), unit="D")
     history = transactions.loc[transactions["invoice_date"] < cutoff].copy()
     if history.empty:
         raise ValueError(f"No transaction history exists before {cutoff.date()}")
@@ -73,7 +73,7 @@ def build_customer_snapshot(
     all_order_counts = positive_history_orders.groupby("customer_id")["invoice_no"].nunique()
     all_net_revenue = history.groupby("customer_id")["line_net_revenue"].sum()
 
-    window_start = cutoff - pd.Timedelta(days=int(feature_days))
+    window_start = cutoff - pd.Timedelta(value=int(feature_days), unit="D")
     window = history.loc[history["invoice_date"] >= window_start].copy()
     window_orders = _invoice_rollup(window)
     positive_window_orders = window_orders.loc[window_orders["net_revenue"] > 0]
@@ -128,7 +128,7 @@ def build_customer_snapshot(
     if not include_targets:
         return feature
 
-    if label_end > transactions["invoice_date"].max() + pd.Timedelta(days=1):
+    if label_end > transactions["invoice_date"].max() + pd.Timedelta(value=1, unit="D"):
         raise ValueError(
             f"Label horizon ending {label_end.date()} exceeds available data "
             f"ending {transactions['invoice_date'].max().date()}"

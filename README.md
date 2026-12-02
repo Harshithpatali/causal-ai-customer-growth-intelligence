@@ -35,7 +35,7 @@ The manual GitHub workflow **Retail Profit Intelligence — public data build** 
 - **Scenario:** margin-adjusted contribution, retention save rate, marketing budget allocation, CAC affordability and discount break-even.
 - **Causal / experimental:** reserved for a future randomized offer or retention test with measured incremental contribution. A churn score is not a treatment effect.
 
-# Causal AI — Customer Growth & Revenue Optimization
+## Existing causal-research module
 
 A **data-science research project** using the Kevin Hillstrom / MineThatData randomized email experiment. The project moves from randomized experiment analysis to heterogeneous treatment-effect modelling, holdout policy evaluation, and budget-scenario sensitivity analysis.
 
