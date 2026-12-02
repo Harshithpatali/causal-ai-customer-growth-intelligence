@@ -18,9 +18,10 @@ def test_registry_rejects_policy_flag_inconsistent_with_intervals(tmp_path):
         "spend_aipw": {"ate": 1.0}, "randomization_balance": {"max_abs_smd": 0.01},
         "design": {"n": 100, "pooled_email_propensity": 0.5},
     })
-    write_json(tmp_path / "reports/research_summary.json", {"summary": {"seeds": [1]}, "per_seed_results": []})
+    write_json(tmp_path / "reports/repeated_seed_benchmark.json", {"summary": {"seeds": [1]}, "per_seed_results": []})
     write_json(tmp_path / "reports/benchmark_reconciliation.json", {
         "decision": {"any_policy_with_positive_95ci_vs_email_everyone": False},
+        "repeated_seed": {},
         "cross_fitted": {"folds": 2, "budgets": [1.0], "policy_curves": {
             "T": [{"ipw_difference_vs_email_everyone": {"ci_lower": 0.1},
                    "dr_difference_vs_email_everyone": {"ci_lower": 0.1}}]

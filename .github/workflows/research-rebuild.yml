@@ -84,6 +84,9 @@ jobs:
       - name: Generate current single-seed spend report
         run: python scripts/run_spend_prediction.py --seed 42
 
+      - name: Build authoritative results snapshot
+        run: python scripts/build_authoritative_results.py
+
       - name: Build compact dashboard research summary
         run: python scripts/build_research_summary.py
 
@@ -104,6 +107,7 @@ jobs:
           test -s reports/policy_reliability.json
           test -s reports/crossfit_policy_evaluation.json
           test -s reports/benchmark_reconciliation.json
+          test -s reports/authoritative_results.json
           test -s reports/learner_rank_stability.json
           test -s reports/feature_interactions.json
           test -s reports/frozen_policy_spec.json
@@ -122,6 +126,7 @@ jobs:
           git add -f artifacts/uplift_model.joblib artifacts/spend_forecaster.joblib artifacts/metrics.json artifacts/summary.json artifacts/model_manifest.json
           git add -f reports/advanced_statistics.json reports/uplift_benchmark.json reports/repeated_seed_benchmark.json reports/repeated_seed_diagnostics.html reports/policy_reliability.json reports/crossfit_policy_evaluation.json reports/benchmark_reconciliation.json reports/learner_rank_stability.json reports/feature_interactions.json reports/spend_prediction.json reports/spend_prediction_repeated_seed.json reports/research_summary.json
           git add -f reports/full_evaluation.md reports/model_card.md
+          git add -f reports/authoritative_results.json
           git add -f reports/frozen_policy_spec.json reports/policy_experiment_design.json reports/prospective_policy_experiment_protocol.md
           git add -f artifacts/frozen_targeting_policy.joblib
           if git diff --cached --quiet; then
