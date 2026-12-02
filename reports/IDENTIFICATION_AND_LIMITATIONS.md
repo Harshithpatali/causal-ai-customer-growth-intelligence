@@ -66,6 +66,18 @@ For equal contact costs, selecting eligible customers in descending expected net
 
 The mathematical allocation is exact for the supplied point estimates and cent-denominated inputs. That does **not** make the objective or the resulting customer ranking causally validated: uplift scores, contribution margins and contact costs are uncertain or assumed. The default dashboard scenario is an exploratory point-estimate scenario; conservative eligibility can instead require a positive lower-bound net contribution when a defensible uplift interval is supplied.
 
+## Profitability evaluation and decision rule
+
+The campaign planner now reports a separate randomized-holdout contribution scenario. It uses the holdout IPW policy values for model targeting, email-everyone and email-nobody. Email-nobody is the incremental-spend baseline:
+
+- Model policy net contribution per eligible customer = (model-policy spend value − email-nobody spend value) × assumed contribution margin − model-policy contact rate × assumed contact cost.
+- Email-everyone net contribution per eligible customer = (email-everyone spend value − email-nobody spend value) × assumed contribution margin − assumed contact cost.
+- Model-minus-email-everyone uncertainty interval = paired IPW spend-contrast interval × assumed margin + contact-cost savings from the model policy's lower contact rate.
+
+The contact rate is saved directly by newly trained model artifacts. For older artifacts it is inferred from the IPW match rate using the known pooled treatment propensity of 2/3. The transformed interval conditions on the supplied margin, cost and contact-rate assumptions; it does not include uncertainty in those assumptions or in the estimated contact rate.
+
+This is a scenario translation of randomized-holdout spend evidence, not observed accounting profit. It excludes costs not represented in the supplied contact-cost and contribution-margin assumptions, and it does not establish that the model policy is better than email-everyone. A policy should only be called commercially superior when a pre-specified randomized evaluation supports positive incremental net contribution against the relevant comparator.
+
 ## Limitations and required validation
 
 - Repeated seeds reuse one dataset and are split-sensitivity checks, not independent experiments or external validation.
