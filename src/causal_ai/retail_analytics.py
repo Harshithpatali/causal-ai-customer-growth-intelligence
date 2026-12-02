@@ -53,6 +53,8 @@ def profile_dataframe(frame: pd.DataFrame) -> dict[str, Any]:
         is_identifier = key.endswith("id") or key in {"id", "sku", "stockcode", "productcode"}
         if pd.api.types.is_numeric_dtype(series) and not is_identifier:
             numeric = pd.to_numeric(series, errors="coerce").dropna()
+            if key in {"quantity", "qty", "units", "unitssold", "quantitysold"} or "price" in key:
+                numeric = numeric.loc[numeric > 0]
             if len(numeric) >= 4:
                 q1 = float(numeric.quantile(0.25))
                 q3 = float(numeric.quantile(0.75))

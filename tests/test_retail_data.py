@@ -12,7 +12,7 @@ def test_loader_normalizes_sales_cancellations_returns_and_missing_customers(tmp
         "InvoiceDate": pd.to_datetime([
             "2011-01-01", "2011-01-02", "2011-01-03", "2011-01-04", "2011-01-05"
         ]),
-        "Price": [10, 10, 10, 0, 10],
+        "Price": [10, 10, 10, 0, 1000],
         "Customer ID": [12345, 12345, 12345, 12345, None],
         "Country": ["United Kingdom"] * 5,
     })
@@ -31,4 +31,12 @@ def test_loader_normalizes_sales_cancellations_returns_and_missing_customers(tmp
     assert profile["license"] == "CC BY 4.0"
     assert profile["rows_missing_customer_id"] == 1
     assert profile["rows_excluded_by_validation"] == 2
+    assert profile["duplicate_source_rows"] == 0
+    assert profile["missing_by_column"]["customer_id"] == 1
+    assert "quantity" in profile["source_dtypes"]
+    price_profile = next(
+        item for item in profile["numeric_outlier_profile"]
+        if item["column"] == "unit_price"
+    )
+    assert price_profile["outlier_count"] == 1
     assert profile["currency"] == "GBP"

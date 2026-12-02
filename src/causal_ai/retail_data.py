@@ -56,6 +56,31 @@ def download_online_retail_ii(path: str | Path = "data/raw/online_retail_ii.xlsx
     return destination
 
 
+def _numeric_outlier_profile(frame: pd.DataFrame) -> list[dict]:
+    """Flag positive quantity and price IQR outliers without modifying source rows."""
+    results = []
+    for column in ("quantity", "unit_price"):
+        if column not in frame.columns:
+            continue
+        values = pd.to_numeric(frame[column], errors="coerce").dropna()
+        values = values.loc[values > 0]
+        if len(values) < 4:
+            continue
+        q1, q3 = float(values.quantile(0.25)), float(values.quantile(0.75))
+        iqr = q3 - q1
+        lower, upper = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+        count = int(((values < lower) | (values > upper)).sum())
+        results.append({
+            "column": str(column),
+            "numeric_values": int(len(values)),
+            "lower_fence": float(lower),
+            "upper_fence": float(upper),
+            "outlier_count": count,
+            "outlier_share": float(count / len(values)),
+        })
+    return results
+
+
 def _canonicalize_columns(frame: pd.DataFrame) -> pd.DataFrame:
     aliases = {
         "invoice": "invoice_no",
@@ -102,6 +127,14 @@ def load_online_retail_ii(
 
     rows_read = int(len(raw))
     customer_missing = int(raw["customer_id"].isna().sum())
+    duplicate_source_rows = int(raw.duplicated().sum())
+    missing_by_column = {
+        str(column): int(count)
+        for column, count in raw.isna().sum().items()
+    }
+    source_dtypes = {
+        str(column): str(dtype) for column, dtype in raw.dtypes.items()
+    }
     raw["invoice_no"] = raw["invoice_no"].astype("string").str.strip()
     raw["stock_code"] = raw["stock_code"].astype("string").str.strip()
     raw["description"] = raw["description"].astype("string").fillna("Unknown product")
@@ -110,6 +143,7 @@ def load_online_retail_ii(
     raw["invoice_date"] = pd.to_datetime(raw["invoice_date"], errors="coerce")
     raw["quantity"] = pd.to_numeric(raw["quantity"], errors="coerce")
     raw["unit_price"] = pd.to_numeric(raw["unit_price"], errors="coerce")
+    numeric_outlier_profile = _numeric_outlier_profile(raw)
 
     numeric_customer = pd.to_numeric(raw["customer_id"], errors="coerce")
     integral_customer = numeric_customer.notna() & np.isclose(
@@ -161,6 +195,10 @@ def load_online_retail_ii(
         "source_workbook": str(source_path),
         "worksheets": [str(name) for name in sheets],
         "rows_read": rows_read,
+        "duplicate_source_rows": duplicate_source_rows,
+        "missing_by_column": missing_by_column,
+        "source_dtypes": source_dtypes,
+        "numeric_outlier_profile": numeric_outlier_profile,
         "valid_customer_transaction_lines": int(len(valid_rows)),
         "rows_missing_customer_id": customer_missing,
         "rows_excluded_by_validation": int(rows_read - len(valid_rows)),

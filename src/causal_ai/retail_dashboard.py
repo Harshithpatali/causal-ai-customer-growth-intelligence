@@ -255,7 +255,7 @@ def _render_data_stage(report, uploaded, raw_frame, profile, analytics):
         if not outlier_profile.empty:
             st.subheader("Potential numeric outliers — IQR rule")
             st.dataframe(outlier_profile, use_container_width=True, hide_index=True)
-            st.caption("Outliers are flagged for investigation, not automatically removed. Extreme quantities and prices may be legitimate wholesale orders or data-entry errors.")
+            st.caption("Outliers are review flags, not deleted rows. The quantity/price rule checks positive values; negative quantities remain identified as returns or cancellations rather than being treated as demand anomalies.")
         st.subheader("Source data types")
         dtype_profile = pd.DataFrame(
             [{"Column": name, "Source type": dtype}
