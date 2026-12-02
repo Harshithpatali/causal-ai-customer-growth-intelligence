@@ -134,55 +134,163 @@
     },
     "X-learner": {
       "policy_value_ipw": {
-        "mean": 1.1729129999999999,
-        "standard_deviation": 0.24054296483369927,
+        "mean": 1.178990625,
+        "standard_deviation": 0.2309231268345187,
         "minimum": 0.9854184375,
-        "maximum": 1.439060625,
+        "maximum": 1.43179125,
         "values_by_seed": [
-          1.0003303125,
-          1.0062675,
-          1.439060625,
-          1.4334881249999998,
+          1.0345771875,
+          1.0124896875,
+          1.43179125,
+          1.4306765624999997,
           0.9854184375
         ]
       },
       "policy_value_dr": {
-        "mean": 1.1804264770758892,
-        "standard_deviation": 0.25004850085015734,
-        "minimum": 0.9695694977391158,
-        "maximum": 1.4748892245889391,
+        "mean": 1.1876703584971404,
+        "standard_deviation": 0.24009902210404732,
+        "minimum": 0.9922801585409748,
+        "maximum": 1.4712394487370049,
         "values_by_seed": [
-          0.9695694977391158,
-          1.0354677087418254,
-          1.4748892245889391,
-          1.4302295340466538,
-          0.9919764202629128
+          1.0054723409842807,
+          1.0418257197270933,
+          1.4712394487370049,
+          1.427534124496348,
+          0.9922801585409748
         ]
       },
       "auuc_ht": {
-        "mean": 4012.5691732500004,
-        "standard_deviation": 1509.494768989092,
-        "minimum": 2367.9576600000005,
-        "maximum": 5774.15158546875,
+        "mean": 4008.852621187501,
+        "standard_deviation": 1517.544410865204,
+        "minimum": 2382.0120843750005,
+        "maximum": 5755.252059843751,
         "values_by_seed": [
-          3879.034201874999,
-          2367.9576600000005,
-          5303.11667203125,
-          5774.15158546875,
-          2738.5857468750014
+          3822.698904375,
+          2382.0120843750005,
+          5360.93211515625,
+          5755.252059843751,
+          2723.3679421875013
         ]
       },
       "qini_ht": {
-        "mean": 518.853173250001,
-        "standard_deviation": 1114.881803394543,
-        "minimum": -798.752339999999,
-        "maximum": 1737.324172031251,
+        "mean": 515.1366211875007,
+        "standard_deviation": 1124.514817344167,
+        "minimum": -784.6979156249994,
+        "maximum": 1795.1396151562512,
         "values_by_seed": [
-          704.7792018750015,
-          -798.752339999999,
-          1737.324172031251,
-          1400.86408546875,
-          -449.949253124999
+          648.4439043750014,
+          -784.6979156249994,
+          1795.1396151562512,
+          1381.96455984375,
+          -465.16705781249937
+        ]
+      }
+    },
+    "R-learner": {
+      "policy_value_ipw": {
+        "mean": 1.172434125,
+        "standard_deviation": 0.1383423184516584,
+        "minimum": 1.0349025,
+        "maximum": 1.357434375,
+        "values_by_seed": [
+          1.0841184375,
+          1.10689125,
+          1.2788240624999998,
+          1.357434375,
+          1.0349025
+        ]
+      },
+      "policy_value_dr": {
+        "mean": 1.1819587825201332,
+        "standard_deviation": 0.1417023937472144,
+        "minimum": 1.0425926483720902,
+        "maximum": 1.3535804497938546,
+        "values_by_seed": [
+          1.0705306657843512,
+          1.1324075868338164,
+          1.310682561816553,
+          1.3535804497938546,
+          1.0425926483720902
+        ]
+      },
+      "auuc_ht": {
+        "mean": 4391.716304625001,
+        "standard_deviation": 1294.1917109405906,
+        "minimum": 3057.642121875002,
+        "maximum": 6314.353230468747,
+        "values_by_seed": [
+          3432.0381946875013,
+          4235.516264999999,
+          4919.03171109375,
+          6314.353230468747,
+          3057.642121875002
+        ]
+      },
+      "qini_ht": {
+        "mean": 898.0003046250018,
+        "standard_deviation": 835.5988496310961,
+        "minimum": -130.8928781249993,
+        "maximum": 1941.065730468751,
+        "values_by_seed": [
+          257.7831946875024,
+          1068.8062650000018,
+          1353.239211093753,
+          1941.065730468751,
+          -130.8928781249993
+        ]
+      }
+    },
+    "Consensus rank ensemble": {
+      "policy_value_ipw": {
+        "mean": 1.193121,
+        "standard_deviation": 0.21223730957424175,
+        "minimum": 0.991250625,
+        "maximum": 1.4301956250000003,
+        "values_by_seed": [
+          1.0992318749999999,
+          0.991250625,
+          1.4301956250000003,
+          1.41310125,
+          1.031825625
+        ]
+      },
+      "policy_value_dr": {
+        "mean": 1.2028859407655748,
+        "standard_deviation": 0.21890252432989168,
+        "minimum": 1.023845258139144,
+        "maximum": 1.4691822137817325,
+        "values_by_seed": [
+          1.0729495474502309,
+          1.023845258139144,
+          1.4691822137817325,
+          1.4125209223380795,
+          1.0359317621186874
+        ]
+      },
+      "auuc_ht": {
+        "mean": 4253.278539562501,
+        "standard_deviation": 1364.9093314789754,
+        "minimum": 2895.6144309375018,
+        "maximum": 6064.92077484375,
+        "values_by_seed": [
+          4086.211659375,
+          2895.6144309375018,
+          5172.25882921875,
+          6064.92077484375,
+          3047.3870034375013
+        ]
+      },
+      "qini_ht": {
+        "mean": 759.5625395625009,
+        "standard_deviation": 933.1079062756247,
+        "minimum": -271.0955690624992,
+        "maximum": 1691.6332748437483,
+        "values_by_seed": [
+          911.9566593750017,
+          -271.0955690624992,
+          1606.4663292187524,
+          1691.6332748437483,
+          -141.14799656249915
         ]
       }
     },
@@ -354,25 +462,31 @@
       "T-learner": 0,
       "S-learner": 3,
       "X-learner": 1,
+      "R-learner": 0,
+      "Consensus rank ensemble": 0,
       "Random (seeded)": 1,
       "Recency (more recent first)": 0,
       "Historical spend (highest first)": 0
     },
     "auuc": {
       "T-learner": 0,
-      "S-learner": 2,
+      "S-learner": 1,
       "X-learner": 1,
+      "R-learner": 2,
+      "Consensus rank ensemble": 0,
       "Random (seeded)": 1,
       "Recency (more recent first)": 0,
-      "Historical spend (highest first)": 1
+      "Historical spend (highest first)": 0
     },
     "qini": {
       "T-learner": 0,
-      "S-learner": 2,
+      "S-learner": 1,
       "X-learner": 1,
+      "R-learner": 2,
+      "Consensus rank ensemble": 0,
       "Random (seeded)": 1,
       "Recency (more recent first)": 0,
-      "Historical spend (highest first)": 1
+      "Historical spend (highest first)": 0
     }
   },
   "primary_seed_policy_values": {
@@ -391,11 +505,25 @@
       "qini": 63.058842187501455
     },
     "X-learner": {
-      "value": 1.0227778125,
-      "ci_lower": 0.7403138521748641,
-      "ci_upper": 1.305241772825136,
-      "auuc": 2354.6024962500005,
-      "qini": -812.1075037499994
+      "value": 1.0274456250000001,
+      "ci_lower": 0.7448375946831935,
+      "ci_upper": 1.3100536553168067,
+      "auuc": 2368.591454062501,
+      "qini": -798.1185459374992
+    },
+    "R-learner": {
+      "value": 1.088739375,
+      "ci_lower": 0.7498015787988859,
+      "ci_upper": 1.4276771712011143,
+      "auuc": 4261.0223540624975,
+      "qini": 1094.312354062501
+    },
+    "Consensus rank ensemble": {
+      "value": 1.0182590625,
+      "ci_lower": 0.738549384753046,
+      "ci_upper": 1.2979687402469542,
+      "auuc": 2904.6333271875014,
+      "qini": -262.07667281249934
     },
     "Random (seeded)": {
       "value": 1.0487503124999997,
@@ -437,11 +565,27 @@
       "method": "paired nonparametric bootstrap of holdout rows; percentile 95% interval"
     },
     "X-learner vs Email everyone": {
-      "estimate": -0.16550906250000003,
-      "bootstrap_ci_lower": -0.40435246875,
-      "bootstrap_ci_upper": 0.06229162499999991,
+      "estimate": -0.16084125000000002,
+      "bootstrap_ci_lower": -0.39235614843750005,
+      "bootstrap_ci_upper": 0.0648354843749999,
       "bootstrap_replicates": 500,
-      "bootstrap_standard_error": 0.12226769516739952,
+      "bootstrap_standard_error": 0.12241498551847135,
+      "method": "paired nonparametric bootstrap of holdout rows; percentile 95% interval"
+    },
+    "R-learner vs Email everyone": {
+      "estimate": -0.09954750000000007,
+      "bootstrap_ci_lower": -0.3793138828125,
+      "bootstrap_ci_upper": 0.19216900781249988,
+      "bootstrap_replicates": 500,
+      "bootstrap_standard_error": 0.15112680225210723,
+      "method": "paired nonparametric bootstrap of holdout rows; percentile 95% interval"
+    },
+    "Consensus rank ensemble vs Email everyone": {
+      "estimate": -0.17002781250000004,
+      "bootstrap_ci_lower": -0.41026734375000007,
+      "bootstrap_ci_upper": 0.07151624999999992,
+      "bootstrap_replicates": 500,
+      "bootstrap_standard_error": 0.12618768664526284,
       "method": "paired nonparametric bootstrap of holdout rows; percentile 95% interval"
     },
     "Random (seeded) vs Email everyone": {

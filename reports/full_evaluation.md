@@ -53,7 +53,9 @@ Policies are evaluated at multiple contact budgets. Models are trained on a sepa
 |---|---:|---:|
 | T-learner | $1.1362 ± $0.1808 | $1.1443 |
 | S-learner | $1.2492 ± $0.1432 | $1.2590 |
-| X-learner | $1.1729 ± $0.2405 | $1.1804 |
+| X-learner | $1.1790 ± $0.2309 | $1.1877 |
+| R-learner | $1.1724 ± $0.1383 | $1.1820 |
+| Consensus rank ensemble | $1.1931 ± $0.2122 | $1.2029 |
 | Random (seeded) | $1.1700 ± $0.0982 | $1.1738 |
 | Recency (more recent first) | $1.0316 ± $0.1045 | $1.0460 |
 | Historical spend (highest first) | $1.1170 ± $0.1083 | $1.1232 |
@@ -64,7 +66,7 @@ Seed-42 paired contrasts against emailing everyone:
 |---|---:|---:|
 | T-learner | $-0.2465 [$-0.4730, $-0.0357] | $-0.2219 [$-0.4734, $0.0334] |
 | S-learner | $-0.0775 [$-0.3757, $0.2721] | $-0.0534 [$-0.3807, $0.3003] |
-| X-learner | $-0.1655 [$-0.4044, $0.0623] | $-0.1452 [$-0.4240, $0.0976] |
+| X-learner | $-0.1608 [$-0.3924, $0.0648] | $-0.1384 [$-0.4163, $0.1086] |
 
 A confidence interval that includes zero does not establish superiority. IPW and doubly-robust estimates are complementary estimators, not independent experiments. The DR outcome nuisance models are trained on the training split and evaluated on the held-out randomized sample; bootstrap intervals condition on the fitted models and do not capture model-selection uncertainty.
 
@@ -183,7 +185,9 @@ Ranking agreement is measured on source-row positions common to two holdouts. Th
 |---|---:|---:|---:|
 | T-learner | 0.608 | 0.519 | 10 |
 | S-learner | 0.608 | 0.521 | 10 |
-| X-learner | 0.640 | 0.524 | 10 |
+| X-learner | 0.639 | 0.524 | 10 |
+| R-learner | 0.511 | 0.479 | 10 |
+| Consensus rank ensemble | 0.635 | 0.518 | 10 |
 
 These measures assess split sensitivity, not the truth of individual treatment effects. Bootstrap intervals condition on fitted models and do not include all training or model-selection uncertainty.
 

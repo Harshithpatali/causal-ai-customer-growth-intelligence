@@ -1,0 +1,351 @@
+{
+  "design": {
+    "n": 64000,
+    "outcome": "spend",
+    "treatment": "pooled Mens/Womens email assignment",
+    "features": [
+      "recency",
+      "history_segment",
+      "history",
+      "mens",
+      "womens",
+      "zip_code",
+      "newbie",
+      "channel"
+    ],
+    "model": "OLS with treatment-by-feature interactions; HC3 sandwich covariance",
+    "multiple_testing": "Holm correction across all individual treatment interaction terms"
+  },
+  "joint_interaction_test": {
+    "wald_chi_square": 50.21905973715227,
+    "degrees_of_freedom": 15,
+    "p_value": 1.1088056653126978e-05,
+    "interpretation": "Tests whether all included treatment interactions are jointly zero in this linear specification."
+  },
+  "interaction_terms": [
+    {
+      "term": "treatment:recency",
+      "coefficient_per_sd_or_category": -0.03363379868550734,
+      "hc3_standard_error": 0.11221243210165036,
+      "p_value": 0.7643806224593229,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.253570165604742,
+      "ci_upper_95": 0.18630256823372734
+    },
+    {
+      "term": "treatment:history",
+      "coefficient_per_sd_or_category": -0.5383531943894084,
+      "hc3_standard_error": 0.514936334883729,
+      "p_value": 0.29580337283318214,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -1.5476284107615172,
+      "ci_upper_95": 0.4709220219827004
+    },
+    {
+      "term": "treatment:mens",
+      "coefficient_per_sd_or_category": 0.13569360977996814,
+      "hc3_standard_error": 0.27638268340478667,
+      "p_value": 0.6234527747378419,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.4060164496934138,
+      "ci_upper_95": 0.67740366925335
+    },
+    {
+      "term": "treatment:womens",
+      "coefficient_per_sd_or_category": 0.21354949826246827,
+      "hc3_standard_error": 0.2914575611378889,
+      "p_value": 0.4637444731737458,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.35770732156779395,
+      "ci_upper_95": 0.7848063180927305
+    },
+    {
+      "term": "treatment:newbie",
+      "coefficient_per_sd_or_category": 0.16707858790496807,
+      "hc3_standard_error": 0.11272943346126157,
+      "p_value": 0.13830827368830678,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.05387110167910461,
+      "ci_upper_95": 0.3880282774890408
+    },
+    {
+      "term": "treatment:history_segment_2) $100 - $200",
+      "coefficient_per_sd_or_category": 0.3342915848575778,
+      "hc3_standard_error": 0.2924466690142919,
+      "p_value": 0.25300304001425056,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.23890388641043425,
+      "ci_upper_95": 0.9074870561255899
+    },
+    {
+      "term": "treatment:history_segment_3) $200 - $350",
+      "coefficient_per_sd_or_category": 0.03648371104981152,
+      "hc3_standard_error": 0.44817034573351694,
+      "p_value": 0.9351191559188322,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.8419301665878817,
+      "ci_upper_95": 0.9148975886875047
+    },
+    {
+      "term": "treatment:history_segment_4) $350 - $500",
+      "coefficient_per_sd_or_category": 1.0057228546232686,
+      "hc3_standard_error": 0.7459221055085914,
+      "p_value": 0.1775636018225888,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.4562844721735706,
+      "ci_upper_95": 2.467730181420108
+    },
+    {
+      "term": "treatment:history_segment_5) $500 - $750",
+      "coefficient_per_sd_or_category": 1.5792429773593568,
+      "hc3_standard_error": 1.0571733313352634,
+      "p_value": 0.13521863876676735,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.49281675205775954,
+      "ci_upper_95": 3.651302706776473
+    },
+    {
+      "term": "treatment:history_segment_6) $750 - $1,000",
+      "coefficient_per_sd_or_category": 1.9530925905245908,
+      "hc3_standard_error": 1.519337879192104,
+      "p_value": 0.19862135258444746,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -1.0248096526919328,
+      "ci_upper_95": 4.9309948337411145
+    },
+    {
+      "term": "treatment:history_segment_7) $1,000 +",
+      "coefficient_per_sd_or_category": 3.6998320285755426,
+      "hc3_standard_error": 3.121044713664226,
+      "p_value": 0.2358408928606478,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -2.4174156102063398,
+      "ci_upper_95": 9.817079667357426
+    },
+    {
+      "term": "treatment:zip_code_Surburban",
+      "coefficient_per_sd_or_category": 0.12064367770272116,
+      "hc3_standard_error": 0.3063068435114679,
+      "p_value": 0.6936803918884757,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.479717735579756,
+      "ci_upper_95": 0.7210050909851984
+    },
+    {
+      "term": "treatment:zip_code_Urban",
+      "coefficient_per_sd_or_category": 0.3486865590518802,
+      "hc3_standard_error": 0.3304256541059509,
+      "p_value": 0.2913042388790884,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.29894772299578354,
+      "ci_upper_95": 0.9963208410995439
+    },
+    {
+      "term": "treatment:channel_Phone",
+      "coefficient_per_sd_or_category": -0.2129678493780034,
+      "hc3_standard_error": 0.31936463201923077,
+      "p_value": 0.504868862411768,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.8389225281356957,
+      "ci_upper_95": 0.4129868293796889
+    },
+    {
+      "term": "treatment:channel_Web",
+      "coefficient_per_sd_or_category": 0.029292885897916676,
+      "hc3_standard_error": 0.3370414695156349,
+      "p_value": 0.9307416079249525,
+      "holm_adjusted_p_value": 1.0,
+      "ci_lower_95": -0.6313083943527277,
+      "ci_upper_95": 0.689894166148561
+    }
+  ],
+  "subgroup_randomized_contrasts": {
+    "recency_band": {
+      "1-4": {
+        "n": 27470,
+        "treated_n": 18311,
+        "control_n": 9159,
+        "spend_difference": 0.7508268666670851,
+        "welch_ci_lower": 0.3719141895204143,
+        "welch_ci_upper": 1.1297395438137559,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "5-8": {
+        "n": 16688,
+        "treated_n": 11070,
+        "control_n": 5618,
+        "spend_difference": 0.3169346062453151,
+        "welch_ci_lower": -0.10517085985994745,
+        "welch_ci_upper": 0.7390400723505777,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "9-12": {
+        "n": 19842,
+        "treated_n": 13313,
+        "control_n": 6529,
+        "spend_difference": 0.6235711402375989,
+        "welch_ci_lower": 0.30094464640793617,
+        "welch_ci_upper": 0.9461976340672615,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      }
+    },
+    "history_band": {
+      "Q1": {
+        "n": 16000,
+        "treated_n": 10725,
+        "control_n": 5275,
+        "spend_difference": 0.6876266154067102,
+        "welch_ci_lower": 0.2290603016819302,
+        "welch_ci_upper": 1.1461929291314903,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "Q2": {
+        "n": 16000,
+        "treated_n": 10561,
+        "control_n": 5439,
+        "spend_difference": 0.29884283234710024,
+        "welch_ci_lower": -0.026681144758909536,
+        "welch_ci_upper": 0.6243668094531101,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "Q3": {
+        "n": 16000,
+        "treated_n": 10729,
+        "control_n": 5271,
+        "spend_difference": 0.40096764533679186,
+        "welch_ci_lower": -0.05686918698556748,
+        "welch_ci_upper": 0.8588044776591512,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "Q4": {
+        "n": 16000,
+        "treated_n": 10679,
+        "control_n": 5321,
+        "spend_difference": 0.991867118007705,
+        "welch_ci_lower": 0.48716198752987927,
+        "welch_ci_upper": 1.4965722484855308,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      }
+    },
+    "newbie": {
+      "New": {
+        "n": 32144,
+        "treated_n": 21449,
+        "control_n": 10695,
+        "spend_difference": 0.8457450499092065,
+        "welch_ci_lower": 0.5742547510969701,
+        "welch_ci_upper": 1.1172353487214428,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "Returning": {
+        "n": 31856,
+        "treated_n": 21245,
+        "control_n": 10611,
+        "spend_difference": 0.3459292514712782,
+        "welch_ci_lower": -0.00235571898425313,
+        "welch_ci_upper": 0.6942142219268095,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      }
+    },
+    "channel": {
+      "Multichannel": {
+        "n": 7762,
+        "treated_n": 5156,
+        "control_n": 2606,
+        "spend_difference": 1.183322628689418,
+        "welch_ci_lower": 0.5186786822505781,
+        "welch_ci_upper": 1.847966575128258,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "Phone": {
+        "n": 28021,
+        "treated_n": 18694,
+        "control_n": 9327,
+        "spend_difference": 0.39637594380163077,
+        "welch_ci_lower": 0.0810739349808805,
+        "welch_ci_upper": 0.7116779526223811,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "Web": {
+        "n": 28217,
+        "treated_n": 18844,
+        "control_n": 9373,
+        "spend_difference": 0.634949277341623,
+        "welch_ci_lower": 0.2899037686306249,
+        "welch_ci_upper": 0.979994786052621,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      }
+    },
+    "history_segment": {
+      "1) $0 - $100": {
+        "n": 22970,
+        "treated_n": 15358,
+        "control_n": 7612,
+        "spend_difference": 0.581794916621941,
+        "welch_ci_lower": 0.23082812306327577,
+        "welch_ci_upper": 0.9327617101806063,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "2) $100 - $200": {
+        "n": 14254,
+        "treated_n": 9418,
+        "control_n": 4836,
+        "spend_difference": 0.5808510637550433,
+        "welch_ci_lower": 0.2215262746460388,
+        "welch_ci_upper": 0.9401758528640477,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "3) $200 - $350": {
+        "n": 12289,
+        "treated_n": 8245,
+        "control_n": 4044,
+        "spend_difference": 0.10333143877025242,
+        "welch_ci_lower": -0.45732942617815275,
+        "welch_ci_upper": 0.6639923037186576,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "4) $350 - $500": {
+        "n": 6409,
+        "treated_n": 4285,
+        "control_n": 2124,
+        "spend_difference": 0.7162940654892576,
+        "welch_ci_lower": -0.07961290955458356,
+        "welch_ci_upper": 1.5122010405330988,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "5) $500 - $750": {
+        "n": 4911,
+        "treated_n": 3259,
+        "control_n": 1652,
+        "spend_difference": 1.1961517388613536,
+        "welch_ci_lower": 0.44361461625234144,
+        "welch_ci_upper": 1.948688861470366,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "6) $750 - $1,000": {
+        "n": 1859,
+        "treated_n": 1237,
+        "control_n": 622,
+        "spend_difference": 1.1094638127198102,
+        "welch_ci_lower": 0.2580155266147167,
+        "welch_ci_upper": 1.9609120988249038,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      },
+      "7) $1,000 +": {
+        "n": 1308,
+        "treated_n": 892,
+        "control_n": 416,
+        "spend_difference": 1.8905174197999313,
+        "welch_ci_lower": -1.5105655100798518,
+        "welch_ci_upper": 5.291600349679714,
+        "interpretation": "Descriptive randomized subgroup contrast; exploratory, not a personalized targeting rule."
+      }
+    }
+  },
+  "limitations": [
+    "Spend is zero-inflated and heavy-tailed; HC3 protects standard errors against heteroskedasticity but does not make the linear conditional-mean model correctly specified.",
+    "Interaction and subgroup analyses are exploratory; multiplicity correction does not eliminate researcher degrees of freedom.",
+    "A significant interaction does not establish useful out-of-sample ranking or policy value.",
+    "No individual treatment effect is observed; subgroup contrasts estimate average effects within groups."
+  ]
+}

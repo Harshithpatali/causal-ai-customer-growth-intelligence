@@ -1,0 +1,75 @@
+{
+  "design": {
+    "n": 64000,
+    "n_train": 48000,
+    "n_holdout": 16000,
+    "seed": 42,
+    "n_bootstrap_refits": 25,
+    "n_estimators_per_model": 40,
+    "contact_fraction": 0.6666666666666666,
+    "bootstrap": "stratified within randomized arm; fixed untouched holdout"
+  },
+  "learners": {
+    "T-learner": {
+      "mean_spearman_vs_point_ranking": 0.5669277114685307,
+      "spearman_p10": 0.5351880877496977,
+      "spearman_p90": 0.601319096327198,
+      "mean_top_budget_jaccard": 0.6768102097388051,
+      "jaccard_p10": 0.6605203845768627,
+      "jaccard_p90": 0.6943581284297131,
+      "selected_customer_mean_frequency": 0.8071810255929501,
+      "top_budget_selection_frequency_p10": 0.48,
+      "top_budget_selection_frequency_median": 0.88,
+      "bootstrap_positive_score_share_mean": 0.4914175
+    },
+    "S-learner": {
+      "mean_spearman_vs_point_ranking": 0.5718552446049262,
+      "spearman_p10": 0.5450446722624505,
+      "spearman_p90": 0.6068342483355276,
+      "mean_top_budget_jaccard": 0.679211135130795,
+      "jaccard_p10": 0.6648495017291302,
+      "jaccard_p90": 0.6969487481366061,
+      "selected_customer_mean_frequency": 0.8089022218055684,
+      "top_budget_selection_frequency_p10": 0.52,
+      "top_budget_selection_frequency_median": 0.88,
+      "bootstrap_positive_score_share_mean": 0.481485
+    },
+    "X-learner": {
+      "mean_spearman_vs_point_ranking": 0.6328288056294832,
+      "spearman_p10": 0.5993434910811198,
+      "spearman_p90": 0.665492441170552,
+      "mean_top_budget_jaccard": 0.6875939858647945,
+      "jaccard_p10": 0.6718649617921376,
+      "jaccard_p90": 0.705164983728695,
+      "selected_customer_mean_frequency": 0.8147707884128621,
+      "top_budget_selection_frequency_p10": 0.6,
+      "top_budget_selection_frequency_median": 0.84,
+      "bootstrap_positive_score_share_mean": 0.8047025
+    },
+    "R-learner": {
+      "mean_spearman_vs_point_ranking": 0.45436585853137557,
+      "spearman_p10": 0.4344588906208063,
+      "spearman_p90": 0.4828183612545068,
+      "mean_top_budget_jaccard": 0.6190926066661482,
+      "jaccard_p10": 0.6090932812132474,
+      "jaccard_p90": 0.6302172052576883,
+      "selected_customer_mean_frequency": 0.7647098528170995,
+      "top_budget_selection_frequency_p10": 0.52,
+      "top_budget_selection_frequency_median": 0.8,
+      "bootstrap_positive_score_share_mean": 0.5600325
+    },
+    "Consensus rank ensemble": {
+      "mean_spearman_vs_point_ranking": 0.6265902987912371,
+      "spearman_p10": 0.5925354233341212,
+      "spearman_p90": 0.6578877460141263,
+      "mean_top_budget_jaccard": 0.6713360377003146,
+      "jaccard_p10": 0.6549559975518906,
+      "jaccard_p90": 0.6941965020400697,
+      "selected_customer_mean_frequency": 0.8032436486359802,
+      "top_budget_selection_frequency_p10": 0.56,
+      "top_budget_selection_frequency_median": 0.84,
+      "bootstrap_positive_score_share_mean": 1.0
+    }
+  },
+  "interpretation": "Refit stability measures sensitivity of model-implied rankings to training resampling. It is not CATE calibration, individual-effect uncertainty, or external validation."
+}
