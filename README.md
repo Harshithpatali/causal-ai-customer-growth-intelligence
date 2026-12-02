@@ -840,7 +840,7 @@ Do not copy old metrics into a new evaluation summary without checking the curre
 
 The latest published evaluation documents a positive average email effect on spend in this historical randomized experiment. The separate spend-prediction model has essentially no useful predictive lift over the mean baseline: MAE improves slightly, but RMSE is worse and R² is negative.
 
-The S-learner leads mean policy value across five stratified splits and wins three of five, but these are partitions of the same dataset, not independent replications. On the seed-42 holdout, its paired difference versus emailing everyone is −$0.0775 (95% CI −$0.4115 to +$0.2531). The interval crosses zero. The correct conclusion is that the S-learner is a candidate for further research, not a proven superior targeting policy.
+In the published five-seed snapshot (before R-learner was added to that repeated-split benchmark), the S-learner had the highest mean policy value among T/S/X and won three of five splits. These are partitions of the same dataset, not independent replications. The S-learner seed-42 contrast versus emailing everyone was negative and its interval crossed zero. The updated workflow now includes R-learner in the same five-seed benchmark and generates a reconciliation report so the next published snapshot compares all four learners. Do not treat AUUC/Qini leadership as proof of policy superiority: those metrics integrate ranking performance over the full targeting curve, while policy value tests a specific operating cutoff.
 
 The new spend-prediction and advanced-statistics reports must be generated and inspected before quoting their latest metrics. Until then, do not claim that the prediction model beats its baseline or that conformal intervals achieve their nominal coverage.
 
@@ -907,10 +907,10 @@ For example:
 
 A conventional response model may rank Customer A higher because A is likely to spend. An uplift model should rank customers by the *incremental change caused by treatment*, which could prioritize Customer B instead.
 
-The project benchmarks three meta-learning approaches:
+The project benchmarks four meta-learning approaches:
 - **T-learner:** fit separate outcome models for treatment and control, then subtract their predictions.
 - **S-learner:** fit a shared outcome model that includes treatment as an input, then predict each customer under both treatment values and subtract.
-- **X-learner:** use treatment-specific outcome models to construct imputed treatment effects, then learn and combine effect models.
+- **X-learner:** use treatment-specific outcome models to construct imputed treatment effects, then learn and combine effect models.\n- **R-learner:** residualize outcomes against an out-of-fold marginal outcome model, then fit a treatment-effect function to the residualized outcome and randomized treatment. The known assignment propensity is used in the residualization.
 
 The models use pre-treatment features. A customer's individual treatment effect is never directly observed: each customer is assigned to only one condition. Therefore, model-generated CATE values are estimates of conditional averages, not known causal effects for individual people.
 
@@ -1064,3 +1064,29 @@ produces that row's score; it does not create an independent experiment.
 Bootstrap intervals condition on the generated out-of-fold predictions and do
 not include the uncertainty from refitting every model or selecting among
 budgets. The analysis remains exploratory and spend-based, not profit-based.
+
+
+## Latest cross-fitted policy findings
+
+The five-fold out-of-fold analysis uses all 64,000 rows, with five stratified folds and the known randomized pooled-email propensity of 2/3. The current cross-fitted snapshot shows that none of the four learned policies beats emailing everyone at the tested contact budgets. At the reference 66.7% budget, the T-, S-, X- and R-learner doubly-robust differences versus email-everyone are approximately −$0.173, −$0.152, −$0.190 and −$0.230 per eligible customer, respectively; every reported 95% interval is below zero. These are historical spend estimates, not profit estimates.
+
+The R-learner and S-learner have the largest cross-fitted AUUC/Qini ranking diagnostics, but that does not imply the best value at a chosen contact fraction. AUUC integrates the cumulative ranking curve over all budgets; a model can rank some high-benefit observations well yet still mis-rank enough customers near the operating cutoff to underperform email-everyone. Qini/AUUC are noisy inverse-propensity ranking summaries, not direct policy-value estimates. The 100% budget is email-everyone by construction, so its contrast is exactly zero.
+
+The repeated-seed benchmark now includes the R-learner, allowing its split sensitivity to be compared with T/S/X. A new reconciliation report places the five-seed means and split variation next to cross-fitted IPW/DR policy curves. These protocols use different evaluation designs and should be compared for directional consistency, not as identical estimates.
+
+## Treatment-effect heterogeneity and ranking stability
+
+The research rebuild also runs two diagnostics:
+
+- `reports/feature_interactions.json`: a transparent linear spend model with treatment-by-pre-treatment-feature interactions, HC3 robust covariance, Holm-adjusted interaction p-values, a joint Wald test and descriptive randomized subgroup contrasts. This tests whether the included interactions jointly improve the conditional-mean description; it does not establish a deployable personalized policy.
+- `reports/learner_rank_stability.json`: stratified bootstrap refits for T/S/X/R learners on a fixed untouched holdout, reporting rank correlation and top-budget Jaccard overlap. These measure training-sample ranking sensitivity, not calibrated individual CATE uncertainty.
+
+Reproduce locally:
+
+```bash
+python scripts/run_deep_diagnostics.py --bootstrap 25 --estimators 40
+python scripts/run_benchmark_reconciliation.py
+pytest -q
+```
+
+The model/feature/budget grid remains exploratory. Holm adjustment addresses the listed interaction tests, but it cannot remove all researcher degrees of freedom. Any subgroup or interaction finding needs pre-specification and prospective confirmation before it can guide targeting.
