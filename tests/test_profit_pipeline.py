@@ -91,5 +91,5 @@ def test_frozen_policy_scores_full_batch_and_respects_economic_rule():
     }
     scored = score_frozen_profit_policy(customers, artifact)
     assert scored["recommended_action"].eq("CONTACT").sum() == 6
-    assert scored["predicted_incremental_spend"].eq(0.7).all()
-    assert scored["expected_net_contribution"].eq(0.30).all()
+    assert np.allclose(scored["predicted_incremental_spend"].to_numpy(), 0.7)
+    assert np.allclose(scored["expected_net_contribution"].to_numpy(), 0.30)
