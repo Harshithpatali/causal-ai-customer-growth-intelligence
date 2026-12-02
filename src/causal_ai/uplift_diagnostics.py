@@ -30,6 +30,14 @@ def _trapezoid(y: np.ndarray, x: np.ndarray) -> float:
     return float(np.sum((y[1:] + y[:-1]) * 0.5 * np.diff(x)))
 
 
+def _sample_curve(x: np.ndarray, *curves: np.ndarray, max_points: int = 101):
+    """Downsample report-only curve coordinates while preserving endpoints."""
+    if max_points < 2:
+        raise ValueError("max_points must be at least 2")
+    indices = np.unique(np.linspace(0, len(x) - 1, num=min(max_points, len(x)), dtype=int))
+    return (x[indices], *(curve[indices] for curve in curves))
+
+
 def _rank_auc(scores: np.ndarray, treatment: np.ndarray, outcome: np.ndarray,
               propensity: float) -> dict:
     """Compute AUUC and Qini from an inverse-propensity cumulative gain curve.
@@ -63,15 +71,19 @@ def _rank_auc(scores: np.ndarray, treatment: np.ndarray, outcome: np.ndarray,
     auuc = _trapezoid(cumulative_gain, x)
     qini_area = _trapezoid(qini_curve, x)
     random_auuc = float(overall_ate / 2.0)
+    report_x, report_gain, report_qini = _sample_curve(x, cumulative_gain, qini_curve)
     return {
         "auuc": float(auuc),
         "qini": float(qini_area),
         "overall_randomized_ate_ipw": overall_ate,
         "random_policy_auuc_reference": random_auuc,
         "auuc_above_random_reference": float(auuc - random_auuc),
-        "population_fraction": x.tolist(),
-        "cumulative_incremental_gain_curve": cumulative_gain.tolist(),
-        "qini_curve": qini_curve.tolist(),
+        "curve_full_resolution_points": int(len(x)),
+        "curve_report_points": int(len(report_x)),
+        "curve_sampling": "at most 101 evenly spaced points; areas integrated on full-resolution curves",
+        "population_fraction": report_x.tolist(),
+        "cumulative_incremental_gain_curve": report_gain.tolist(),
+        "qini_curve": report_qini.tolist(),
     }
 
 

@@ -43,5 +43,8 @@ budget, outcome and analysis plan.
 python scripts/run_phase2_uplift_diagnostics.py
 ```
 
-The script writes `reports/phase2_uplift_diagnostics.json` once and refuses
-to overwrite an existing output.
+The script writes or refreshes `reports/phase2_uplift_diagnostics.json`.
+Reported AUUC/Qini values are integrated using the full-resolution curves;
+only the serialized curve coordinates are downsampled to at most 101
+evenly spaced points (with endpoints retained) to keep the repository report
+compact.

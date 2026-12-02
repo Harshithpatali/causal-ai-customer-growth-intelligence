@@ -19,14 +19,12 @@ def main():
     train = data.iloc[train_idx].copy()
     validation = data.iloc[validation_idx].copy()
     report = Path("reports/phase2_uplift_diagnostics.json")
-    if report.exists():
-        raise FileExistsError(f"{report} exists; refusing to overwrite the diagnostics artifact.")
     result = run_uplift_diagnostics(
         train, validation, seed_list=(11,23,37,53,71), n_estimators=100, folds=3
     )
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    print("Training and validation OOF diagnostics saved:", report)
+    print("Training and validation OOF diagnostics refreshed:", report)
     print("test_touched:", result["test_touched"])
 
 

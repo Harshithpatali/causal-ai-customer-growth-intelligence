@@ -147,6 +147,18 @@ def test_rank_metrics_and_deciles_are_finite_and_ordered():
     assert result["cumulative_incremental_gain_curve"][0] == 0.0
     assert result["qini_curve"][0] == 0.0
     assert result["qini_curve"][-1] == pytest.approx(0.0, abs=1e-10)
+    assert result["curve_report_points"] == len(scores) + 1
+    assert result["curve_report_points"] <= 101
+    large = _rank_auc(
+        np.arange(1000, dtype=float),
+        np.tile([1, 0], 500),
+        np.ones(1000, dtype=float),
+        2/3,
+    )
+    assert large["curve_full_resolution_points"] == 1001
+    assert large["curve_report_points"] == 101
+    assert large["population_fraction"][0] == 0.0
+    assert large["population_fraction"][-1] == 1.0
     deciles = _uplift_deciles(scores,treatment,outcome,2/3)
     assert [row["decile"] for row in deciles] == list(range(1,11))
     stability = _rank_stability(scores,scores,0.2)
