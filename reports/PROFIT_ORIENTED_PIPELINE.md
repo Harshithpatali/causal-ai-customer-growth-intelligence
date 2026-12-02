@@ -26,7 +26,7 @@ The R-learner outcome nuisance is itself cross-fitted inside the training partit
 
 ## Economic policy construction
 
-The break-even uplift threshold is contact cost divided by contribution margin. Customers must have predicted incremental spend above this threshold. Among eligible customers, the policy ranks predicted uplift and contacts no more than the pre-specified budget-feasible fraction.
+The break-even uplift threshold is contact cost divided by contribution margin. Customers must have predicted incremental spend above this threshold. Because the current pipeline assumes one common per-email contact cost, selecting the highest predicted-uplift customers among economically eligible customers is the exact equal-cost allocation under the contact-share cap. It contacts no more than the pre-specified budget-feasible fraction. Customer-specific delivery costs would require a variable-cost knapsack extension.
 
 Validation compares the candidate learner/contact-fraction combinations using paired doubly-robust net-contribution differences versus email-nobody. A candidate is selected only when its validation 95% lower confidence bound is positive. Otherwise the policy falls back to email-nobody.
 
