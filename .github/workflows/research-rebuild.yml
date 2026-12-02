@@ -60,6 +60,9 @@ jobs:
       - name: Run repeated-seed uplift benchmarks
         run: python scripts/run_repeated_seed_diagnostics.py --seeds 21,42,63,84,105 --bootstrap 100
 
+      - name: Evaluate global policy by subgroup and bootstrap ranking stability
+        run: python scripts/run_policy_reliability.py --seed 42 --bootstrap 100
+
       - name: Run repeated-seed spend prediction and arm-stratified conformal calibration
         run: python scripts/run_repeated_spend_prediction.py --seeds 21,42,63,84,105
 
@@ -83,6 +86,7 @@ jobs:
           test -s artifacts/spend_forecaster.joblib
           test -s reports/uplift_benchmark.json
           test -s reports/repeated_seed_benchmark.json
+          test -s reports/policy_reliability.json
           test -s reports/spend_prediction_repeated_seed.json
           test -s reports/research_summary.json
           python -m compileall -q app.py pages src scripts tests
@@ -93,7 +97,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f data/processed/hillstrom_processed.csv data/processed/dataset_profile.json
           git add -f artifacts/uplift_model.joblib artifacts/spend_forecaster.joblib artifacts/metrics.json artifacts/summary.json artifacts/model_manifest.json
-          git add -f reports/advanced_statistics.json reports/uplift_benchmark.json reports/repeated_seed_benchmark.json reports/repeated_seed_diagnostics.html reports/spend_prediction.json reports/spend_prediction_repeated_seed.json reports/research_summary.json
+          git add -f reports/advanced_statistics.json reports/uplift_benchmark.json reports/repeated_seed_benchmark.json reports/repeated_seed_diagnostics.html reports/policy_reliability.json reports/spend_prediction.json reports/spend_prediction_repeated_seed.json reports/research_summary.json
           git add -f reports/full_evaluation.md reports/model_card.md
           if git diff --cached --quiet; then
             echo "Generated outputs are unchanged; no artifact commit required."
