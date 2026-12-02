@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from causal_ai.data import FEATURES
 from causal_ai.forecasting import run_spend_prediction
@@ -25,23 +26,38 @@ def _sample(seed=8, n=900):
     })
 
 
-def test_spend_prediction_uses_disjoint_splits_and_reports_conformal_coverage():
+def test_hurdle_spend_prediction_uses_disjoint_splits_and_reports_components():
     report, model = run_spend_prediction(_sample(), seed=9, permutation_repeats=2)
     split = report["split"]
     assert split["train"] + split["calibration"] + split["test"] == report["dataset_rows"]
     assert split["train"] > split["calibration"] > 0
     assert 0 <= report["model_metrics"]["conformal_interval"]["empirical_coverage"] <= 1
     assert report["model_metrics"]["conformal_interval"]["mean_width"] >= 0
+    assert set(report["purchase_occurrence_metrics"]) >= {
+        "brier_score", "roc_auc", "average_precision"
+    }
+    assert report["positive_spend_metrics"]["n"] > 0
+    assert "purchase classifier" in report["interpretation"][0]
     arm_calibration = report["model_metrics"]["conformal_interval"]["calibration_by_randomized_arm"]
     assert set(arm_calibration) == {"control", "email"}
     assert all(item["calibration_n"] > 0 for item in arm_calibration.values())
     assert all("conformal_mean_width" in item for item in report["by_randomized_arm"].values())
     assert len(report["feature_permutation_importance"]) == len(FEATURES)
+    probability, positive_mean, expected = model.predict_components(_sample().loc[:, FEATURES])
+    assert np.all((probability >= 0) & (probability <= 1))
+    assert np.all(positive_mean >= 0)
+    assert np.allclose(expected, probability * positive_mean)
 
 
 def test_spend_prediction_rejects_negative_target():
     frame = _sample()
     frame.loc[0, "spend"] = -1
-    import pytest
     with pytest.raises(ValueError, match="non-negative"):
+        run_spend_prediction(frame, permutation_repeats=1)
+
+
+def test_spend_prediction_rejects_training_without_purchase_class():
+    frame = _sample()
+    frame["spend"] = 0.0
+    with pytest.raises(ValueError, match="both zero and positive"):
         run_spend_prediction(frame, permutation_repeats=1)

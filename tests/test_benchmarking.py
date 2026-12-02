@@ -52,8 +52,12 @@ def test_uplift_benchmark_includes_meta_learners_baselines_and_creatives(tmp_pat
         assert np.isfinite(values["auuc_ht"])
         assert np.isfinite(values["qini_ht"])
         assert "policy_value_ipw" in values
+        assert np.isfinite(values["policy_value_dr"]["value"])
 
     assert "T-learner vs Email everyone" in result["bootstrap_policy_contrasts_vs_email_everyone"]
+    dr_contrast = result["doubly_robust_policy_contrasts_vs_email_everyone"]["S-learner vs Email everyone"]
+    assert dr_contrast["bootstrap_ci_lower"] <= dr_contrast["bootstrap_ci_upper"]
+    assert dr_contrast["bootstrap_replicates"] == 100
     interval = result["bootstrap_policy_contrasts_vs_email_everyone"]["T-learner vs Email everyone"]
     assert interval["bootstrap_ci_lower"] <= interval["bootstrap_ci_upper"]
     assert interval["bootstrap_replicates"] >= 100

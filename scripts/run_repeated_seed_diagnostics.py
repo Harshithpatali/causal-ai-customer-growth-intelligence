@@ -40,6 +40,10 @@ def _aggregate(results, seeds):
                 run["binary_uplift_benchmark"][name]["policy_value_ipw"]["value"]
                 for run in results
             ]),
+            "policy_value_dr": _metric_summary([
+                run["binary_uplift_benchmark"][name]["policy_value_dr"]["value"]
+                for run in results
+            ]),
             "auuc_ht": _metric_summary([
                 run["binary_uplift_benchmark"][name]["auuc_ht"] for run in results
             ]),

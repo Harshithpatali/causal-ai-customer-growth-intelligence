@@ -117,19 +117,15 @@ modelled net contribution
 
 The dataset contains neither delivery costs nor product contribution margins. These inputs are user assumptions. Equal contact costs make the ranking optimal for the stated point estimates, but **do not make the model's causal estimates valid**.
 
-## Evaluation snapshot
+## Evaluation and current research status
 
-The reproducible analysis is documented in [the full evaluation report](reports/full_evaluation.md). Model purpose, intended use, evaluation, and limitations are summarized in the [model card](reports/model_card.md) and the [identification and limitations note](reports/IDENTIFICATION_AND_LIMITATIONS.md).
+The reproducible results are maintained in [the full evaluation report](reports/full_evaluation.md) and [model card](reports/model_card.md). These files are regenerated as complete documents from the current machine-readable benchmark outputs, avoiding stale metrics mixed with current snapshots.
 
-| Seed-42 policy comparison | Result |
-|---|---:|
-| S-learner policy value | $1.1108 per customer |
-| S-learner minus email-everyone | −$0.0775 per customer |
-| Paired 95% bootstrap interval | [−$0.4115, +$0.2531] |
+The standalone spend-prediction task uses a two-part hurdle model: a purchase-occurrence classifier estimates whether spend is positive, and a positive-spend severity regressor estimates spend conditional on purchase. Their product gives expected spend. This is outcome prediction, not causal uplift.
 
-The interval crosses zero, so this holdout does not establish that the S-learner is better or worse than emailing everyone. The latest comparison is based on the five-seed benchmark's primary seed (42); see the detailed research summary and generated reports for the full strategy table.
+The uplift benchmark reports IPW and doubly-robust policy values on a held-out randomized sample, plus repeated-seed split-sensitivity diagnostics. The current evidence does **not** establish that model-based targeting is better than emailing everyone. Repeated seeds are not independent experiments or external validation.
 
-The separate spend-prediction model has MAE 2.081 versus 2.122 for the mean baseline, but RMSE 15.492 is slightly worse than the baseline's 15.476 and R² is −0.0021. It explains essentially none of the individual spend variation. Customer-level uplift scores therefore remain exploratory.
+**Research status:** exploratory; not production-ready. A prospective randomized policy experiment with a pre-registered primary business outcome and a new eligible population is required before deployment claims.
 
 ## Reproducibility and setup
 

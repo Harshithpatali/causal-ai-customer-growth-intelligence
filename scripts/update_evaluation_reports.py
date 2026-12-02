@@ -1,136 +1,210 @@
-"""Refresh the narrative evaluation documents from generated, machine-readable reports."""
-from __future__ import annotations
+"""Regenerate the evaluation report and model card from current machine-readable results.
 
+The generated documents are complete replacements, not appended snapshots. This
+prevents old benchmark values from remaining beside current metrics.
+"""
+from __future__ import annotations
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-START = "<!-- AUTO-GENERATED RESEARCH SNAPSHOT START -->"
-END = "<!-- AUTO-GENERATED RESEARCH SNAPSHOT END -->"
 
 
-def read_report(name: str) -> dict:
-    path = ROOT / "reports" / name
-    return json.loads(path.read_text(encoding="utf-8"))
+def read_report(name):
+    return json.loads((ROOT / "reports" / name).read_text(encoding="utf-8"))
 
 
-def money(value) -> str:
+def money(value):
     return f"${float(value):,.4f}"
 
 
-def build_section() -> str:
-    spend = read_report("spend_prediction.json")
+def metric(summary, name):
+    item = summary[name]
+    return f"{item['mean']:.4f} (range {item['minimum']:.4f}–{item['maximum']:.4f})"
+
+
+def build_documents():
+    repeated_spend = read_report("spend_prediction_repeated_seed.json")
+    repeated_uplift = read_report("repeated_seed_benchmark.json")
     uplift = read_report("uplift_benchmark.json")
-    repeated = read_report("repeated_seed_benchmark.json")
     advanced = read_report("advanced_statistics.json")
+    profile = read_report("dataset_profile.json") if (ROOT / "reports" / "dataset_profile.json").exists() else None
 
-    baseline = spend["baseline"]
-    model = spend["model_metrics"]
-    interval = model["conformal_interval"]
-    arm_lines = []
-    for arm, values in spend["by_randomized_arm"].items():
-        arm_lines.append(
-            f"| {arm} | {values['n']} | {values['conformal_coverage']:.3f} "
-            f"| {values['conformal_mean_width']:.3f} |"
+    spend = repeated_spend["summary"]
+    baseline, model = spend["baseline"], spend["model_metrics"]
+    occurrence, severity = spend["purchase_occurrence"], spend["positive_spend"]
+    coverage = spend["conformal_coverage"]
+    uplift_metrics = repeated_uplift["summary"]["metric_summary"]
+    strategies = []
+    for name, values in uplift_metrics.items():
+        ipw = values["policy_value_ipw"]
+        dr = values.get("policy_value_dr", {})
+        strategies.append(
+            f"| {name} | {money(ipw['mean'])} ± {money(ipw['standard_deviation'])} "
+            f"| {money(dr['mean']) if dr else 'n/a'} |"
         )
 
-    repeated_metrics = repeated["summary"]["metric_summary"]
-    uplift_lines = []
-    for strategy, values in repeated_metrics.items():
-        policy = values["policy_value_ipw"]
-        uplift_lines.append(
-            f"| {strategy} | {money(policy['mean'])} | "
-            f"{money(policy['standard_deviation'])} |"
-        )
-
-    policy = uplift["binary_uplift_benchmark"]
-    contrast = uplift["bootstrap_policy_contrasts_vs_email_everyone"]
-    contrast_lines = []
-    for strategy, values in contrast.items():
-        contrast_lines.append(
-            f"| {strategy} | {money(values['estimate'])} | "
-            f"[{money(values['bootstrap_ci_lower'])}, "
-            f"{money(values['bootstrap_ci_upper'])}] |"
-        )
+    ipw_contrasts = uplift.get("bootstrap_policy_contrasts_vs_email_everyone", {})
+    dr_contrasts = uplift.get("doubly_robust_policy_contrasts_vs_email_everyone", {})
+    contrast_rows = []
+    for learner in ("T-learner", "S-learner", "X-learner"):
+        key = learner + " vs Email everyone"
+        ipw = ipw_contrasts.get(key)
+        dr = dr_contrasts.get(key)
+        if ipw and dr:
+            contrast_rows.append(
+                f"| {learner} | {money(ipw['estimate'])} "
+                f"[{money(ipw['bootstrap_ci_lower'])}, {money(ipw['bootstrap_ci_upper'])}] "
+                f"| {money(dr['estimate'])} "
+                f"[{money(dr['bootstrap_ci_lower'])}, {money(dr['bootstrap_ci_upper'])}] |"
+            )
 
     ate = advanced["spend"]
-    section = f"""## Latest reproducible model and policy evaluation
+    full = f"""# Full evaluation report
 
-> This section is generated from the latest full-data rebuild. Repeated seeds are
-> different partitions of the same historical randomized experiment, not
-> independent replications or external validation.
+## Research conclusion
 
-### Spend prediction (cross-sectional, not time-series forecasting)
+The Hillstrom randomized experiment supports a positive average effect of the pooled email assignment on spend. The current customer-level targeting models have **not demonstrated superiority to emailing everyone**. All uplift scores and budget allocations remain exploratory; this project is not a production-ready targeting system.
 
-| Metric | Baseline (training mean) | Model |
+## Dataset and estimand
+
+- Source: Kevin Hillstrom / MineThatData Email Analytics Challenge (2008).
+- Raw observations: 64,000, with three randomized arms: No E-Mail, Mens E-Mail, and Womens E-Mail.
+- Primary causal contrast: intention-to-treat effect of assignment to the pooled email-creative mixture versus no email.
+- Features: pre-treatment customer attributes only.
+- Outcomes: visit, conversion, and one-period spend.
+- The source has no stable customer identifier. Exact row equality is not enough to infer duplicate customer identities; raw observations are retained.
+
+## Design-based randomized result
+
+The pooled email-minus-control spend ATE is **{money(ate['ate'])} per customer** (95% CI {money(ate['ci_lower'])} to {money(ate['ci_upper'])}). This is an average assignment effect identified by the upstream randomized design. It does not establish that a model can identify which individuals benefit.
+
+## Two-part spend prediction
+
+The stand-alone spend prediction task now uses a hurdle model:
+
+1. A purchase-occurrence classifier estimates P(spend > 0 | X).
+2. A positive-spend severity regressor estimates E(spend | spend > 0, X), using log1p targets and a Duan smearing correction.
+3. Expected spend is the product of the two predictions.
+
+Five seeds are different partitions of the same 64,000 observations, not independent replications.
+
+| Overall held-out spend metric | Training-mean baseline | Hurdle model |
 |---|---:|---:|
-| MAE | {baseline['mae']:.4f} | {model['mae']:.4f} |
-| RMSE | {baseline['rmse']:.4f} | {model['rmse']:.4f} |
-| R² | {baseline['r2']:.4f} | {model['r2']:.4f} |
+| MAE | {metric(baseline, 'mae')} | {metric(model, 'mae')} |
+| RMSE | {metric(baseline, 'rmse')} | {metric(model, 'rmse')} |
+| R² | {metric(baseline, 'r2')} | {metric(model, 'r2')} |
 
-The 90% split-conformal interval achieved {interval['empirical_coverage']:.3f}
-overall held-out coverage (nominal {interval['nominal_coverage']:.2f}); mean
-interval width was {interval['mean_width']:.3f}. Calibration is stratified by
-randomized assignment arm, with a transparent pooled fallback for small
-calibration strata.
+Purchase-occurrence classification across seeds:
+- Brier score: {metric(occurrence, 'brier_score')}
+- ROC-AUC: {metric(occurrence, 'roc_auc')}
+- Average precision: {metric(occurrence, 'average_precision')}
 
-| Randomized arm | Test rows | Empirical interval coverage | Mean interval width |
-|---|---:|---:|---:|
-{chr(10).join(arm_lines)}
+Positive-spend severity among actual purchasers:
+- MAE: {metric(severity, 'mae')}
+- RMSE: {metric(severity, 'rmse')}
+- R²: {metric(severity, 'r2')}
 
-### Repeated-seed uplift policy values
+The nominal {coverage['nominal']:.0%} split-conformal interval had mean held-out coverage {coverage['mean']:.3f} (range {coverage['minimum']:.3f}–{coverage['maximum']:.3f}) across seeds. This is marginal coverage under exchangeability, not a conditional guarantee for every customer or subgroup.
 
-| Strategy | Mean holdout policy value | Across-seed SD |
+## Uplift and policy validation
+
+Each policy is evaluated at a fixed contact share matching the pooled randomized email allocation. The policy rankings are generated from models trained on a separate training partition; values are evaluated on the randomized holdout. Repeated-seed values below describe sensitivity to partition choice on this one experiment.
+
+| Strategy | Mean IPW value ± across-seed SD | Mean DR value |
 |---|---:|---:|
-{chr(10).join(uplift_lines)}
+{chr(10).join(strategies)}
 
-### Paired policy contrasts against emailing everyone
+Seed-42 paired contrasts against emailing everyone:
 
-| Strategy | Difference per customer | Paired bootstrap 95% CI |
+| Learner | IPW difference per customer (95% paired bootstrap CI) | DR difference per customer (95% paired bootstrap CI) |
 |---|---:|---:|
-{chr(10).join(contrast_lines)}
+{chr(10).join(contrast_rows)}
 
-The confidence interval, rather than point-estimate rank alone, determines
-whether a targeting policy has demonstrated superiority. Do not claim a
-targeting win when its paired interval includes zero.
+A confidence interval that includes zero does not establish superiority. IPW and doubly-robust estimates are complementary estimators, not independent experiments. The DR outcome nuisance models are trained on the training split and evaluated on the held-out randomized sample; bootstrap intervals condition on the fitted models and do not capture model-selection uncertainty.
 
-### Randomized average treatment effect
+## Limitations and decision guardrails
 
-The design-based pooled email-minus-control spend estimate is
-{money(ate['ate'])} per customer (95% CI
-[{money(ate['ci_lower'])}, {money(ate['ci_upper'])}]). This is an average
-assignment effect and is distinct from the harder customer-level uplift
-ranking problem.
+- Repeated seeds reuse the same historical randomized experiment; they are not external validation.
+- A better purchase or spend predictor does not establish heterogeneous treatment-effect ranking.
+- Customer-level potential outcomes and individual treatment effects are not directly observed.
+- IPW and DR policy estimates have sampling uncertainty; model training and selection uncertainty are not fully represented by the paired holdout bootstrap.
+- Contact costs, product margins, delivery costs, and long-term customer value are absent. Policy value is spend per eligible customer, not profit.
+- The pooled treatment is a mixture of two creatives; creative-specific effects should be considered separately.
+- A prospective randomized policy experiment on a new eligible population is required before operational targeting.
 
-### Interpretation guardrails
+## Reproducibility
 
-- A predictive improvement does not establish causal uplift or policy value.
-- Repeated random seeds measure split sensitivity on this one dataset.
-- Marginal conformal coverage is not a guarantee for every subgroup.
-- The randomized holdout policy evaluation remains the decision criterion;
-  the spend prediction model is not a targeting validation.
+The raw CSV in `data/raw/hillstrom.csv` is the source of truth. The GitHub Actions research rebuild regenerates processed data, models, benchmarks, reports, and tests. See `reports/spend_prediction_repeated_seed.json`, `reports/repeated_seed_benchmark.json`, and `reports/uplift_benchmark.json` for machine-readable results.
 """
-    return f"{START}\n{section}\n{END}"
+
+    model_card = f"""# Model card: two-part spend prediction and exploratory uplift research
+
+## Intended use
+
+This repository is an educational research workflow for analyzing a historical randomized email experiment. The spend prediction model is a cross-sectional outcome predictor. The uplift models are exploratory estimates for ranking policies on a randomized holdout.
+
+**Not approved for live campaign targeting, customer-level causal claims, profit forecasting, or production allocation.**
+
+## Data and target
+
+- Dataset: Hillstrom / MineThatData Email Analytics Challenge (2008), 64,000 randomized observations.
+- Treatment: pooled Mens E-Mail and Womens E-Mail versus No E-Mail for the primary binary analysis.
+- Predictors: pre-treatment customer attributes only.
+- Spend contains a large mass at zero and a right-skewed positive tail.
+
+## Spend model architecture
+
+The spend predictor is a two-part hurdle model:
+- Purchase occurrence: HistGradientBoostingClassifier for P(spend > 0 | X).
+- Positive-spend severity: HistGradientBoostingRegressor on log1p(spend) for positive observations, with a Duan smearing correction.
+- Expected spend: purchase probability × conditional positive-spend mean.
+- Evaluation: disjoint train/calibration/test partitions, five random seeds, training-mean baseline, occurrence metrics, positive-severity metrics, overall spend metrics, and arm-stratified split-conformal residual intervals.
+
+The hurdle predictor estimates outcome levels. It is not itself a causal model and does not identify individual treatment effects.
+
+## Uplift models and policy estimators
+
+T-, S-, and X-learners rank customers by model-implied expected-spend differences. Random, recency-first, and historical-spend-first strategies are comparison baselines. Policies use a fixed contact share corresponding to the historical pooled email allocation.
+
+Policy values are reported using:
+- Horvitz-Thompson inverse-propensity weighting (IPW).
+- A doubly-robust (DR) score using outcome nuisance models trained on the training partition and evaluated on the independent randomized holdout.
+- Paired bootstrap intervals for policy contrasts against emailing everyone.
+
+The repeated-seed benchmark measures split sensitivity on the same historical data, not independent replication. Bootstrap intervals condition on fitted models and do not capture all model-training or model-selection uncertainty.
+
+## Current evidence
+
+The latest reproducible values are maintained in [the full evaluation report](full_evaluation.md) and the machine-readable reports. The randomized average treatment effect is positive, but no model-based targeting policy has demonstrated a reliable improvement over emailing everyone. Model rankings and budget outputs are exploratory.
+
+## Known risks
+
+- Purchase occurrence and positive-spend severity can each be poorly calibrated even when their product appears reasonable.
+- Log-scale severity modelling with smearing is an approximation to the conditional arithmetic mean.
+- Conformal coverage is marginal under exchangeability and is not a guarantee for each subgroup.
+- Individual causal effects are not observable; model-implied scores can be noisy or unstable.
+- Policy bootstrap intervals are conditional on the fitted policy and nuisance models.
+- The two email creatives are pooled for the primary binary estimand.
+- Spend is not profit; costs and contribution margins are not present in the data.
+
+## Required evidence before deployment
+
+1. Freeze the model, policy, contact budget, outcome window, and analysis plan before a prospective test.
+2. Compare the candidate policy with email-everyone, email-nobody, and business-rule baselines in a new randomized population.
+3. Pre-specify a primary business outcome (preferably incremental contribution margin, not spend alone), guardrails, and stopping rules.
+4. Report intention-to-treat effects, policy-value contrasts, uncertainty, subgroup checks, and implementation costs.
+5. Require replicated positive incremental value and operational monitoring before any production claim.
+"""
+
+    return full, model_card
 
 
-def replace_section(path: Path, block: str) -> None:
-    current = path.read_text(encoding="utf-8")
-    if START in current and END in current:
-        before = current.split(START, 1)[0].rstrip()
-        after = current.split(END, 1)[1].lstrip()
-        updated = f"{before}\n\n{block}\n"
-        if after:
-            updated += f"\n{after}"
-    else:
-        updated = current.rstrip() + "\n\n" + block + "\n"
-    path.write_text(updated, encoding="utf-8")
-
-
-def main() -> None:
-    block = build_section()
-    replace_section(ROOT / "reports" / "full_evaluation.md", block)
-    replace_section(ROOT / "reports" / "model_card.md", block)
-    print("Updated reports/full_evaluation.md and reports/model_card.md")
+def main():
+    full, card = build_documents()
+    (ROOT / "reports" / "full_evaluation.md").write_text(full.rstrip() + "\n", encoding="utf-8")
+    (ROOT / "reports" / "model_card.md").write_text(card.rstrip() + "\n", encoding="utf-8")
+    print("Replaced full_evaluation.md and model_card.md with current generated evidence.")
 
 
 if __name__ == "__main__":
