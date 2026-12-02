@@ -2,9 +2,9 @@
 from __future__ import annotations
 import argparse
 import sys
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from pathlib import Path
 from causal_ai.data import load_data, validate_data
 from causal_ai.profit_pipeline import run_profit_oriented_pipeline
 
