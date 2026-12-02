@@ -1,0 +1,352 @@
+"""Profit-oriented model selection with an untouched randomized test holdout."""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import KFold, cross_val_predict, train_test_split
+
+from .benchmarking import SEGMENTS, _check_frame, _dr_policy_contributions, _regressor
+from .data import FEATURES
+
+PROPENSITY = 2.0 / 3.0
+DEFAULT_CONTACT_FRACTIONS = (0.05, 0.10, 0.15, 0.20, 0.25, 1.0 / 3.0, 0.50, 2.0 / 3.0, 0.75, 1.0)
+LEARNERS = ("T-learner", "S-learner", "X-learner", "R-learner")
+
+
+def _split_indices(data: pd.DataFrame, seed: int):
+    """Create disjoint 60/20/20 splits stratified by the original three arms."""
+    indices = np.arange(len(data))
+    train_val, test = train_test_split(
+        indices, test_size=0.20, random_state=seed, stratify=data["segment"]
+    )
+    train, validation = train_test_split(
+        train_val, test_size=0.25, random_state=seed + 1,
+        stratify=data.iloc[train_val]["segment"],
+    )
+    if set(train) & set(validation) or set(train) & set(test) or set(validation) & set(test):
+        raise RuntimeError("Train, validation and test partitions overlap")
+    if len(train) + len(validation) + len(test) != len(data):
+        raise RuntimeError("Train, validation and test partitions do not cover all rows")
+    return train, validation, test
+
+
+def _fit_candidate_learners(train: pd.DataFrame, seed: int, n_estimators: int):
+    """Fit T/S/X/R learners on training rows only; return serializable estimators."""
+    x = train[FEATURES].copy()
+    y = train["spend"].astype(float).to_numpy()
+    treatment = (train["segment"] != "No E-Mail").astype(int).to_numpy()
+    control_mask, treated_mask = treatment == 0, treatment == 1
+    if control_mask.sum() < 10 or treated_mask.sum() < 10:
+        raise ValueError("Training split needs at least 10 pooled control and treated rows")
+
+    m0 = _regressor(seed, n_estimators=n_estimators)
+    m1 = _regressor(seed + 1, n_estimators=n_estimators)
+    m0.fit(x.loc[control_mask], y[control_mask])
+    m1.fit(x.loc[treated_mask], y[treated_mask])
+
+    xs = x.copy()
+    xs["__treatment"] = treatment
+    s_model = _regressor(seed + 2, include_treatment=True, n_estimators=n_estimators)
+    s_model.fit(xs, y)
+
+    tau_treated = y[treated_mask] - m0.predict(x.loc[treated_mask])
+    tau_control = m1.predict(x.loc[control_mask]) - y[control_mask]
+    tau1_model = _regressor(seed + 3, n_estimators=n_estimators)
+    tau0_model = _regressor(seed + 4, n_estimators=n_estimators)
+    tau1_model.fit(x.loc[treated_mask], tau_treated)
+    tau0_model.fit(x.loc[control_mask], tau_control)
+
+    outcome_oof = cross_val_predict(
+        _regressor(seed + 5, n_estimators=n_estimators), x, y,
+        cv=KFold(n_splits=3, shuffle=True, random_state=seed + 6), n_jobs=1,
+    )
+    residual_treatment = treatment - PROPENSITY
+    pseudo_outcome = (y - outcome_oof) / residual_treatment
+    r_model = _regressor(seed + 7, n_estimators=n_estimators)
+    r_model.fit(x, pseudo_outcome, model__sample_weight=residual_treatment ** 2)
+
+    return {
+        "T-learner": {"m0": m0, "m1": m1},
+        "S-learner": {"outcome": s_model},
+        "X-learner": {"m0": m0, "m1": m1, "tau_control": tau0_model, "tau_treated": tau1_model},
+        "R-learner": {"m0": m0, "m1": m1, "effect": r_model},
+    }
+
+
+def _predict_policy_inputs(models, frame: pd.DataFrame):
+    """Return uplift scores and cross-arm outcome nuisance predictions."""
+    x = frame[FEATURES].copy()
+    outputs = {}
+    for name, fitted in models.items():
+        mu0 = np.asarray(fitted["m0"].predict(x), dtype=float) if "m0" in fitted else None
+        mu1 = np.asarray(fitted["m1"].predict(x), dtype=float) if "m1" in fitted else None
+        if name == "S-learner":
+            x0, x1 = x.copy(), x.copy()
+            x0["__treatment"], x1["__treatment"] = 0, 1
+            mu0 = np.asarray(fitted["outcome"].predict(x0), dtype=float)
+            mu1 = np.asarray(fitted["outcome"].predict(x1), dtype=float)
+            score = mu1 - mu0
+        elif name == "X-learner":
+            score = PROPENSITY * fitted["tau_control"].predict(x) + (1.0 - PROPENSITY) * fitted["tau_treated"].predict(x)
+        elif name == "R-learner":
+            score = fitted["effect"].predict(x)
+        else:
+            score = mu1 - mu0
+        score, mu0, mu1 = map(lambda z: np.asarray(z, dtype=float), (score, mu0, mu1))
+        if not (np.isfinite(score).all() and np.isfinite(mu0).all() and np.isfinite(mu1).all()):
+            raise RuntimeError(f"{name} produced non-finite predictions")
+        outputs[name] = (score, mu0, mu1)
+    return outputs
+
+
+def _policy_from_score(score, contact_fraction, break_even_spend):
+    """Contact top-ranked customers above the economic break-even threshold."""
+    score = np.asarray(score, dtype=float)
+    if score.ndim != 1 or not np.isfinite(score).all():
+        raise ValueError("Uplift scores must be a finite one-dimensional array")
+    if not 0 <= contact_fraction <= 1:
+        raise ValueError("contact_fraction must be between zero and one")
+    eligible = np.flatnonzero(score > break_even_spend)
+    n_select = min(int(math.floor(len(score) * contact_fraction + 1e-12)), len(eligible))
+    policy = np.zeros(len(score), dtype=int)
+    if n_select:
+        chosen = eligible[np.argsort(-score[eligible], kind="stable")[:n_select]]
+        policy[chosen] = 1
+    return policy
+
+
+def _ipw_contributions(y, treatment, policy):
+    probability = np.where(policy == 1, PROPENSITY, 1.0 - PROPENSITY)
+    return (treatment == policy).astype(float) * y / probability
+
+
+def _bootstrap_mean_interval(values, n_bootstrap, seed):
+    values = np.asarray(values, dtype=float)
+    if values.ndim != 1 or len(values) < 2 or not np.isfinite(values).all():
+        raise ValueError("Bootstrap contributions must be a finite sample of at least two rows")
+    if n_bootstrap < 100:
+        raise ValueError("Use at least 100 bootstrap replicates")
+    rng = np.random.default_rng(seed)
+    draws = np.empty(n_bootstrap, dtype=float)
+    for index in range(n_bootstrap):
+        draws[index] = values[rng.integers(0, len(values), len(values))].mean()
+    lower, upper = np.quantile(draws, [0.025, 0.975])
+    return {
+        "estimate": float(values.mean()), "ci_lower": float(lower), "ci_upper": float(upper),
+        "bootstrap_standard_error": float(draws.std(ddof=1)),
+        "bootstrap_replicates": int(n_bootstrap),
+        "method": "paired percentile bootstrap of row-level doubly-robust net-contribution differences",
+    }
+
+
+def _evaluate_policy(frame, score, mu0, mu1, contact_fraction, margin, contact_cost, n_bootstrap, seed):
+    y = frame["spend"].astype(float).to_numpy()
+    treatment = (frame["segment"] != "No E-Mail").astype(int).to_numpy()
+    break_even = contact_cost / margin if margin > 0 else np.inf
+    policy = _policy_from_score(score, contact_fraction, break_even)
+    everyone, nobody = np.ones(len(frame), dtype=int), np.zeros(len(frame), dtype=int)
+    dr_policy = _dr_policy_contributions(y, treatment, policy, mu0, mu1, PROPENSITY)
+    dr_all = _dr_policy_contributions(y, treatment, everyone, mu0, mu1, PROPENSITY)
+    dr_none = _dr_policy_contributions(y, treatment, nobody, mu0, mu1, PROPENSITY)
+    net_vs_none = (dr_policy - dr_none) * margin - policy * contact_cost
+    net_vs_all = (dr_policy - dr_all) * margin + (1 - policy) * contact_cost
+    ipw_policy = _ipw_contributions(y, treatment, policy)
+    ipw_all = _ipw_contributions(y, treatment, everyone)
+    ipw_none = _ipw_contributions(y, treatment, nobody)
+    return {
+        "contact_share": float(policy.mean()),
+        "customers_contacted_in_evaluation_sample": int(policy.sum()),
+        "policy_value_spend_ipw": float(ipw_policy.mean()),
+        "policy_value_spend_dr": float(dr_policy.mean()),
+        "incremental_net_contribution_vs_email_nobody": _bootstrap_mean_interval(net_vs_none, n_bootstrap, seed + 1),
+        "incremental_net_contribution_vs_email_everyone": _bootstrap_mean_interval(net_vs_all, n_bootstrap, seed + 2),
+        "email_everyone_spend_value_ipw": float(ipw_all.mean()),
+        "email_nobody_spend_value_ipw": float(ipw_none.mean()),
+        "policy_rule": {
+            "economic_break_even_uplift_spend": float(break_even) if np.isfinite(break_even) else None,
+            "contact_fraction_cap": float(contact_fraction),
+            "selection": "predicted incremental spend must exceed contact_cost / contribution_margin; rank eligible customers by uplift and apply the fixed contact-share cap",
+        },
+    }
+
+
+def run_profit_oriented_pipeline(
+    df: pd.DataFrame,
+    campaign_budget: float,
+    contribution_margin: float,
+    contact_cost: float,
+    eligible_population: int | None = None,
+    seed: int = 42,
+    n_estimators: int = 100,
+    n_bootstrap: int = 1000,
+    contact_fractions=DEFAULT_CONTACT_FRACTIONS,
+    report_path: str | Path | None = None,
+    model_path: str | Path | None = None,
+) -> dict:
+    """Select on validation, then evaluate the frozen policy once on test."""
+    _check_frame(df)
+    campaign_budget, contribution_margin, contact_cost = map(float, (campaign_budget, contribution_margin, contact_cost))
+    if not np.isfinite([campaign_budget, contribution_margin, contact_cost]).all():
+        raise ValueError("Budget, margin and contact cost must be finite")
+    if campaign_budget < 0 or contact_cost < 0:
+        raise ValueError("Campaign budget and contact cost must be non-negative")
+    if not 0 <= contribution_margin <= 1:
+        raise ValueError("Contribution margin must be between zero and one")
+    if n_estimators < 20 or n_bootstrap < 100:
+        raise ValueError("Use at least 20 estimators and 100 bootstrap replicates")
+
+    population = int(eligible_population if eligible_population is not None else len(df))
+    if population < len(df) or population <= 0:
+        raise ValueError("eligible_population must be positive and at least the dataset size")
+    budget_cap = 1.0 if contact_cost == 0 else min(1.0, math.floor((campaign_budget + 1e-12) / contact_cost) / population)
+
+    fractions = sorted(set(float(v) for v in contact_fractions))
+    if not fractions or any(not 0 < v <= 1 for v in fractions):
+        raise ValueError("Contact fractions must be values in (0, 1]")
+    fractions = [v for v in fractions if v <= budget_cap + 1e-12]
+    if budget_cap > 0 and not any(math.isclose(v, budget_cap, abs_tol=1e-12) for v in fractions):
+        fractions.append(budget_cap)
+    fractions = sorted(set(fractions))
+
+    data = df.reset_index(drop=True).copy()
+    train_idx, validation_idx, test_idx = _split_indices(data, seed)
+    train, validation, test = data.iloc[train_idx].copy(), data.iloc[validation_idx].copy(), data.iloc[test_idx].copy()
+    counts = {name: part["segment"].value_counts().to_dict() for name, part in (
+        ("train", train), ("validation", validation), ("test", test)
+    )}
+    if any(min(values.get(segment, 0) for segment in SEGMENTS) < 10 for values in counts.values()):
+        raise ValueError("Every split needs at least 10 observations from every randomized arm")
+
+    models = _fit_candidate_learners(train, seed, n_estimators)
+    validation_predictions = _predict_policy_inputs(models, validation)
+    candidates = []
+    for learner_index, learner in enumerate(LEARNERS):
+        score, mu0, mu1 = validation_predictions[learner]
+        for fraction_index, fraction in enumerate(fractions):
+            evaluation = _evaluate_policy(
+                validation, score, mu0, mu1, fraction, contribution_margin, contact_cost,
+                n_bootstrap, seed + learner_index * 10000 + fraction_index * 100,
+            )
+            candidates.append({"learner": learner, "contact_fraction_cap": fraction, **evaluation})
+
+    viable = [row for row in candidates if row["incremental_net_contribution_vs_email_nobody"]["ci_lower"] > 0]
+    if viable:
+        selected = max(viable, key=lambda row: (
+            row["incremental_net_contribution_vs_email_nobody"]["ci_lower"],
+            row["incremental_net_contribution_vs_email_nobody"]["estimate"],
+            -row["contact_fraction_cap"],
+        ))
+        selected_learner, selected_fraction = selected["learner"], selected["contact_fraction_cap"]
+        selection_status = "validation_selected_candidate"
+    else:
+        selected = None
+        selected_learner, selected_fraction = None, 0.0
+        selection_status = "validation_rejected_all_targeting_policies"
+
+    # Test outcomes are not read until learner, threshold and budget fraction are frozen.
+    if selected_learner is None:
+        test_y = test["spend"].astype(float).to_numpy()
+        test_a = (test["segment"] != "No E-Mail").astype(int).to_numpy()
+        test_evaluation = {
+            "contact_share": 0.0, "customers_contacted_in_evaluation_sample": 0,
+            "policy_value_spend_ipw": float(_ipw_contributions(test_y, test_a, np.zeros(len(test), dtype=int)).mean()),
+            "incremental_net_contribution_vs_email_nobody": {
+                "estimate": 0.0, "ci_lower": 0.0, "ci_upper": 0.0,
+                "bootstrap_replicates": int(n_bootstrap), "method": "identity contrast for email-nobody fallback",
+            },
+            "incremental_net_contribution_vs_email_everyone": None,
+            "policy_rule": {"selection": "email nobody; no candidate passed validation"},
+        }
+        promotion = {
+            "status": "not_promoted",
+            "reason": "No candidate had a positive validation 95% lower confidence bound versus email-nobody.",
+        }
+    else:
+        test_score, test_mu0, test_mu1 = _predict_policy_inputs(models, test)[selected_learner]
+        test_evaluation = _evaluate_policy(
+            test, test_score, test_mu0, test_mu1, selected_fraction,
+            contribution_margin, contact_cost, n_bootstrap, seed + 900000,
+        )
+        passed_none = test_evaluation["incremental_net_contribution_vs_email_nobody"]["ci_lower"] > 0
+        passed_all = test_evaluation["incremental_net_contribution_vs_email_everyone"]["ci_lower"] > 0
+        if passed_none and passed_all:
+            promotion = {
+                "status": "approved_for_prospective_experiment_only",
+                "reason": "Untouched randomized test holdout supports positive net contribution versus both baselines at the 95% interval level. This is not production approval.",
+            }
+            if model_path is not None:
+                artifact = {
+                    "policy_version": "profit-oriented-hillstrom-v1",
+                    "learner": selected_learner,
+                    "models": models[selected_learner],
+                    "features": list(FEATURES),
+                    "contact_fraction_cap": selected_fraction,
+                    "economic_break_even_uplift_spend": contact_cost / contribution_margin if contribution_margin > 0 else None,
+                    "contribution_margin_assumption": contribution_margin,
+                    "contact_cost_assumption": contact_cost,
+                    "campaign_budget": campaign_budget,
+                    "eligible_population": population,
+                    "seed": int(seed),
+                    "selection_method": "validation-selected learner and budget-constrained threshold; independent test passed both promotion comparisons",
+                }
+                path = Path(model_path)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                joblib.dump(artifact, path)
+        else:
+            promotion = {
+                "status": "not_promoted",
+                "reason": "The untouched randomized test holdout did not establish positive net contribution versus both email-nobody and email-everyone.",
+            }
+
+    payload = {
+        "schema_version": "1.0",
+        "dataset": "Hillstrom / MineThatData randomized three-arm email experiment",
+        "design": {
+            "n": int(len(data)), "train_n": int(len(train)), "validation_n": int(len(validation)), "test_n": int(len(test)),
+            "split_proportions": {"train": 0.60, "validation": 0.20, "test": 0.20},
+            "split_seed": int(seed), "randomized_arm_counts": counts,
+            "split_indices_sha256": {
+                "train": hashlib.sha256(np.asarray(train_idx, dtype=np.int64).tobytes()).hexdigest(),
+                "validation": hashlib.sha256(np.asarray(validation_idx, dtype=np.int64).tobytes()).hexdigest(),
+                "test": hashlib.sha256(np.asarray(test_idx, dtype=np.int64).tobytes()).hexdigest(),
+            },
+            "pooled_email_propensity": PROPENSITY,
+            "test_touched_for_selection": False, "test_evaluated_once": True,
+        },
+        "economics": {
+            "campaign_budget": campaign_budget, "contribution_margin_assumption": contribution_margin,
+            "contact_cost_assumption": contact_cost, "eligible_population": population,
+            "budget_contact_fraction_cap": budget_cap,
+            "break_even_incremental_spend_per_contact": contact_cost / contribution_margin if contribution_margin > 0 else None,
+            "note": "Hillstrom has spend but no observed contribution margin or delivery cost; economic values are assumptions.",
+        },
+        "model_development": {
+            "learners": list(LEARNERS), "training_rows_only": int(len(train)),
+            "features": list(FEATURES),
+            "r_learner": "inner 3-fold cross-fitted outcome regression and known-propensity Robinson residualization, fitted only inside training split",
+            "validation_selection": "Select the budget-feasible learner/contact fraction with the largest validation 95% lower confidence bound versus email-nobody; reject all if no lower bound is positive.",
+            "validation_candidates": candidates, "selected_candidate": selected, "selection_status": selection_status,
+        },
+        "final_randomized_test": {
+            "test_touched_for_selection": False, "evaluated_policy": selected_learner or "email-nobody fallback",
+            "contact_fraction_cap": selected_fraction, "evaluation": test_evaluation, "promotion": promotion,
+        },
+        "limitations": [
+            "A random split of one historical experiment is internal validation, not a new prospective experiment.",
+            "Test intervals condition on fitted models and the validation-selected policy; they do not include all model-training uncertainty.",
+            "Failure to pass the promotion gate is not proof of no effect; it means evidence is insufficient.",
+            "Spend is not profit. Margin and contact cost are supplied assumptions.",
+            "An approved artifact is only a candidate for a prospective randomized test, not unrestricted production use.",
+        ],
+    }
+    if report_path is not None:
+        path = Path(report_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    return payload
