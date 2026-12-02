@@ -3,6 +3,7 @@ import pytest
 
 from causal_ai.retail_scenarios import (
     SCENARIO_ASSUMPTIONS,
+    _scenario_financial_summary,
     build_assumption_costed_transactions,
     build_contribution_factorial_sensitivity,
     build_public_economics_scenario,
@@ -84,6 +85,11 @@ def test_factorial_contribution_sensitivity_varies_assumptions_independently():
     result = build_contribution_factorial_sensitivity(source)
     assert result["scenario_count"] == 27
     assert len(result["rows"]) == 27
+    base_costed = build_assumption_costed_transactions(source, "base")
+    base_summary = _scenario_financial_summary(base_costed, "base")
+    assert result["base_case_contribution"] == pytest.approx(
+        base_summary["estimated_operating_contribution"], abs=1e-8
+    )
     assert result["minimum_contribution_in_grid"] <= result["base_case_contribution"]
     assert result["base_case_contribution"] <= result["maximum_contribution_in_grid"]
 

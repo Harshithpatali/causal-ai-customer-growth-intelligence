@@ -221,50 +221,134 @@ def _scenario_financial_summary(
     }
 
 
+def _stable_product_cogs_offset(product_id: Any, dispersion: float) -> float:
+    """Return the same deterministic SKU offset used by the line-level cost builder."""
+    digest = hashlib.sha256(str(product_id).encode("utf-8")).digest()
+    unit_interval = int.from_bytes(digest[:8], "big") / float(2**64 - 1)
+    return float((unit_interval - 0.5) * 2.0 * dispersion)
+
+
 def build_contribution_factorial_sensitivity(
     public_transactions: pd.DataFrame,
 ) -> dict[str, Any]:
-    """Vary major cost assumptions independently over a small deterministic grid."""
-    latest = pd.to_datetime(public_transactions["invoice_date"]).max().normalize()
+    """Compute aggregate contribution over an independent deterministic assumption grid.
+
+    Cost components are aggregated directly from observed recent transaction lines.
+    This is algebraically equivalent to the line-level scenario allocation and avoids
+    rebuilding full line-level costed tables for every sensitivity combination.
+    """
+    required = {
+        "invoice_date", "invoice_no", "stock_code", "quantity", "line_net_revenue",
+    }
+    missing = sorted(required.difference(public_transactions.columns))
+    if missing:
+        raise ValueError(f"UCI public transactions are missing columns: {missing}")
+    if public_transactions.empty:
+        raise ValueError("UCI public transactions are empty.")
+
+    dates = pd.to_datetime(public_transactions["invoice_date"], errors="coerce")
+    if dates.isna().any():
+        raise ValueError("UCI transaction rows contain invalid invoice dates.")
+    latest = dates.max().normalize()
     recent_start = latest - pd.Timedelta(days=180)
-    recent = public_transactions.loc[
-        pd.to_datetime(public_transactions["invoice_date"]) >= recent_start
-    ].copy()
+    recent = public_transactions.loc[dates >= recent_start].copy()
+    if recent.empty:
+        raise ValueError("No transaction rows fall in the recent 180-day sensitivity window.")
+
     base = dict(SCENARIO_ASSUMPTIONS["base"])
     cogs_rates = (0.58, 0.63, 0.68)
     recovery_rates = (0.50, 0.70, 0.85)
     fulfilment_multipliers = (0.75, 1.00, 1.25)
+
+    net_revenue = pd.to_numeric(recent["line_net_revenue"], errors="coerce").to_numpy(float)
+    quantity = pd.to_numeric(recent["quantity"], errors="coerce").to_numpy(float)
+    if not (np.isfinite(net_revenue).all() and np.isfinite(quantity).all()):
+        raise ValueError("Recent sensitivity transaction values must be finite.")
+    if (quantity == 0).any():
+        raise ValueError("Recent sensitivity transaction quantities must be non-zero.")
+    product_ids = recent["stock_code"].astype("string")
+    order_ids = recent["invoice_no"].astype("string")
+    if product_ids.isna().any() or order_ids.isna().any():
+        raise ValueError("Recent sensitivity rows contain missing invoice or product identifiers.")
+
+    positive = np.clip(net_revenue, 0.0, None)
+    negative = np.clip(net_revenue, None, 0.0)
+    positive_mask = net_revenue > 0
+    negative_mask = net_revenue < 0
+    product_offsets = {
+        product: _stable_product_cogs_offset(product, base["sku_cogs_dispersion"])
+        for product in product_ids.drop_duplicates().tolist()
+    }
+    sku_offsets = product_ids.map(product_offsets).to_numpy(dtype=float)
+
+    # The line-level builder allocates these costs across invoice lines and the
+    # summary then sums them. Calculate the same invoice totals once here.
+    order_lines = pd.DataFrame({
+        "order_id": order_ids.to_numpy(),
+        "has_positive_line": positive_mask,
+        "has_return_line": negative_mask,
+        "positive_units": np.where(positive_mask, np.clip(quantity, 0.0, None), 0.0),
+    })
+    order_summary = order_lines.groupby("order_id", sort=False).agg(
+        has_positive_line=("has_positive_line", "any"),
+        has_return_line=("has_return_line", "any"),
+        positive_units=("positive_units", "sum"),
+        return_line_count=("has_return_line", "sum"),
+    )
+    positive_order_count = int(order_summary["has_positive_line"].sum())
+    return_order_count = int(order_summary["has_return_line"].sum())
+    return_line_count = int(order_summary["return_line_count"].sum())
+    total_positive_units = float(order_summary["positive_units"].sum())
+
+    gross_revenue = float(positive.sum())
+    net_revenue_after_returns = float(net_revenue.sum())
+    refund_value = float(-negative.sum())
+    payment_fee = gross_revenue * base["payment_fee_rate"]
+    service_cost = positive_order_count * base["service_cost_per_order"]
+    refund_handling_cost = (
+        return_order_count * base["refund_handling_cost_per_return_order"]
+        + return_line_count * base["refund_handling_cost_per_return_line"]
+    )
+
     rows = []
     base_contribution = None
     for cogs_rate in cogs_rates:
+        sku_rate = np.clip(cogs_rate + sku_offsets, 0.40, 0.85)
         for recovery_rate in recovery_rates:
+            cogs_total = float(np.sum(
+                positive * sku_rate + negative * sku_rate * recovery_rate
+            ))
             for fulfilment_multiplier in fulfilment_multipliers:
-                assumptions = dict(base)
-                assumptions["cogs_rate"] = cogs_rate
-                assumptions["return_cogs_recovery_rate"] = recovery_rate
-                assumptions["fulfilment_cost_per_order"] *= fulfilment_multiplier
-                assumptions["fulfilment_cost_per_unit"] *= fulfilment_multiplier
-                costed = build_assumption_costed_transactions(
-                    recent,
-                    scenario="base",
-                    assumption_overrides={
-                        "cogs_rate": cogs_rate,
-                        "return_cogs_recovery_rate": recovery_rate,
-                        "fulfilment_cost_per_order": assumptions["fulfilment_cost_per_order"],
-                        "fulfilment_cost_per_unit": assumptions["fulfilment_cost_per_unit"],
-                    },
+                fulfilment_cost = (
+                    positive_order_count
+                    * base["fulfilment_cost_per_order"]
+                    * fulfilment_multiplier
+                    + total_positive_units
+                    * base["fulfilment_cost_per_unit"]
+                    * fulfilment_multiplier
                 )
-                summary = _scenario_financial_summary(
-                    costed, "base", assumptions=assumptions
+                contribution = float(
+                    net_revenue_after_returns
+                    - cogs_total
+                    - fulfilment_cost
+                    - payment_fee
+                    - service_cost
+                    - refund_handling_cost
                 )
+                margin = contribution / gross_revenue if gross_revenue > 0 else None
                 row = {
                     "cogs_rate": float(cogs_rate),
                     "return_cogs_recovery_rate": float(recovery_rate),
                     "fulfilment_cost_multiplier": float(fulfilment_multiplier),
-                    "estimated_operating_contribution": summary["estimated_operating_contribution"],
-                    "estimated_contribution_margin_on_gross_revenue": summary[
-                        "estimated_contribution_margin_on_gross_revenue"
-                    ],
+                    "estimated_cogs_net_of_assumed_returns": cogs_total,
+                    "estimated_fulfilment_cost": float(fulfilment_cost),
+                    "estimated_payment_fee": float(payment_fee),
+                    "estimated_service_cost": float(service_cost),
+                    "estimated_refund_handling_cost": float(refund_handling_cost),
+                    "estimated_operating_contribution": contribution,
+                    "estimated_contribution_margin_on_gross_revenue": (
+                        float(margin) if margin is not None else None
+                    ),
                 }
                 rows.append(row)
                 if (
@@ -272,7 +356,7 @@ def build_contribution_factorial_sensitivity(
                     and np.isclose(recovery_rate, base["return_cogs_recovery_rate"])
                     and np.isclose(fulfilment_multiplier, 1.0)
                 ):
-                    base_contribution = float(row["estimated_operating_contribution"])
+                    base_contribution = contribution
 
     frame = pd.DataFrame(rows)
     factor_effects = {}
