@@ -53,7 +53,7 @@
     "customers_scored": 5312,
     "historical_repeat_customer_share": 0.6899472891566265,
     "mean_all_time_net_revenue_per_scored_customer": 2497.6122564006027,
-    "mean_predicted_90d_churn_probability": 0.6331090603133412,
+    "mean_predicted_90d_churn_probability": 0.633109060313343,
     "monthly_sales": [
       {
         "month": "2010-09",
@@ -319,9 +319,9 @@
           "average_precision_lift_vs_prevalence": 1.492794471634096,
           "roc_auc": 0.7336155714094795,
           "average_precision": 0.637442168954931,
-          "brier_score": 0.21208193215042564,
-          "mean_predicted_churn_probability": 0.5015353864293994,
-          "predicted_minus_observed_prevalence": 0.0745227058042151,
+          "brier_score": 0.21208193215042653,
+          "mean_predicted_churn_probability": 0.5015353864294168,
+          "predicted_minus_observed_prevalence": 0.07452270580423243,
           "top_decile_churn_rate": 0.6911764705882353,
           "top_decile_lift": 1.6186321904452388,
           "top_decile_capture_rate": 0.162292817679558
@@ -356,8 +356,8 @@
         "roc_auc": 0.786587468745766,
         "average_precision": 0.8702218861130424,
         "brier_score": 0.2464421985802673,
-        "mean_predicted_churn_probability": 0.40457892943877355,
-        "predicted_minus_observed_prevalence": -0.2771258993982249,
+        "mean_predicted_churn_probability": 0.4045789294387736,
+        "predicted_minus_observed_prevalence": -0.27712589939822485,
         "top_decile_churn_rate": 0.920814479638009,
         "top_decile_lift": 1.3507524674703217,
         "top_decile_capture_rate": 0.13535084802128367
@@ -417,7 +417,7 @@
           "rmse": 2700.566017992289,
           "wape": 0.5554332535536668,
           "mean_actual": 1199.0804969040248,
-          "mean_predicted": 742.7532047257189
+          "mean_predicted": 742.7532047257188
         }
       },
       "positive_revenue_training_rows": 3284,
@@ -428,7 +428,7 @@
         "rmse": 2295.4836802440104,
         "wape": 0.8869913084141386,
         "mean_actual": 939.4504297994268,
-        "mean_predicted": 1463.2513187558036
+        "mean_predicted": 1463.2513187558034
       },
       "test_conditional_revenue_candidate_metrics": {
         "conditional_mean_baseline": {
@@ -461,14 +461,14 @@
           "rmse": 2295.4836802440104,
           "wape": 0.8869913084141386,
           "mean_actual": 939.4504297994268,
-          "mean_predicted": 1463.2513187558036
+          "mean_predicted": 1463.2513187558034
         }
       },
       "test_expected_revenue_metrics": {
         "n": 4411,
-        "mae": 477.4669254939185,
+        "mae": 477.4669254939186,
         "rmse": 1417.878063754922,
-        "wape": 1.5993650009700686,
+        "wape": 1.599365000970069,
         "mean_actual": 296.1020970301519,
         "mean_predicted": 641.9165046882686
       },
@@ -496,8 +496,8 @@
         "mean_actual": 296.1020970301519,
         "mean_predicted": 0.0
       },
-      "test_forecast_mae_improvement_vs_mean_baseline": 167.68508625390945,
-      "test_forecast_mae_improvement_vs_run_rate_baseline": -85.71224480926651,
+      "test_forecast_mae_improvement_vs_mean_baseline": 167.68508625390933,
+      "test_forecast_mae_improvement_vs_run_rate_baseline": -85.71224480926662,
       "baseline_checks": {
         "retention_average_precision_beats_random_prevalence": true,
         "retention_average_precision_beats_recency_baseline": true,
