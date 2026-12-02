@@ -100,9 +100,9 @@ def _monthly_sales(transactions: pd.DataFrame, as_of: pd.Timestamp, days: int):
 
 def run_retail_profit_pipeline(
     data_path: str | Path = "data/raw/online_retail_ii.xlsx",
-    report_path: str | Path = "reports/retail_profit_intelligence.json",
-    scores_path: str | Path = "reports/retail_customer_scores.csv",
-    model_path: str | Path = "artifacts/retail_profit_models.joblib",
+    report_path: str | Path = "reports/generated/retail_profit_intelligence.json",
+    scores_path: str | Path = "artifacts/local/customer_scores.csv",
+    model_path: str | Path = "artifacts/local/retail_profit_models.joblib",
     feature_days: int = 180,
     label_days: int = 90,
     rolling_origin_dates: list[str] | None = None,
@@ -279,7 +279,7 @@ def run_retail_profit_pipeline(
     report_file = Path(report_path)
     report_file.parent.mkdir(parents=True, exist_ok=True)
     report_file.write_text(
-        json.dumps(report, indent=2, allow_nan=False) + "\n",
+        json.dumps(report, indent=2, allow_nan=False) + "\\n",
         encoding="utf-8",
     )
 
