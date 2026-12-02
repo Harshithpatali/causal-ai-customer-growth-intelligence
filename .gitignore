@@ -28,3 +28,9 @@ reports/generated/*
 # Notebooks and editor files
 .vscode/
 .idea/
+
+# Additional historical/generated reports
+reports/*.csv
+reports/*.joblib
+reports/*.html
+reports/*.json
