@@ -2,9 +2,9 @@
   "n_train": 48000,
   "n_test": 16000,
   "test_spend_rmse_control": 10.78965834205734,
-  "test_spend_rmse_treated": 16.790917017835138,
+  "test_spend_rmse_treated": 16.79091701783512,
   "test_spend_r2_control": 0.0019563178621671007,
-  "test_spend_r2_treated": 0.0002736281225295123,
+  "test_spend_r2_treated": 0.0002736281225315107,
   "test_conversion_auc_control": 0.6506151298607484,
   "test_conversion_auc_treated": 0.6099770209391318,
   "test_conversion_ap_control": 0.012454403968702576,
@@ -22,6 +22,9 @@
     "n_control": 5327
   },
   "policy_threshold_expected_incremental_spend": 0.05,
+  "policy_contact_rate": 0.8014375,
+  "all_email_contact_rate": 1.0,
+  "all_control_contact_rate": 0.0,
   "policy_value_ipw": {
     "value": 1.1388037500000001,
     "standard_error": 0.1571470201763575,
@@ -1566,7 +1569,7 @@
     10219.095,
     10219.095
   ],
-  "mean_predicted_uplift": 0.5502210001869935,
+  "mean_predicted_uplift": 0.5502210001871358,
   "positive_uplift_share": 0.8214375,
   "outcome": "spend",
   "treatment": "email vs no email",

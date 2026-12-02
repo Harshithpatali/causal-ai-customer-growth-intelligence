@@ -58,7 +58,7 @@
           2.0614809233919327,
           2.0677968302119716,
           1.996417172409592,
-          1.8728394052164665
+          1.8728394052164667
         ]
       },
       "rmse": {
@@ -127,14 +127,14 @@
     "positive_spend": {
       "mae": {
         "mean": 78.27295067079083,
-        "minimum": 65.70499865440519,
+        "minimum": 65.7049986544052,
         "maximum": 89.84371811490531,
         "values_by_seed": [
           73.74020044051993,
           89.84371811490531,
           85.50922486411571,
           76.56661128000806,
-          65.70499865440519
+          65.7049986544052
         ]
       },
       "rmse": {
@@ -254,7 +254,7 @@
           "rmse": 13.084543213533118,
           "r2": -0.00031333427635771294,
           "mean_actual": 1.005719639302026,
-          "mean_predicted": 1.0129959852167478,
+          "mean_predicted": 1.0129959852167476,
           "purchase_rate": 0.010656985595502986,
           "conformal_coverage": 0.9083030799859468,
           "conformal_mean_width": 2.609199742556659,
@@ -558,11 +558,11 @@
       },
       "model_metrics": {
         "n": 12800,
-        "mae": 1.8728394052164665,
+        "mae": 1.8728394052164667,
         "rmse": 12.581118288120859,
         "r2": 5.324344740087472e-05,
         "mean_actual": 0.9229703125000001,
-        "mean_predicted": 0.9698469835723386,
+        "mean_predicted": 0.9698469835723387,
         "conformal_interval": {
           "nominal_coverage": 0.9,
           "empirical_coverage": 0.902890625,
@@ -573,12 +573,12 @@
           "calibration_by_randomized_arm": {
             "control": {
               "calibration_n": 4262,
-              "calibration_radius": 1.73039930307599,
+              "calibration_radius": 1.7303993030759903,
               "used_pooled_fallback": false
             },
             "email": {
               "calibration_n": 8538,
-              "calibration_radius": 1.7585423251802024,
+              "calibration_radius": 1.7585423251802028,
               "used_pooled_fallback": false
             }
           },
@@ -595,38 +595,38 @@
       },
       "positive_spend_metrics": {
         "n": 115,
-        "mae": 65.70499865440519,
+        "mae": 65.7049986544052,
         "rmse": 90.74631722322735,
         "r2": -0.1501353745607632,
         "mean_actual": 102.73060869565218,
-        "mean_predicted": 106.25795862787663,
+        "mean_predicted": 106.25795862787665,
         "target": "spend conditional on observed positive spend"
       },
       "by_randomized_arm": {
         "control": {
           "n": 4261,
-          "mae": 1.5610426952745475,
+          "mae": 1.5610426952745478,
           "rmse": 10.067484348313398,
-          "r2": -0.003570366962035054,
+          "r2": -0.0035703669620352763,
           "mean_actual": 0.6069960103262145,
-          "mean_predicted": 0.9675508384262231,
+          "mean_predicted": 0.9675508384262234,
           "purchase_rate": 0.005632480638347806,
           "conformal_coverage": 0.9061253226942032,
-          "conformal_mean_width": 2.6511893492584115,
-          "conformal_calibration_radius": 1.73039930307599,
+          "conformal_mean_width": 2.6511893492584124,
+          "conformal_calibration_radius": 1.7303993030759903,
           "calibration_n": 4262
         },
         "email": {
           "n": 8539,
-          "mae": 2.0284273875402183,
+          "mae": 2.028427387540219,
           "rmse": 13.663565246233038,
           "r2": 0.0006310436033600819,
           "mean_actual": 1.0806429324276847,
           "mean_predicted": 0.9709927704873871,
           "purchase_rate": 0.010656985595502986,
           "conformal_coverage": 0.901276496076824,
-          "conformal_mean_width": 2.6863444989617205,
-          "conformal_calibration_radius": 1.7585423251802024,
+          "conformal_mean_width": 2.6863444989617213,
+          "conformal_calibration_radius": 1.7585423251802028,
           "calibration_n": 8538
         }
       },
@@ -781,8 +781,8 @@
       },
       {
         "feature": "history_segment",
-        "mae_increase": -0.0029029022633396315,
-        "standard_deviation": 0.0005569316073310992
+        "mae_increase": -0.002902902263339483,
+        "standard_deviation": 0.0005569316073309479
       }
     ],
     "smearing_factor": 1.2353595888959175,

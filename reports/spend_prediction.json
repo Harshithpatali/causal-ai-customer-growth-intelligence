@@ -140,8 +140,8 @@
     },
     {
       "feature": "history_segment",
-      "mae_increase": -0.0030030443745753923,
-      "standard_deviation": 0.00046220246043540187
+      "mae_increase": -0.0030030443745753034,
+      "standard_deviation": 0.0004622024604353116
     }
   ],
   "smearing_factor": 1.2353595888959175,

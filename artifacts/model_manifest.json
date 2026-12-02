@@ -1,6 +1,6 @@
 {
-  "trained_at_utc": "2026-12-02T08:50:06.383979+00:00",
-  "source_commit": "661417a675c40c50de582574f7d79639262a6d4c",
+  "trained_at_utc": "2026-12-02T10:00:07.559308+00:00",
+  "source_commit": "1bb87ad111b94ed9bc7377ee5e34d22daf0cfd1e",
   "python_version": "3.12.16",
   "package_versions": {
     "numpy": "2.5.5",
@@ -15,11 +15,11 @@
   },
   "model": {
     "file": "artifacts/uplift_model.joblib",
-    "sha256": "669bd7d352aa11d9f281f626af069fa789fba9951648d99e4943100b0cb30630",
+    "sha256": "2707a41d70b702104687d18a89b4aa4d693b82c9ee93f152352bb35465074969",
     "size_bytes": 203101
   },
   "metrics": {
     "file": "artifacts/metrics.json",
-    "sha256": "1e25da6150dd2d0fc452f53687fd119147540e16322f3c226f6b2a82ae8b2d96"
+    "sha256": "7b008aa59b20586361f9e922d93a1af70a48bd4fcd712136d14b33f2713154b1"
   }
 }

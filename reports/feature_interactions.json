@@ -17,146 +17,146 @@
     "multiple_testing": "Holm correction across all individual treatment interaction terms"
   },
   "joint_interaction_test": {
-    "wald_chi_square": 50.21905973715227,
+    "wald_chi_square": 50.21905973715123,
     "degrees_of_freedom": 15,
-    "p_value": 1.1088056653126978e-05,
+    "p_value": 1.1088056653131338e-05,
     "interpretation": "Tests whether all included treatment interactions are jointly zero in this linear specification."
   },
   "interaction_terms": [
     {
       "term": "treatment:recency",
-      "coefficient_per_sd_or_category": -0.03363379868550734,
-      "hc3_standard_error": 0.11221243210165036,
-      "p_value": 0.7643806224593229,
+      "coefficient_per_sd_or_category": -0.03363379868551156,
+      "hc3_standard_error": 0.11221243210164909,
+      "p_value": 0.7643806224592916,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.253570165604742,
-      "ci_upper_95": 0.18630256823372734
+      "ci_lower_95": -0.25357016560474377,
+      "ci_upper_95": 0.18630256823372066
     },
     {
       "term": "treatment:history",
-      "coefficient_per_sd_or_category": -0.5383531943894084,
-      "hc3_standard_error": 0.514936334883729,
-      "p_value": 0.29580337283318214,
+      "coefficient_per_sd_or_category": -0.5383531943894049,
+      "hc3_standard_error": 0.5149363348837067,
+      "p_value": 0.2958033728331644,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -1.5476284107615172,
-      "ci_upper_95": 0.4709220219827004
+      "ci_lower_95": -1.54762841076147,
+      "ci_upper_95": 0.4709220219826602
     },
     {
       "term": "treatment:mens",
-      "coefficient_per_sd_or_category": 0.13569360977996814,
-      "hc3_standard_error": 0.27638268340478667,
-      "p_value": 0.6234527747378419,
+      "coefficient_per_sd_or_category": 0.13569360977993405,
+      "hc3_standard_error": 0.27638268340480526,
+      "p_value": 0.6234527747379526,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.4060164496934138,
-      "ci_upper_95": 0.67740366925335
+      "ci_lower_95": -0.40601644969348427,
+      "ci_upper_95": 0.6774036692533524
     },
     {
       "term": "treatment:womens",
-      "coefficient_per_sd_or_category": 0.21354949826246827,
-      "hc3_standard_error": 0.2914575611378889,
-      "p_value": 0.4637444731737458,
+      "coefficient_per_sd_or_category": 0.21354949826243796,
+      "hc3_standard_error": 0.29145756113790516,
+      "p_value": 0.46374447317383416,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.35770732156779395,
-      "ci_upper_95": 0.7848063180927305
+      "ci_lower_95": -0.3577073215678561,
+      "ci_upper_95": 0.784806318092732
     },
     {
       "term": "treatment:newbie",
-      "coefficient_per_sd_or_category": 0.16707858790496807,
-      "hc3_standard_error": 0.11272943346126157,
-      "p_value": 0.13830827368830678,
+      "coefficient_per_sd_or_category": 0.16707858790495325,
+      "hc3_standard_error": 0.11272943346125876,
+      "p_value": 0.13830827368833198,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.05387110167910461,
-      "ci_upper_95": 0.3880282774890408
+      "ci_lower_95": -0.05387110167911391,
+      "ci_upper_95": 0.3880282774890204
     },
     {
       "term": "treatment:history_segment_2) $100 - $200",
-      "coefficient_per_sd_or_category": 0.3342915848575778,
-      "hc3_standard_error": 0.2924466690142919,
-      "p_value": 0.25300304001425056,
+      "coefficient_per_sd_or_category": 0.3342915848575725,
+      "hc3_standard_error": 0.29244666901429006,
+      "p_value": 0.25300304001425533,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.23890388641043425,
-      "ci_upper_95": 0.9074870561255899
+      "ci_lower_95": -0.23890388641043603,
+      "ci_upper_95": 0.907487056125581
     },
     {
       "term": "treatment:history_segment_3) $200 - $350",
-      "coefficient_per_sd_or_category": 0.03648371104981152,
-      "hc3_standard_error": 0.44817034573351694,
-      "p_value": 0.9351191559188322,
+      "coefficient_per_sd_or_category": 0.03648371104981862,
+      "hc3_standard_error": 0.4481703457335087,
+      "p_value": 0.9351191559188183,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.8419301665878817,
-      "ci_upper_95": 0.9148975886875047
+      "ci_lower_95": -0.8419301665878585,
+      "ci_upper_95": 0.9148975886874957
     },
     {
       "term": "treatment:history_segment_4) $350 - $500",
-      "coefficient_per_sd_or_category": 1.0057228546232686,
-      "hc3_standard_error": 0.7459221055085914,
-      "p_value": 0.1775636018225888,
+      "coefficient_per_sd_or_category": 1.005722854623265,
+      "hc3_standard_error": 0.7459221055085691,
+      "p_value": 0.17756360182257735,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.4562844721735706,
-      "ci_upper_95": 2.467730181420108
+      "ci_lower_95": -0.4562844721735304,
+      "ci_upper_95": 2.4677301814200607
     },
     {
       "term": "treatment:history_segment_5) $500 - $750",
-      "coefficient_per_sd_or_category": 1.5792429773593568,
-      "hc3_standard_error": 1.0571733313352634,
-      "p_value": 0.13521863876676735,
+      "coefficient_per_sd_or_category": 1.5792429773593923,
+      "hc3_standard_error": 1.0571733313352611,
+      "p_value": 0.1352186387667578,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.49281675205775954,
-      "ci_upper_95": 3.651302706776473
+      "ci_lower_95": -0.4928167520577196,
+      "ci_upper_95": 3.6513027067765043
     },
     {
       "term": "treatment:history_segment_6) $750 - $1,000",
-      "coefficient_per_sd_or_category": 1.9530925905245908,
-      "hc3_standard_error": 1.519337879192104,
-      "p_value": 0.19862135258444746,
+      "coefficient_per_sd_or_category": 1.9530925905245766,
+      "hc3_standard_error": 1.5193378791920527,
+      "p_value": 0.1986213525844357,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -1.0248096526919328,
-      "ci_upper_95": 4.9309948337411145
+      "ci_lower_95": -1.0248096526918467,
+      "ci_upper_95": 4.930994833741
     },
     {
       "term": "treatment:history_segment_7) $1,000 +",
       "coefficient_per_sd_or_category": 3.6998320285755426,
-      "hc3_standard_error": 3.121044713664226,
-      "p_value": 0.2358408928606478,
+      "hc3_standard_error": 3.1210447136641566,
+      "p_value": 0.23584089286063747,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -2.4174156102063398,
-      "ci_upper_95": 9.817079667357426
+      "ci_lower_95": -2.417415610206204,
+      "ci_upper_95": 9.817079667357289
     },
     {
       "term": "treatment:zip_code_Surburban",
-      "coefficient_per_sd_or_category": 0.12064367770272116,
-      "hc3_standard_error": 0.3063068435114679,
-      "p_value": 0.6936803918884757,
+      "coefficient_per_sd_or_category": 0.1206436777027291,
+      "hc3_standard_error": 0.3063068435114663,
+      "p_value": 0.6936803918884551,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.479717735579756,
-      "ci_upper_95": 0.7210050909851984
+      "ci_lower_95": -0.47971773557974484,
+      "ci_upper_95": 0.721005090985203
     },
     {
       "term": "treatment:zip_code_Urban",
-      "coefficient_per_sd_or_category": 0.3486865590518802,
-      "hc3_standard_error": 0.3304256541059509,
-      "p_value": 0.2913042388790884,
+      "coefficient_per_sd_or_category": 0.3486865590518642,
+      "hc3_standard_error": 0.330425654105948,
+      "p_value": 0.29130423887910617,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.29894772299578354,
-      "ci_upper_95": 0.9963208410995439
+      "ci_lower_95": -0.29894772299579386,
+      "ci_upper_95": 0.9963208410995222
     },
     {
       "term": "treatment:channel_Phone",
-      "coefficient_per_sd_or_category": -0.2129678493780034,
-      "hc3_standard_error": 0.31936463201923077,
-      "p_value": 0.504868862411768,
+      "coefficient_per_sd_or_category": -0.21296784937799984,
+      "hc3_standard_error": 0.3193646320192284,
+      "p_value": 0.5048688624117719,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.8389225281356957,
-      "ci_upper_95": 0.4129868293796889
+      "ci_lower_95": -0.8389225281356875,
+      "ci_upper_95": 0.4129868293796878
     },
     {
       "term": "treatment:channel_Web",
-      "coefficient_per_sd_or_category": 0.029292885897916676,
-      "hc3_standard_error": 0.3370414695156349,
-      "p_value": 0.9307416079249525,
+      "coefficient_per_sd_or_category": 0.02929288589792023,
+      "hc3_standard_error": 0.3370414695156288,
+      "p_value": 0.9307416079249429,
       "holm_adjusted_p_value": 1.0,
-      "ci_lower_95": -0.6313083943527277,
-      "ci_upper_95": 0.689894166148561
+      "ci_lower_95": -0.6313083943527122,
+      "ci_upper_95": 0.6898941661485527
     }
   ],
   "subgroup_randomized_contrasts": {

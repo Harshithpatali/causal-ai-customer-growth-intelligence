@@ -53,9 +53,9 @@ Policies are evaluated at multiple contact budgets. Models are trained on a sepa
 |---|---:|---:|
 | T-learner | $1.1362 ± $0.1808 | $1.1443 |
 | S-learner | $1.2492 ± $0.1432 | $1.2590 |
-| X-learner | $1.1725 ± $0.2434 | $1.1812 |
-| R-learner | $1.1504 ± $0.1254 | $1.1594 |
-| Consensus rank ensemble | $1.1723 ± $0.2091 | $1.1830 |
+| X-learner | $1.1625 ± $0.2356 | $1.1721 |
+| R-learner | $1.1695 ± $0.1164 | $1.1786 |
+| Consensus rank ensemble | $1.1781 ± $0.2143 | $1.1882 |
 | Random (seeded) | $1.1700 ± $0.0982 | $1.1738 |
 | Recency (more recent first) | $1.0316 ± $0.1045 | $1.0460 |
 | Historical spend (highest first) | $1.1170 ± $0.1083 | $1.1232 |
@@ -66,7 +66,7 @@ Seed-42 paired contrasts against emailing everyone:
 |---|---:|---:|
 | T-learner | $-0.2465 [$-0.4730, $-0.0357] | $-0.2219 [$-0.4734, $0.0334] |
 | S-learner | $-0.0775 [$-0.3757, $0.2721] | $-0.0534 [$-0.3807, $0.3003] |
-| X-learner | $-0.1610 [$-0.3960, $0.0644] | $-0.1402 [$-0.4218, $0.1030] |
+| X-learner | $-0.1683 [$-0.4075, $0.0567] | $-0.1502 [$-0.4272, $0.0959] |
 
 A confidence interval that includes zero does not establish superiority. IPW and doubly-robust estimates are complementary estimators, not independent experiments. The DR outcome nuisance models are trained on the training split and evaluated on the held-out randomized sample; bootstrap intervals condition on the fitted models and do not capture model-selection uncertainty.
 
@@ -185,9 +185,9 @@ Ranking agreement is measured on source-row positions common to two holdouts. Th
 |---|---:|---:|---:|
 | T-learner | 0.608 | 0.519 | 10 |
 | S-learner | 0.608 | 0.521 | 10 |
-| X-learner | 0.639 | 0.525 | 10 |
-| R-learner | 0.513 | 0.478 | 10 |
-| Consensus rank ensemble | 0.636 | 0.524 | 10 |
+| X-learner | 0.639 | 0.524 | 10 |
+| R-learner | 0.517 | 0.482 | 10 |
+| Consensus rank ensemble | 0.636 | 0.523 | 10 |
 
 These measures assess split sensitivity, not the truth of individual treatment effects. Bootstrap intervals condition on fitted models and do not include all training or model-selection uncertainty.
 
