@@ -65,7 +65,7 @@ def test_rolling_origin_pipeline_calibrates_and_keeps_final_holdout_out_of_fitti
     assert evaluation["final_holdout_snapshot"] == "2011-09-01"
     assert evaluation["test_cohort_n"] == 220
     assert report["scoring_model"]["final_holdout_used_for_fitting"] is False
-    assert evaluation["retention_calibrator_fit_rows"] > 0
+    assert rolling["retention_calibrator_fit_rows"] > 0
     assert evaluation["test_retention_metrics"]["brier_score"] >= 0
     assert evaluation["test_expected_revenue_metrics"]["mae"] >= 0
     assert set(evaluation["baseline_checks"]) >= {
