@@ -35,6 +35,10 @@ The DR score uses outcome nuisance models and randomized holdout evaluation. It 
 
 The dashboard uses the `profit_optimization` engine. Equal-cost allocation uses exact descending-value sorting; variable-cost allocation uses exact 0/1 knapsack dynamic programming on cent-denominated contact costs and budget. The solution is optimal for the supplied discrete objective and assumptions, not proof that customer-level model scores are true causal effects. The compatibility module `optimization.py` delegates to this engine for existing callers.
 
+## Commercial decision support
+
+The campaign planner translates randomized-holdout IPW spend policy values into assumption-based incremental net contribution against email-nobody. It applies user-supplied contribution margin and contact cost, and compares the frozen model policy with email-everyone. This does not establish realized profit or policy superiority; the transformed interval excludes uncertainty in the commercial assumptions. The identification and limitations note documents the formula and caveats.
+
 ## Canonical evidence
 
 The canonical numeric summary is [`authoritative_results.json`](authoritative_results.json); detailed estimator outputs are in the linked machine-readable source reports and [full evaluation](full_evaluation.md).
