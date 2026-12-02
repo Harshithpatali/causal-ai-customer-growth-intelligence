@@ -327,6 +327,70 @@ def run_uplift_benchmark(
             ),
         }
 
+    # Fixed-budget policy curves, with uncertainty against emailing everyone.
+    budget_fractions = (0.10, 0.25, 0.50, 2.0/3.0, 0.75, 1.0)
+    budget_policy_results = {}
+    email_everyone = np.ones(len(test), dtype=int)
+    for name, score in rankings.items():
+        rows = []
+        for budget in budget_fractions:
+            policy = _top_fraction_policy(score, budget)
+            rows.append({
+                "budget_fraction": float(budget),
+                "realized_contact_share": float(policy.mean()),
+                "policy_value_ipw": evaluate_policy_ipw(y, a, policy, propensity),
+                "policy_value_dr": float(np.mean(_dr_policy_contributions(
+                    y, a, policy, dr_mu0, dr_mu1, propensity))),
+                "dr_difference_vs_email_everyone": _bootstrap_dr_difference(
+                    y, a, policy, email_everyone, dr_mu0, dr_mu1, propensity,
+                    n_bootstrap=min(n_bootstrap, 200),
+                    seed=seed+3100+int(budget*1000)),
+            })
+        budget_policy_results[name] = rows
+
+    # Re-rank within pre-treatment subgroups and estimate values at several
+    # contact shares. These subgroup-specific policies are exploratory.
+    subgroup_specs = {
+        "recency_band": pd.cut(test["recency"], [-np.inf, 4, 8, np.inf],
+                               labels=["1-4", "5-8", "9-12"]).astype(str),
+        "history_segment": test["history_segment"].astype(str),
+        "zip_code": test["zip_code"].astype(str),
+        "channel": test["channel"].astype(str),
+        "newbie": test["newbie"].astype(str),
+    }
+    subgroup_policy_results = {}
+    for dimension, labels in subgroup_specs.items():
+        subgroup_policy_results[dimension] = {}
+        for label in sorted(pd.Series(labels).dropna().unique()):
+            mask = np.asarray(labels == label)
+            if int(mask.sum()) < 30:
+                continue
+            gy, ga = y[mask], a[mask]
+            gm0, gm1 = dr_mu0[mask], dr_mu1[mask]
+            gs = np.asarray(rankings["S-learner"])[mask]
+            geveryone = np.ones(int(mask.sum()), dtype=int)
+            rows = []
+            for budget in (0.25, 0.50, 2.0/3.0, 1.0):
+                gp = _top_fraction_policy(gs, budget)
+                rows.append({
+                    "budget_fraction": float(budget), "n": int(mask.sum()),
+                    "realized_contact_share": float(gp.mean()),
+                    "policy_value_ipw": evaluate_policy_ipw(gy, ga, gp, propensity),
+                    "policy_value_dr": float(np.mean(_dr_policy_contributions(
+                        gy, ga, gp, gm0, gm1, propensity))),
+                    "dr_difference_vs_subgroup_email_everyone": _bootstrap_dr_difference(
+                        gy, ga, gp, geveryone, gm0, gm1, propensity,
+                        n_bootstrap=min(n_bootstrap, 200),
+                        seed=seed+5100+int(budget*1000)+len(label)),
+                })
+            subgroup_policy_results[dimension][label] = rows
+
+    ranking_stability_inputs = {
+        name: {"row_positions": test_idx.astype(int).tolist(),
+               "scores": np.asarray(score, dtype=float).tolist()}
+        for name, score in uplift_scores.items()
+    }
+
     # Descriptive diagnostics: score distributions and HT pseudo-outcome
     # heterogeneity by predicted-uplift rank. These are not CATE calibration.
     pseudo_outcome = (a * y / propensity) - ((1 - a) * y / (1 - propensity))
@@ -426,19 +490,27 @@ def run_uplift_benchmark(
         )
         pair_y = pair["spend"].to_numpy(dtype=float)
         pair_t = (pair["segment"].to_numpy() == creative).astype(int)
-        pair_score = _top_fraction_policy(score, 0.5)
-        value = evaluate_policy_ipw(pair_y, pair_t, pair_score, 0.5)
-        everyone = evaluate_policy_ipw(pair_y, pair_t, np.ones(len(pair), dtype=int), 0.5)
-        diff = _bootstrap_difference(
-            pair_y, pair_t, pair_score, np.ones(len(pair), dtype=int), 0.5,
-            n_bootstrap=n_bootstrap, seed=seed + (111 if creative.startswith("Mens") else 222),
-        )
+        pair_mu0 = creative_predictions["No E-Mail"][test.index.get_indexer(pair.index)]
+        pair_mu1 = creative_predictions[creative][test.index.get_indexer(pair.index)]
+        pair_everyone = np.ones(len(pair), dtype=int)
+        curve = []
+        for budget in (0.25, 0.50, 0.75, 1.0):
+            pair_policy = _top_fraction_policy(score, budget)
+            curve.append({
+                "budget_fraction": float(budget),
+                "realized_contact_share_within_pair": float(pair_policy.mean()),
+                "policy_value_ipw": evaluate_policy_ipw(pair_y, pair_t, pair_policy, 0.5),
+                "policy_value_dr": float(np.mean(_dr_policy_contributions(
+                    pair_y, pair_t, pair_policy, pair_mu0, pair_mu1, 0.5))),
+                "dr_difference_vs_creative_email_everyone": _bootstrap_dr_difference(
+                    pair_y, pair_t, pair_policy, pair_everyone, pair_mu0, pair_mu1,
+                    0.5, n_bootstrap=min(n_bootstrap, 200),
+                    seed=seed+(5111 if creative.startswith("Mens") else 5222)+int(budget*1000)),
+            })
         creative_policy[creative + " vs No E-Mail"] = {
-            "targeting_policy_value_ipw": value,
-            "email_everyone_value_ipw": everyone,
-            "targeted_minus_everyone_bootstrap": diff,
-            "contact_share_within_pair": float(pair_score.mean()),
+            "budget_policy_curve": curve,
             "propensity_within_pair": 0.5,
+            "interpretation": "Estimates use only the randomized creative-versus-control pair; the other creative arm is excluded.",
         }
 
     payload = {
@@ -450,6 +522,7 @@ def run_uplift_benchmark(
             "pooled_email_propensity": 2.0 / 3.0,
             "within_creative_pair_propensity": 0.5,
             "policy_budget_fraction": 2.0 / 3.0,
+            "policy_budget_grid": [0.10, 0.25, 0.50, 2.0/3.0, 0.75, 1.0],
         },
         "estimators": {
             "T-learner": "Separate ExtraTrees expected-spend outcome models in pooled email and control arms; uplift = mu1(x)-mu0(x).",
@@ -462,6 +535,9 @@ def run_uplift_benchmark(
             "auuc": "Area under sorted cumulative HT pseudo-outcome gain. Both are ranking diagnostics, not monetary profit or proof of CATE calibration.",
         },
         "binary_uplift_benchmark": ranking_results,
+        "budget_policy_curves": budget_policy_results,
+        "subgroup_policy_value": subgroup_policy_results,
+        "ranking_stability_inputs": ranking_stability_inputs,
         "model_feature_importance": feature_importance,
         "uplift_score_diagnostics": score_diagnostics,
         "uplift_score_heterogeneity_deciles": heterogeneity,

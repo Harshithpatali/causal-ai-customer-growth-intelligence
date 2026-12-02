@@ -59,6 +59,35 @@ def build_documents():
                 f"[{money(dr['bootstrap_ci_lower'])}, {money(dr['bootstrap_ci_upper'])}] |"
             )
 
+    s_curve = uplift["budget_policy_curves"]["S-learner"]
+    budget_rows = [
+        f"| {row['budget_fraction']:.1%} | {money(row['policy_value_ipw']['value'])} | {money(row['policy_value_dr'])} | {money(row['dr_difference_vs_email_everyone']['estimate'])} [{money(row['dr_difference_vs_email_everyone']['bootstrap_ci_lower'])}, {money(row['dr_difference_vs_email_everyone']['bootstrap_ci_upper'])}] |"
+        for row in s_curve
+    ]
+    subgroup_rows = []
+    for dimension, groups in uplift["subgroup_policy_value"].items():
+        for label, rows in groups.items():
+            for row in rows:
+                contrast = row["dr_difference_vs_subgroup_email_everyone"]
+                subgroup_rows.append(
+                    f"| {dimension} | {label} | {row['budget_fraction']:.1%} | {row['n']} | {money(row['policy_value_dr'])} | {money(contrast['estimate'])} [{money(contrast['bootstrap_ci_lower'])}, {money(contrast['bootstrap_ci_upper'])}] |"
+                )
+    creative_rows = []
+    for name, values in uplift["multi_treatment_targeting"].items():
+        for row in values["budget_policy_curve"]:
+            contrast = row["dr_difference_vs_creative_email_everyone"]
+            creative_rows.append(
+                f"| {name} | {row['budget_fraction']:.1%} | {money(row['policy_value_dr'])} | {money(contrast['estimate'])} [{money(contrast['bootstrap_ci_lower'])}, {money(contrast['bootstrap_ci_upper'])}] |"
+            )
+    rank_rows = []
+    for learner, values in repeated_uplift["summary"]["ranking_stability"].items():
+        rho, jaccard = values["mean_spearman_rank_correlation"], values["mean_top_25pct_jaccard"]
+        rank_rows.append(
+            f"| {learner} | {rho:.3f} | {jaccard:.3f} | {len(values['pairwise_comparisons'])} |"
+            if rho is not None and jaccard is not None
+            else f"| {learner} | n/a | n/a | {len(values['pairwise_comparisons'])} |"
+        )
+
     ate = advanced["spend"]
     full = f"""# Full evaluation report
 
@@ -109,7 +138,7 @@ The nominal {coverage['nominal']:.0%} split-conformal interval had mean held-out
 
 ## Uplift and policy validation
 
-Each policy is evaluated at a fixed contact share matching the pooled randomized email allocation. The policy rankings are generated from models trained on a separate training partition; values are evaluated on the randomized holdout. Repeated-seed values below describe sensitivity to partition choice on this one experiment.
+Policies are evaluated at multiple contact budgets. Models are trained on a separate training partition and evaluated on the randomized holdout. Repeated-seed values describe split sensitivity on this one experiment.
 
 | Strategy | Mean IPW value ± across-seed SD | Mean DR value |
 |---|---:|---:|
@@ -122,6 +151,40 @@ Seed-42 paired contrasts against emailing everyone:
 {chr(10).join(contrast_rows)}
 
 A confidence interval that includes zero does not establish superiority. IPW and doubly-robust estimates are complementary estimators, not independent experiments. The DR outcome nuisance models are trained on the training split and evaluated on the held-out randomized sample; bootstrap intervals condition on the fitted models and do not capture model-selection uncertainty.
+
+## Policy value across contact budgets
+
+The S-learner is shown as an illustrative ranking, not a selected production policy. Contact fractions vary on the same randomized holdout. Values are per eligible customer.
+
+| Contact budget | IPW policy value | DR policy value | DR difference vs email everyone (95% paired bootstrap CI) |
+|---:|---:|---:|---:|
+{chr(10).join(budget_rows)}
+
+## Subgroup policy diagnostics
+
+The S-learner is re-ranked within each pre-treatment subgroup at each budget. These exploratory estimates have noisy intervals, no multiplicity adjustment, and are not customer eligibility rules.
+
+| Subgroup dimension | Level | Contact budget | Holdout n | DR policy value | DR difference vs subgroup email-everyone (95% CI) |
+|---|---|---:|---:|---:|---:|
+{chr(10).join(subgroup_rows)}
+
+## Creative-specific policy diagnostics
+
+Each creative is compared with no-email control using only the corresponding randomized two-arm subset (conditional propensity 0.5).
+
+| Creative comparison | Contact budget within pair | DR policy value | DR difference vs creative email-everyone (95% CI) |
+|---|---:|---:|---:|
+{chr(10).join(creative_rows)}
+
+## Ranking stability across repeated fits
+
+Ranking agreement is measured on source-row positions common to two holdouts. The dataset has no persistent customer identifier; row positions are dataset-internal keys only. Top-quartile Jaccard is the overlap of the top-ranked quarter among common rows.
+
+| Learner | Mean Spearman rank correlation | Mean top-25% Jaccard | Seed-pair comparisons |
+|---|---:|---:|---:|
+{chr(10).join(rank_rows)}
+
+These measures assess split sensitivity, not the truth of individual treatment effects. Bootstrap intervals condition on fitted models and do not include all training or model-selection uncertainty.
 
 ## Limitations and decision guardrails
 
@@ -165,7 +228,7 @@ The hurdle predictor estimates outcome levels. It is not itself a causal model a
 
 ## Uplift models and policy estimators
 
-T-, S-, and X-learners rank customers by model-implied expected-spend differences. Random, recency-first, and historical-spend-first strategies are comparison baselines. Policies use a fixed contact share corresponding to the historical pooled email allocation.
+T-, S-, and X-learners rank customers by model-implied expected-spend differences. Random, recency-first, and historical-spend-first strategies are comparison baselines. Policies are evaluated across multiple contact budgets, with subgroup and creative-specific diagnostics.
 
 Policy values are reported using:
 - Horvitz-Thompson inverse-propensity weighting (IPW).

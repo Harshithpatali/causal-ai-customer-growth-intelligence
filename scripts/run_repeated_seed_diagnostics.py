@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from scipy.stats import spearmanr
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -97,6 +98,43 @@ def _aggregate(results, seeds):
         }
         for learner in ("T-learner", "S-learner", "X-learner")
     }
+    # Compare rankings only on source-row positions shared by two holdouts.
+    stability = {}
+    for learner in ("T-learner", "S-learner", "X-learner"):
+        pair_rows = []
+        for i in range(len(results)):
+            left = results[i]["ranking_stability_inputs"][learner]
+            left_map = dict(zip(left["row_positions"], left["scores"]))
+            for j in range(i+1, len(results)):
+                right = results[j]["ranking_stability_inputs"][learner]
+                right_map = dict(zip(right["row_positions"], right["scores"]))
+                common = sorted(set(left_map).intersection(right_map))
+                if len(common) < 30:
+                    continue
+                lv = np.asarray([left_map[k] for k in common], dtype=float)
+                rv = np.asarray([right_map[k] for k in common], dtype=float)
+                rho_raw = float(spearmanr(lv, rv).statistic)
+                rho = rho_raw if np.isfinite(rho_raw) else None
+                top_n = max(1, int(np.ceil(.25*len(common))))
+                lt = set(np.argsort(-lv, kind="stable")[:top_n].tolist())
+                rt = set(np.argsort(-rv, kind="stable")[:top_n].tolist())
+                pair_rows.append({
+                    "seed_pair": [int(seeds[i]), int(seeds[j])],
+                    "common_rows": int(len(common)),
+                    "spearman_rank_correlation": rho,
+                    "top_25pct_jaccard": float(len(lt & rt)/len(lt | rt)),
+                })
+        valid_rho = [x["spearman_rank_correlation"] for x in pair_rows
+                     if x["spearman_rank_correlation"] is not None]
+        stability[learner] = {
+            "pairwise_comparisons": pair_rows,
+            "mean_spearman_rank_correlation": float(np.mean(valid_rho)) if valid_rho else None,
+            "mean_top_25pct_jaccard": float(np.mean([
+                x["top_25pct_jaccard"] for x in pair_rows
+            ])) if pair_rows else None,
+            "interpretation": "Agreement across fits on overlapping source-row positions; a split-stability diagnostic, not customer identity linkage or observed treatment-effect truth.",
+        }
+
     return {
         "seeds": list(seeds),
         "n_splits": len(seeds),
@@ -109,6 +147,7 @@ def _aggregate(results, seeds):
         "winner_counts": winner_counts,
         "mean_feature_importance": feature_importance,
         "uplift_score_quantile_stability": score_quantiles,
+        "ranking_stability": stability,
     }
 
 
@@ -270,7 +309,8 @@ def main():
             "cross_seed_uncertainty": "Descriptive split sensitivity on the same dataset; not independent replications.",
             "feature_importance": "Impurity importance from ExtraTrees outcome/effect models; predictive rather than causal.",
             "heterogeneity": "Predicted-score deciles summarized using holdout HT pseudo-outcomes; exploratory and noisy.",
-            "policy_value": "Holdout Horvitz-Thompson IPW, fixed policy budget equal to pooled randomized email share.",
+            "policy_value": "Holdout IPW and doubly-robust values across multiple contact budgets; subgroup and creative-specific budget curves are included.",
+            "ranking_stability": "Spearman rank correlation and top-quartile Jaccard overlap across repeated fits on shared source-row positions; not external validation.",
         },
     }
     output = Path(args.output)

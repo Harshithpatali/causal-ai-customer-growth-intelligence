@@ -90,6 +90,13 @@ def test_uplift_benchmark_includes_meta_learners_baselines_and_creatives(tmp_pat
         assert sum(diagnostics["histogram"]["counts"]) == 225
         assert set(diagnostics["quantiles"]) == {"min", "p10", "p25", "p50", "p75", "p90", "max"}
     assert len(result["uplift_score_heterogeneity_deciles"]["S-learner"]) == 10
+    budgets = result["budget_policy_curves"]["S-learner"]
+    assert [row["budget_fraction"] for row in budgets] == [0.10, 0.25, 0.50, 2/3, 0.75, 1.0]
+    assert all(row["dr_difference_vs_email_everyone"]["bootstrap_replicates"] == 100 for row in budgets)
+    assert "recency_band" in result["subgroup_policy_value"]
+    assert result["ranking_stability_inputs"]["S-learner"]["row_positions"]
+    for creative_curve in result["multi_treatment_targeting"].values():
+        assert [row["budget_fraction"] for row in creative_curve["budget_policy_curve"]] == [0.25, 0.50, 0.75, 1.0]
     assert "cumulative_curve" in ranking["S-learner"]
 
 

@@ -127,6 +127,12 @@ The uplift benchmark reports IPW and doubly-robust policy values on a held-out r
 
 **Research status:** exploratory; not production-ready. A prospective randomized policy experiment with a pre-registered primary business outcome and a new eligible population is required before deployment claims.
 
+## Policy evaluation and prospective validation
+
+The research benchmark evaluates several fixed contact budgets, subgroup-specific policy values, and separate Mens/Womens creative-versus-control policy curves. Repeated-seed diagnostics compare uplift rankings on overlapping source-row positions using Spearman correlation and top-quartile Jaccard overlap. These are exploratory diagnostics on the same historical experiment, not external validation.
+
+A prospective randomized experiment protocol is documented in [`reports/prospective_policy_experiment_protocol.md`](reports/prospective_policy_experiment_protocol.md). It specifies a frozen candidate targeting policy versus email-everyone, with incremental contribution margin per eligible customer as the preferred primary business outcome. The protocol is a template; no prospective experiment has been run.
+
 ## Reproducibility and setup
 
 Python 3.10+ (Python 3.12 recommended).
