@@ -36,17 +36,32 @@ def suggest_column_mapping(columns) -> dict[str, str | None]:
 
 
 def profile_dataframe(frame: pd.DataFrame) -> dict[str, Any]:
-    """Return a compact data-quality profile without exposing source row values."""
+    """Return a compact quality profile; IQR outliers are review flags, not deletions."""
     columns = []
     for name in frame.columns:
         series = frame[name]
-        columns.append({
+        row = {
             "column": str(name),
             "dtype": str(series.dtype),
             "missing": int(series.isna().sum()),
             "missing_pct": float(series.isna().mean()) if len(series) else 0.0,
             "distinct": int(series.nunique(dropna=True)),
-        })
+            "outlier_count": None,
+            "outlier_pct": None,
+        }
+        key = re.sub(r"[^a-z0-9]", "", str(name).casefold())
+        is_identifier = key.endswith("id") or key in {"id", "sku", "stockcode", "productcode"}
+        if pd.api.types.is_numeric_dtype(series) and not is_identifier:
+            numeric = pd.to_numeric(series, errors="coerce").dropna()
+            if len(numeric) >= 4:
+                q1 = float(numeric.quantile(0.25))
+                q3 = float(numeric.quantile(0.75))
+                iqr = q3 - q1
+                lower, upper = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+                outlier_count = int(((numeric < lower) | (numeric > upper)).sum())
+                row["outlier_count"] = outlier_count
+                row["outlier_pct"] = float(outlier_count / len(numeric))
+        columns.append(row)
     return {
         "rows": int(len(frame)),
         "columns": int(len(frame.columns)),
@@ -56,7 +71,6 @@ def profile_dataframe(frame: pd.DataFrame) -> dict[str, Any]:
         "categorical_columns": int(len(frame.select_dtypes(exclude="number").columns)),
         "column_profile": columns,
     }
-
 
 def normalize_uploaded_transactions(
     frame: pd.DataFrame,
