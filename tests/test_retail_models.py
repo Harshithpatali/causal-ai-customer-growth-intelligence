@@ -36,9 +36,16 @@ def test_temporal_model_pipeline_selects_on_validation_and_scores_later_customer
 
     evaluation = report["temporal_evaluation"]
     assert evaluation["selected_retention_model"] in {
-        "regularized_logistic", "hist_gradient_boosting"
+        "recency_logistic", "regularized_logistic", "hist_gradient_boosting"
+    }
+    assert set(evaluation["validation_candidates"]) == {
+        "recency_logistic", "regularized_logistic", "hist_gradient_boosting"
     }
     assert 0 <= evaluation["test_retention_metrics"]["average_precision"] <= 1
+    assert 0 <= evaluation["test_prior_baseline_metrics"]["brier_score"] <= 1
+    assert 0 <= evaluation["test_recency_baseline_metrics"]["roc_auc"] <= 1
+    assert isinstance(evaluation["baseline_checks"], dict)
+    assert "expected_revenue_beats_historical_run_rate_baseline" in evaluation["baseline_checks"]
     assert evaluation["test_cohort_n"] == 300
     assert len(scores) == 120
     assert scores["probability_of_churn_90d"].between(0, 1).all()
@@ -47,3 +54,10 @@ def test_temporal_model_pipeline_selects_on_validation_and_scores_later_customer
         scores["predicted_unconditional_revenue_90d"],
         scores["probability_of_repeat_purchase_90d"] * scores["predicted_revenue_if_repeat_90d"],
     )
+    assert evaluation["positive_revenue_model"] in {
+        "conditional_mean_baseline",
+        "conditional_median_baseline",
+        "hist_gradient_boosting",
+        "hist_gradient_boosting_log1p",
+    }
+    assert "conditional_median_baseline" in evaluation["test_conditional_revenue_candidate_metrics"]
