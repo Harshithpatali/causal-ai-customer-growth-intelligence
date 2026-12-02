@@ -1,57 +1,55 @@
-# Model card: two-part spend prediction and exploratory uplift research
+# Model card: spend prediction, uplift benchmarking and contribution scenarios
 
 ## Intended use
 
-This repository is an educational research workflow for analyzing a historical randomized email experiment. The spend prediction model is a cross-sectional outcome predictor. The uplift models are exploratory estimates for ranking policies on a randomized holdout.
+Educational research on the historical Hillstrom / MineThatData randomized email experiment. Outcome prediction, uplift ranking, policy-value estimation and contribution scenarios are presented as separate tasks.
 
-**Not approved for live campaign targeting, customer-level causal claims, profit forecasting, or production allocation.**
+**Not approved for live campaign targeting, customer-level causal claims, profit forecasting or production allocation.**
 
-## Data and target
+## Data and estimand
 
-- Dataset: Hillstrom / MineThatData Email Analytics Challenge (2008), 64,000 randomized observations.
-- Treatment: pooled Mens E-Mail and Womens E-Mail versus No E-Mail for the primary binary analysis.
-- Predictors: pre-treatment customer attributes only.
-- Spend contains a large mass at zero and a right-skewed positive tail.
+- Dataset: 64,000 observations from the 2008 Hillstrom randomized experiment.
+- Primary estimand: intention-to-treat effect of pooled email assignment versus no email.
+- Features: pre-treatment customer attributes only.
+- Outcomes: visit, conversion and one-period spend.
 
-## Spend model architecture
+## Implemented model and estimator scope
 
-The spend predictor is a two-part hurdle model:
-- Purchase occurrence: HistGradientBoostingClassifier for P(spend > 0 | X).
-- Positive-spend severity: HistGradientBoostingRegressor on log1p(spend) for positive observations, with a Duan smearing correction.
-- Expected spend: purchase probability × conditional positive-spend mean.
-- Evaluation: disjoint train/calibration/test partitions, five random seeds, training-mean baseline, occurrence metrics, positive-severity metrics, overall spend metrics, and arm-stratified split-conformal residual intervals.
+### Outcome prediction
+A two-part hurdle model estimates purchase occurrence and positive spend severity; expected spend is their product. Evaluation uses disjoint train/calibration/test partitions, repeated random splits, a training-mean baseline and arm-stratified split-conformal residual intervals. This is an outcome prediction task, not a causal estimator.
 
-The hurdle predictor estimates outcome levels. It is not itself a causal model and does not identify individual treatment effects.
+### Uplift learners and policy evaluation
+- T-, S- and X-learners, plus an R-learner benchmark and consensus rank policy.
+- Random, recency-first and historical-spend-first comparison policies.
+- IPW and doubly-robust policy-value evaluation on randomized holdouts.
+- Cross-fitted AIPW for the pooled randomized spend contrast.
+- Paired bootstrap policy contrasts, repeated-seed split sensitivity, policy-budget curves, subgroup/creative diagnostics and exploratory Qini/AUUC ranking diagnostics.
 
-## Uplift models and policy estimators
+The DR score uses outcome nuisance models and randomized holdout evaluation. It must not be represented as proof of robustness to arbitrary unmeasured confounding in an observational deployment. No propensity-score matching or causal forest is claimed.
 
-T-, S-, and X-learners rank customers by model-implied expected-spend differences. Random, recency-first, and historical-spend-first strategies are comparison baselines. Policies are evaluated across multiple contact budgets, with subgroup and creative-specific diagnostics.
+## Canonical evidence
 
-Policy values are reported using:
-- Horvitz-Thompson inverse-propensity weighting (IPW).
-- A doubly-robust (DR) score using outcome nuisance models trained on the training partition and evaluated on the independent randomized holdout.
-- Paired bootstrap intervals for policy contrasts against emailing everyone.
+The canonical numeric summary is `reports/authoritative_results.json`; detailed estimator outputs are in the linked machine-readable source reports and [full evaluation](full_evaluation.md).
 
-The repeated-seed benchmark measures split sensitivity on the same historical data, not independent replication. Bootstrap intervals condition on fitted models and do not capture all model-training or model-selection uncertainty.
+- Spend ATE: **+$0.596796** per customer (95% CI **[+$0.376185, +$0.817407]**).
+- Cross-fitted AIPW spend ATE: **+$0.593880**.
+- The five-fold cross-fitted policy grid has no policy whose lower 95% confidence bound is above email-everyone under IPW or DR.
+- Spend model MAE is **$2.061481** versus **$2.122388** baseline; RMSE is marginally worse and R-squared is approximately zero.
+- Global-ranking T-learner reliability checkpoint underperforms email-everyone at the 66.7% reference budget.
 
-## Current evidence
+## Known limitations and risks
 
-The latest reproducible values are maintained in [the full evaluation report](full_evaluation.md) and the machine-readable reports. The randomized average treatment effect is positive, but the latest global-ranking T-learner policy reliability checkpoint underperforms email-everyone on the historical holdout at its 66.7% reference budget. Model rankings and budget outputs are exploratory. No policy is approved for production.
+- Repeated splits reuse one historical experiment; they are not independent replications.
+- Cross-fit bootstrap intervals condition on out-of-fold predictions and omit full model-refit/model-selection uncertainty.
+- Individual treatment effects are not directly observed; scores can be noisy and unstable.
+- Conformal coverage is marginal, not guaranteed within every subgroup.
+- Subgroup diagnostics are exploratory and require multiplicity-aware prospective validation.
+- Contact cost and contribution margin are absent from the source data. Optimizer output is assumption-based scenario contribution, never realized profit.
 
-## Known risks
+## Evidence required before deployment
 
-- Purchase occurrence and positive-spend severity can each be poorly calibrated even when their product appears reasonable.
-- Log-scale severity modelling with smearing is an approximation to the conditional arithmetic mean.
-- Conformal coverage is marginal under exchangeability and is not a guarantee for each subgroup.
-- Individual causal effects are not observable; model-implied scores can be noisy or unstable.
-- Policy bootstrap intervals are conditional on the fitted policy and nuisance models.
-- The two email creatives are pooled for the primary binary estimand.
-- Spend is not profit; costs and contribution margins are not present in the data.
-
-## Required evidence before deployment
-
-1. Freeze the model, policy, contact budget, outcome window, and analysis plan before a prospective test.
-2. Compare the candidate policy with email-everyone, email-nobody, and business-rule baselines in a new randomized population.
-3. Pre-specify a primary business outcome (preferably incremental contribution margin, not spend alone), guardrails, and stopping rules.
-4. Report intention-to-treat effects, policy-value contrasts, uncertainty, subgroup checks, and implementation costs.
-5. Require replicated positive incremental value and operational monitoring before any production claim.
+1. Freeze candidate model, policy, eligible population, contact budget and analysis plan.
+2. Run a new randomized test against email-everyone and email-nobody.
+3. Use incremental contribution margin per eligible customer as the primary outcome where observed cost and margin data are available.
+4. Pre-specify guardrails, power, stopping rules and subgroup analyses.
+5. Require replicated positive incremental value and monitoring before production use.
