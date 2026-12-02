@@ -119,8 +119,7 @@ This is a separate, pre-specified policy reliability analysis. It ranks the hold
 - Candidate decision at the reference 66.7% budget: **{reliability_overall['decision_status']}**.
 - Global policy value: {money(reliability_overall['global_policy_value_ipw'])} per eligible customer.
 - Email-everyone value: {money(reliability_overall['email_everyone_value_ipw'])} per eligible customer.
-- Difference: {money(reliability_overall['difference']['difference_per_customer'])} "
-    f"[{money(reliability_overall['difference']['ci_lower'])}, {money(reliability_overall['difference']['ci_upper'])}]."
+- Difference: {money(reliability_overall['difference']['difference_per_customer'])} [{money(reliability_overall['difference']['ci_lower'])}, {money(reliability_overall['difference']['ci_upper'])}].
 - Interpretation: {reliability_overall['business_interpretation']}
 
 | Contact budget | Policy IPW value | Email-everyone IPW value | Difference (95% paired bootstrap CI) | Top-budget Jaccard |
