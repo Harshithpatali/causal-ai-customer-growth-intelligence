@@ -840,7 +840,7 @@ Do not copy old metrics into a new evaluation summary without checking the curre
 
 The latest published evaluation documents a positive average email effect on spend in this historical randomized experiment. The separate spend-prediction model has essentially no useful predictive lift over the mean baseline: MAE improves slightly, but RMSE is worse and R² is negative.
 
-The repeated-seed workflow now evaluates T/S/X/R under the same five stratified splits and reports per-seed IPW/DR values, ranking diagnostics and paired contrasts. The companion reconciliation report compares these split-sensitivity summaries with five-fold out-of-fold estimates. Repeated splits are not independent replications. Do not declare a winner from mean policy value or AUUC/Qini alone: compare paired policy-value intervals at a pre-specified operating budget and inspect the stability diagnostics.
+The repeated-seed workflow now evaluates T/S/X/R and a scale-free consensus-rank policy under the same five stratified splits and reports per-seed IPW/DR values, ranking diagnostics and paired contrasts. The consensus is the mean percentile rank of the four learners, not a fifth causal estimator. The companion reconciliation report compares these split-sensitivity summaries with five-fold out-of-fold estimates. Repeated splits are not independent replications. Do not declare a winner from mean policy value or AUUC/Qini alone: compare paired policy-value intervals at a pre-specified operating budget and inspect the stability diagnostics.
 
 The new spend-prediction and advanced-statistics reports must be generated and inspected before quoting their latest metrics. Until then, do not claim that the prediction model beats its baseline or that conformal intervals achieve their nominal coverage.
 
@@ -1090,3 +1090,8 @@ pytest -q
 ```
 
 The model/feature/budget grid remains exploratory. Holm adjustment addresses the listed interaction tests, but it cannot remove all researcher degrees of freedom. Any subgroup or interaction finding needs pre-specification and prospective confirmation before it can guide targeting.
+
+
+### Consensus ranking experiment
+
+To test whether combining partially different uplift rankings reduces sensitivity to any one learner, the benchmark now includes a **consensus rank ensemble**. It converts each T/S/X/R score vector to within-sample percentile ranks and averages those ranks. This avoids averaging raw scores with different scales. The consensus is evaluated as a separate targeting policy on the same holdouts and out-of-fold folds; it is not assumed to be better. Its rank correlation, top-budget Jaccard overlap and paired policy-value contrasts are reported alongside the individual learners. A stability gain is useful only if policy value is not sacrificed.
