@@ -1,15 +1,14 @@
-"""Temporal retention and conditional-value modelling with explicit baselines."""
+"""Rolling-origin, calibrated retention and direct customer revenue forecasting."""
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from sklearn.compose import TransformedTargetRegressor
-from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
+    log_loss,
     mean_absolute_error,
     mean_squared_error,
     roc_auc_score,
@@ -18,6 +17,21 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from .retail_features import RETAIL_FEATURES
+
+
+CLASSIFIER_CANDIDATES = (
+    "recency_logistic",
+    "regularized_logistic",
+    "hist_gradient_boosting",
+)
+REVENUE_CANDIDATES = (
+    "zero_baseline",
+    "mean_baseline",
+    "median_baseline",
+    "historical_run_rate",
+    "hist_gradient_boosting_absolute",
+    "hist_gradient_boosting_squared",
+)
 
 
 def _matrix(frame: pd.DataFrame, columns=None) -> pd.DataFrame:
@@ -35,7 +49,7 @@ def _classifier_features(name: str) -> list[str]:
 
 
 def _classifier(name: str, seed: int):
-    """Return an unweighted probability model; scores remain prevalence-aware."""
+    """Use unweighted classifiers so predicted risks retain prevalence meaning."""
     if name in {"regularized_logistic", "recency_logistic"}:
         return make_pipeline(
             StandardScaler(),
@@ -62,10 +76,10 @@ def _classifier(name: str, seed: int):
 def _classification_metrics(y_true, probability):
     y = np.asarray(y_true, dtype=int)
     p = np.asarray(probability, dtype=float)
-    if len(np.unique(y)) != 2:
-        raise ValueError("Retention evaluation needs both churn classes")
-    if len(y) != len(p) or not np.isfinite(p).all() or np.any((p < 0) | (p > 1)):
-        raise ValueError("Retention probabilities must be finite, aligned and in [0, 1]")
+    if len(y) == 0 or len(y) != len(p) or len(np.unique(y)) != 2:
+        raise ValueError("Retention evaluation requires aligned rows and both classes")
+    if not np.isfinite(p).all() or np.any((p < 0) | (p > 1)):
+        raise ValueError("Retention probabilities must be finite and in [0, 1]")
     prevalence = float(y.mean())
     top_n = max(1, int(np.ceil(len(y) * 0.10)))
     top_idx = np.argsort(-p, kind="stable")[:top_n]
@@ -74,12 +88,10 @@ def _classification_metrics(y_true, probability):
         "n": int(len(y)),
         "churn_prevalence": prevalence,
         "average_precision_baseline": prevalence,
-        "average_precision_lift_vs_prevalence": (
-            float(average_precision_score(y, p) / prevalence) if prevalence > 0 else None
-        ),
-        "roc_auc": float(roc_auc_score(y, p)),
         "average_precision": float(average_precision_score(y, p)),
+        "roc_auc": float(roc_auc_score(y, p)),
         "brier_score": float(brier_score_loss(y, p)),
+        "log_loss": float(log_loss(y, p, labels=[0, 1])),
         "mean_predicted_churn_probability": float(p.mean()),
         "predicted_minus_observed_prevalence": float(p.mean() - prevalence),
         "top_decile_churn_rate": top_rate,
@@ -88,16 +100,56 @@ def _classification_metrics(y_true, probability):
     }
 
 
+def _calibration_bins(y_true, probability, bins: int = 10):
+    y = np.asarray(y_true, dtype=int)
+    p = np.asarray(probability, dtype=float)
+    edges = np.linspace(0.0, 1.0, bins + 1)
+    result = []
+    for index in range(bins):
+        mask = (p >= edges[index]) & (
+            p <= edges[index + 1] if index == bins - 1 else p < edges[index + 1]
+        )
+        if mask.any():
+            result.append({
+                "bin_lower": float(edges[index]),
+                "bin_upper": float(edges[index + 1]),
+                "n": int(mask.sum()),
+                "mean_predicted_probability": float(p[mask].mean()),
+                "observed_inactivity_rate": float(y[mask].mean()),
+            })
+    return result
+
+
+def _fit_probability_calibrator(raw_probability, outcomes):
+    """Fit Platt calibration only on rolling-origin out-of-fold predictions."""
+    raw = np.asarray(raw_probability, dtype=float)
+    y = np.asarray(outcomes, dtype=int)
+    if len(raw) != len(y) or len(np.unique(y)) != 2:
+        raise ValueError("Probability calibration requires aligned predictions and both classes")
+    clipped = np.clip(raw, 1e-6, 1 - 1e-6)
+    logits = np.log(clipped / (1 - clipped)).reshape(-1, 1)
+    calibrator = LogisticRegression(C=1.0, max_iter=1000, random_state=0)
+    calibrator.fit(logits, y)
+    return calibrator
+
+
+def _apply_probability_calibrator(calibrator, raw_probability):
+    raw = np.clip(np.asarray(raw_probability, dtype=float), 1e-6, 1 - 1e-6)
+    logits = np.log(raw / (1 - raw)).reshape(-1, 1)
+    return calibrator.predict_proba(logits)[:, 1]
+
+
 def _constant_probability_baseline(y_true, probability: float) -> dict:
     y = np.asarray(y_true, dtype=int)
     p = float(np.clip(probability, 0.0, 1.0))
-    prevalence = float(y.mean())
+    predictions = np.repeat(p, len(y))
     return {
         "baseline": "development_prevalence_constant_probability",
         "predicted_churn_probability": p,
-        "average_precision": prevalence,
+        "average_precision": float(y.mean()),
         "roc_auc": 0.5,
-        "brier_score": float(brier_score_loss(y, np.repeat(p, len(y)))),
+        "brier_score": float(brier_score_loss(y, predictions)),
+        "log_loss": float(log_loss(y, predictions, labels=[0, 1])),
     }
 
 
@@ -105,281 +157,382 @@ def _regression_metrics(y_true, prediction):
     actual = np.asarray(y_true, dtype=float)
     pred = np.asarray(prediction, dtype=float)
     if len(actual) == 0 or len(actual) != len(pred):
-        raise ValueError("Regression evaluation requires non-empty aligned arrays")
+        raise ValueError("Revenue evaluation requires non-empty aligned arrays")
     if not (np.isfinite(actual).all() and np.isfinite(pred).all()):
-        raise ValueError("Regression values and predictions must be finite")
-    absolute_error = np.abs(actual - pred)
+        raise ValueError("Revenue values and predictions must be finite")
+    errors = np.abs(actual - pred)
     denominator = float(np.abs(actual).sum())
     return {
         "n": int(len(actual)),
         "mae": float(mean_absolute_error(actual, pred)),
         "rmse": float(np.sqrt(mean_squared_error(actual, pred))),
-        "wape": float(absolute_error.sum() / denominator) if denominator > 0 else None,
+        "wape": float(errors.sum() / denominator) if denominator > 0 else None,
         "mean_actual": float(actual.mean()),
         "mean_predicted": float(pred.mean()),
+        "bias": float(pred.mean() - actual.mean()),
     }
 
 
-def _candidate_value_models(positive_rows: int) -> list[str]:
-    names = ["conditional_mean_baseline", "conditional_median_baseline"]
-    if positive_rows >= 30:
-        names.extend(["hist_gradient_boosting", "hist_gradient_boosting_log1p"])
-    return names
-
-
-def _fit_value_model(frame: pd.DataFrame, name: str, seed: int):
-    positive = frame["future_net_revenue_90d"].to_numpy(dtype=float) > 0
-    positive_x = _matrix(frame.loc[positive])
-    positive_y = frame.loc[positive, "future_net_revenue_90d"].to_numpy(dtype=float)
-    if len(positive_y) == 0:
-        model = DummyRegressor(strategy="constant", constant=0.0)
-        model.fit(_matrix(frame), np.zeros(len(frame), dtype=float))
-        return model, 0
-
-    if name == "conditional_mean_baseline":
-        model = DummyRegressor(strategy="mean")
-    elif name == "conditional_median_baseline":
-        model = DummyRegressor(strategy="median")
-    elif name == "hist_gradient_boosting":
-        model = HistGradientBoostingRegressor(
+def _new_revenue_model(name: str, seed: int):
+    if name == "hist_gradient_boosting_absolute":
+        return HistGradientBoostingRegressor(
             loss="absolute_error",
             learning_rate=0.05,
-            max_iter=180,
-            max_leaf_nodes=15,
-            min_samples_leaf=20,
-            l2_regularization=2.0,
+            max_iter=140,
+            max_leaf_nodes=7,
+            min_samples_leaf=60,
+            l2_regularization=5.0,
             random_state=seed + 101,
         )
-    elif name == "hist_gradient_boosting_log1p":
-        regressor = HistGradientBoostingRegressor(
-            loss="absolute_error",
-            learning_rate=0.05,
-            max_iter=180,
-            max_leaf_nodes=15,
-            min_samples_leaf=20,
-            l2_regularization=2.0,
+    if name == "hist_gradient_boosting_squared":
+        return HistGradientBoostingRegressor(
+            loss="squared_error",
+            learning_rate=0.03,
+            max_iter=120,
+            max_leaf_nodes=7,
+            min_samples_leaf=60,
+            l2_regularization=10.0,
             random_state=seed + 202,
         )
-        model = TransformedTargetRegressor(
-            regressor=regressor,
-            func=np.log1p,
-            inverse_func=np.expm1,
-            check_inverse=False,
-        )
-    else:
-        raise ValueError(f"Unknown conditional revenue model: {name}")
-    model.fit(positive_x, positive_y)
-    return model, int(len(positive_y))
+    raise ValueError(f"Unknown fitted revenue model: {name}")
 
 
-def _nonnegative_prediction(model, features: pd.DataFrame) -> np.ndarray:
-    prediction = np.asarray(model.predict(features), dtype=float)
-    return np.maximum(
-        0.0,
-        np.nan_to_num(prediction, nan=0.0, posinf=0.0, neginf=0.0),
-    )
+def _predict_revenue_candidate(
+    name: str,
+    train: pd.DataFrame,
+    evaluation: pd.DataFrame,
+    seed: int,
+    feature_days: int,
+    label_days: int,
+):
+    y_train = train["future_net_revenue_90d"].to_numpy(dtype=float)
+    if name == "zero_baseline":
+        return np.zeros(len(evaluation), dtype=float), None
+    if name == "mean_baseline":
+        return np.repeat(float(y_train.mean()), len(evaluation)), None
+    if name == "median_baseline":
+        return np.repeat(float(np.median(y_train)), len(evaluation)), None
+    if name == "historical_run_rate":
+        history = _matrix(evaluation)["net_revenue_180d"].to_numpy(dtype=float)
+        return history * (float(label_days) / float(feature_days)), None
+    model = _new_revenue_model(name, seed)
+    model.fit(_matrix(train), y_train)
+    predictions = np.asarray(model.predict(_matrix(evaluation)), dtype=float)
+    return np.nan_to_num(predictions, nan=0.0, posinf=0.0, neginf=0.0), model
+
+
+def _fit_linear_revenue_calibrator(raw_prediction, outcomes):
+    raw = np.asarray(raw_prediction, dtype=float)
+    y = np.asarray(outcomes, dtype=float)
+    if len(raw) != len(y) or len(raw) < 30 or float(np.std(raw)) < 1e-8:
+        return None
+    calibrator = LinearRegression()
+    calibrator.fit(raw.reshape(-1, 1), y)
+    return calibrator
+
+
+def _matured_training_dates(origin_dates, validation_date, label_days):
+    cutoff = pd.Timestamp(validation_date)
+    return [
+        date for date in origin_dates
+        if pd.Timestamp(date) + pd.Timedelta(days=label_days) <= cutoff
+    ]
 
 
 def fit_retail_models(
-    train: pd.DataFrame,
-    validation: pd.DataFrame,
-    test: pd.DataFrame,
+    development_cohorts: dict[str, pd.DataFrame],
+    final_test: pd.DataFrame,
     scoring_frame: pd.DataFrame,
     seed: int = 42,
     feature_days: int = 180,
     label_days: int = 90,
 ):
-    """Select on validation, report on a later test, and refit for live scoring.
+    """Run expanding-window validation, calibrate on OOF development scores, test once.
 
-    Retention is benchmarked against a one-feature recency logistic model and a
-    development-prevalence prior. Conditional revenue is selected against mean,
-    median and transformed-gradient-boosting baselines on validation. Test data
-    is not used for model selection.
+    Development origins must be separated by at least the outcome horizon. For
+    each validation origin, only earlier cohorts whose labels have fully matured
+    by that origin are eligible for training. The later final holdout is never
+    used for model selection, calibration, or scoring-model fitting.
     """
+    if feature_days <= 0 or label_days <= 0:
+        raise ValueError("Feature and label windows must be positive")
+    origin_dates = sorted(pd.Timestamp(date).strftime("%Y-%m-%d") for date in development_cohorts)
+    if len(origin_dates) < 3:
+        raise ValueError("At least three development origins are required for rolling evaluation")
+    if len(set(origin_dates)) != len(origin_dates):
+        raise ValueError("Development origins must be unique")
+    final_date = pd.Timestamp(final_test["snapshot_date"].iloc[0]).normalize()
+    if any(pd.Timestamp(date) + pd.Timedelta(days=label_days) > final_date for date in origin_dates):
+        raise ValueError("A development label horizon is not mature before the final holdout")
+    if not (final_test["snapshot_date"].nunique() == 1 and scoring_frame["snapshot_date"].nunique() == 1):
+        raise ValueError("Final test and scoring frames must each represent one snapshot date")
+
     required = set(RETAIL_FEATURES) | {
         "churn_90d", "repeat_purchase_90d", "future_net_revenue_90d"
     }
-    for name, frame in (("train", train), ("validation", validation), ("test", test)):
+    for date, frame in development_cohorts.items():
         missing = sorted(required.difference(frame.columns))
         if missing:
-            raise ValueError(f"{name} cohort is missing columns: {missing}")
+            raise ValueError(f"Development cohort {date} is missing columns: {missing}")
         if frame.empty or frame["churn_90d"].nunique() != 2:
-            raise ValueError(f"{name} cohort must be non-empty and contain both churn classes")
-    if feature_days <= 0 or label_days <= 0:
-        raise ValueError("Feature and label windows must be positive")
+            raise ValueError(f"Development cohort {date} must contain both inactivity classes")
+    missing_test = sorted(required.difference(final_test.columns))
+    if missing_test:
+        raise ValueError(f"Final holdout is missing columns: {missing_test}")
+    score_missing = sorted((set(RETAIL_FEATURES) | {"customer_id", "snapshot_date"}).difference(scoring_frame.columns))
+    if score_missing:
+        raise ValueError(f"Scoring frame is missing columns: {score_missing}")
+    if final_test.empty or final_test["churn_90d"].nunique() != 2:
+        raise ValueError("Final holdout must be non-empty and contain both inactivity classes")
 
-    y_train = train["churn_90d"].to_numpy(dtype=int)
-    y_validation = validation["churn_90d"].to_numpy(dtype=int)
-    y_test = test["churn_90d"].to_numpy(dtype=int)
+    # Each rolling fold produces genuinely out-of-origin predictions.
+    classifier_oof = {
+        name: {"outcomes": [], "probabilities": [], "folds": []}
+        for name in CLASSIFIER_CANDIDATES
+    }
+    revenue_oof = {
+        name: {"outcomes": [], "predictions": [], "folds": []}
+        for name in REVENUE_CANDIDATES
+    }
+    fold_reports = []
 
-    # Retention candidates are fitted on train only and selected on validation.
-    candidate_results = {}
-    for name in ("recency_logistic", "regularized_logistic", "hist_gradient_boosting"):
-        columns = _classifier_features(name)
-        model = _classifier(name, seed)
-        model.fit(_matrix(train, columns), y_train)
-        validation_probability = model.predict_proba(_matrix(validation, columns))[:, 1]
-        candidate_results[name] = _classification_metrics(
-            y_validation, validation_probability
+    for validation_index in range(1, len(origin_dates)):
+        validation_date = origin_dates[validation_index]
+        training_dates = _matured_training_dates(
+            origin_dates[:validation_index], validation_date, label_days
         )
-    selected_name = max(
-        candidate_results,
-        key=lambda key: (
-            candidate_results[key]["average_precision"],
-            -candidate_results[key]["brier_score"],
+        if not training_dates:
+            continue
+        train = pd.concat(
+            [development_cohorts[date] for date in training_dates],
+            ignore_index=True,
+        )
+        validation = development_cohorts[validation_date]
+        y_train = train["churn_90d"].to_numpy(dtype=int)
+        y_validation = validation["churn_90d"].to_numpy(dtype=int)
+        if len(np.unique(y_train)) != 2 or len(np.unique(y_validation)) != 2:
+            raise ValueError(f"Both inactivity classes are required in fold {validation_date}")
+
+        fold_report = {
+            "validation_snapshot": validation_date,
+            "training_snapshots": training_dates,
+            "training_rows": int(len(train)),
+            "validation_rows": int(len(validation)),
+            "retention_candidates": {},
+            "revenue_candidates": {},
+        }
+        for name in CLASSIFIER_CANDIDATES:
+            columns = _classifier_features(name)
+            model = _classifier(name, seed)
+            model.fit(_matrix(train, columns), y_train)
+            probability = model.predict_proba(_matrix(validation, columns))[:, 1]
+            metrics = _classification_metrics(y_validation, probability)
+            classifier_oof[name]["outcomes"].append(y_validation)
+            classifier_oof[name]["probabilities"].append(probability)
+            classifier_oof[name]["folds"].append({
+                "validation_snapshot": validation_date,
+                **metrics,
+            })
+            fold_report["retention_candidates"][name] = metrics
+
+        y_validation_revenue = validation["future_net_revenue_90d"].to_numpy(dtype=float)
+        for name in REVENUE_CANDIDATES:
+            prediction, _ = _predict_revenue_candidate(
+                name, train, validation, seed, feature_days, label_days
+            )
+            metrics = _regression_metrics(y_validation_revenue, prediction)
+            revenue_oof[name]["outcomes"].append(y_validation_revenue)
+            revenue_oof[name]["predictions"].append(prediction)
+            revenue_oof[name]["folds"].append({
+                "validation_snapshot": validation_date,
+                **metrics,
+            })
+            fold_report["revenue_candidates"][name] = metrics
+        fold_reports.append(fold_report)
+
+    if len(fold_reports) < 2:
+        raise ValueError("At least two valid rolling-origin validation folds are required")
+
+    retention_validation_summary = {}
+    for name, values in classifier_oof.items():
+        folds = values["folds"]
+        if not folds:
+            continue
+        retention_validation_summary[name] = {
+            "folds": folds,
+            "mean_fold_average_precision": float(np.mean([item["average_precision"] for item in folds])),
+            "mean_fold_brier_score": float(np.mean([item["brier_score"] for item in folds])),
+            "mean_fold_roc_auc": float(np.mean([item["roc_auc"] for item in folds])),
+            "validation_rows": int(sum(item["n"] for item in folds)),
+        }
+    selected_retention_name = max(
+        retention_validation_summary,
+        key=lambda name: (
+            retention_validation_summary[name]["mean_fold_average_precision"],
+            -retention_validation_summary[name]["mean_fold_brier_score"],
         ),
     )
 
-    development = pd.concat([train, validation], ignore_index=True)
-    development_y = np.concatenate([y_train, y_validation])
+    revenue_validation_summary = {}
+    for name, values in revenue_oof.items():
+        folds = values["folds"]
+        if not folds:
+            continue
+        revenue_validation_summary[name] = {
+            "folds": folds,
+            "mean_fold_mae": float(np.mean([item["mae"] for item in folds])),
+            "mean_fold_rmse": float(np.mean([item["rmse"] for item in folds])),
+            "validation_rows": int(sum(item["n"] for item in folds)),
+        }
+    selected_revenue_name = min(
+        revenue_validation_summary,
+        key=lambda name: (
+            revenue_validation_summary[name]["mean_fold_mae"],
+            REVENUE_CANDIDATES.index(name),
+        ),
+    )
+
+    # Fit Platt calibration on selected-model development OOF scores only.
+    selected_oof = classifier_oof[selected_retention_name]
+    selected_oof_y = np.concatenate(selected_oof["outcomes"])
+    selected_oof_p = np.concatenate(selected_oof["probabilities"])
+    retention_calibrator = _fit_probability_calibrator(selected_oof_p, selected_oof_y)
+
+    recency_oof = classifier_oof["recency_logistic"]
+    recency_oof_y = np.concatenate(recency_oof["outcomes"])
+    recency_oof_p = np.concatenate(recency_oof["probabilities"])
+    recency_calibrator = _fit_probability_calibrator(recency_oof_p, recency_oof_y)
+
+    # Final development set contains only snapshots whose labels matured before
+    # the final holdout date. The final holdout never enters any fitted object.
+    mature_final_dates = _matured_training_dates(
+        origin_dates, final_date, label_days
+    )
+    if len(mature_final_dates) != len(origin_dates):
+        raise ValueError("All configured development origins must mature before final holdout")
+    development = pd.concat(
+        [development_cohorts[date] for date in mature_final_dates],
+        ignore_index=True,
+    )
+    development_y = development["churn_90d"].to_numpy(dtype=int)
     development_prevalence = float(development_y.mean())
-    test_prior_baseline = _constant_probability_baseline(
-        y_test, development_prevalence
-    )
-    validation_prior_baseline = _constant_probability_baseline(
-        y_validation, float(y_train.mean())
-    )
 
-    selected_columns = _classifier_features(selected_name)
-    test_model = _classifier(selected_name, seed)
-    test_model.fit(_matrix(development, selected_columns), development_y)
-    test_churn_probability = test_model.predict_proba(
-        _matrix(test, selected_columns)
+    selected_columns = _classifier_features(selected_retention_name)
+    final_retention_model = _classifier(selected_retention_name, seed)
+    final_retention_model.fit(_matrix(development, selected_columns), development_y)
+    final_test_raw_probability = final_retention_model.predict_proba(
+        _matrix(final_test, selected_columns)
     )[:, 1]
-    retention_test_metrics = _classification_metrics(y_test, test_churn_probability)
+    final_test_probability = _apply_probability_calibrator(
+        retention_calibrator, final_test_raw_probability
+    )
 
-    # Score the simple recency-only comparator on the same untouched test rows.
-    recency_model = _classifier("recency_logistic", seed)
-    recency_model.fit(_matrix(development, ["recency_days"]), development_y)
-    recency_test_probability = recency_model.predict_proba(
-        _matrix(test, ["recency_days"])
+    final_recency_model = _classifier("recency_logistic", seed)
+    final_recency_model.fit(_matrix(development, ["recency_days"]), development_y)
+    final_recency_raw = final_recency_model.predict_proba(
+        _matrix(final_test, ["recency_days"])
     )[:, 1]
-    recency_test_metrics = _classification_metrics(y_test, recency_test_probability)
+    final_recency_probability = _apply_probability_calibrator(
+        recency_calibrator, final_recency_raw
+    )
 
-    # Select the conditional-value model on positive-revenue validation customers.
-    train_positive_n = int(train["future_net_revenue_90d"].gt(0).sum())
-    value_candidates = _candidate_value_models(train_positive_n)
-    validation_positive = validation["future_net_revenue_90d"].to_numpy(dtype=float) > 0
-    value_validation_results = {}
-    if validation_positive.any():
-        validation_x = _matrix(validation)
-        validation_y_positive = validation.loc[
-            validation_positive, "future_net_revenue_90d"
-        ].to_numpy(dtype=float)
-        for name in value_candidates:
-            candidate, _ = _fit_value_model(train, name, seed)
-            prediction = _nonnegative_prediction(candidate, validation_x)
-            value_validation_results[name] = _regression_metrics(
-                validation_y_positive, prediction[validation_positive]
-            )
-        selected_value_name = min(
-            value_validation_results,
-            key=lambda key: (
-                value_validation_results[key]["mae"],
-                value_validation_results[key]["wape"] or float("inf"),
-            ),
+    y_test = final_test["churn_90d"].to_numpy(dtype=int)
+    retention_raw_metrics = _classification_metrics(y_test, final_test_raw_probability)
+    retention_test_metrics = _classification_metrics(y_test, final_test_probability)
+    recency_test_metrics = _classification_metrics(y_test, final_recency_probability)
+    prior_baseline_metrics = _constant_probability_baseline(y_test, development_prevalence)
+    selected_oof_calibrated = _apply_probability_calibrator(
+        retention_calibrator, selected_oof_p
+    )
+    selected_oof_calibration_metrics = _classification_metrics(
+        selected_oof_y, selected_oof_calibrated
+    )
+
+    # Directly forecast signed customer net revenue for all customers. This
+    # avoids multiplying an inactivity probability by an unstable conditional
+    # positive-revenue estimate and retains negative return-only outcomes.
+    revenue_values = revenue_oof[selected_revenue_name]
+    revenue_oof_y = np.concatenate(revenue_values["outcomes"])
+    revenue_oof_prediction = np.concatenate(revenue_values["predictions"])
+    revenue_calibrator = None
+    if selected_revenue_name.startswith("hist_gradient_boosting_"):
+        revenue_calibrator = _fit_linear_revenue_calibrator(
+            revenue_oof_prediction, revenue_oof_y
         )
+
+    final_test_revenue_raw, final_revenue_model = _predict_revenue_candidate(
+        selected_revenue_name,
+        development,
+        final_test,
+        seed,
+        feature_days,
+        label_days,
+    )
+    scoring_revenue_raw, scoring_revenue_model = _predict_revenue_candidate(
+        selected_revenue_name,
+        development,
+        scoring_frame,
+        seed,
+        feature_days,
+        label_days,
+    )
+    if revenue_calibrator is not None:
+        final_test_revenue = revenue_calibrator.predict(
+            final_test_revenue_raw.reshape(-1, 1)
+        )
+        scoring_revenue = revenue_calibrator.predict(
+            scoring_revenue_raw.reshape(-1, 1)
+        )
+        revenue_calibration_report = {
+            "method": "linear calibration fitted on selected model rolling-origin OOF forecasts",
+            "slope": float(revenue_calibrator.coef_[0]),
+            "intercept": float(revenue_calibrator.intercept_),
+            "fit_rows": int(len(revenue_oof_y)),
+        }
     else:
-        selected_value_name = "conditional_median_baseline"
-        value_validation_results["conditional_median_baseline"] = {
-            "n": 0, "mae": None, "rmse": None, "wape": None,
-            "mean_actual": None, "mean_predicted": None,
+        final_test_revenue = final_test_revenue_raw
+        scoring_revenue = scoring_revenue_raw
+        revenue_calibration_report = {
+            "method": "not applied; selected model is a simple baseline",
+            "slope": None,
+            "intercept": None,
+            "fit_rows": int(len(revenue_oof_y)),
         }
 
-    # Refit candidate value models on development data and evaluate once on test.
-    development_value_candidates = _candidate_value_models(
-        int(development["future_net_revenue_90d"].gt(0).sum())
-    )
-    test_positive = test["future_net_revenue_90d"].to_numpy(dtype=float) > 0
-    test_value_results = {}
-    development_value_models = {}
-    test_x = _matrix(test)
-    if test_positive.any():
-        test_positive_actual = test.loc[
-            test_positive, "future_net_revenue_90d"
-        ].to_numpy(dtype=float)
-    else:
-        test_positive_actual = np.asarray([], dtype=float)
-
-    for name in development_value_candidates:
-        candidate, positive_count = _fit_value_model(development, name, seed)
-        development_value_models[name] = candidate
-        if test_positive.any():
-            prediction = _nonnegative_prediction(candidate, test_x)
-            test_value_results[name] = _regression_metrics(
-                test_positive_actual, prediction[test_positive]
-            )
-
-    if selected_value_name not in development_value_models:
-        selected_value_name = "conditional_median_baseline"
-        selected_model, positive_development_n = _fit_value_model(
-            development, selected_value_name, seed
-        )
-    else:
-        selected_model = development_value_models[selected_value_name]
-        positive_development_n = int(
-            development["future_net_revenue_90d"].gt(0).sum()
-        )
-
-    conditional_test_prediction = _nonnegative_prediction(selected_model, test_x)
-    conditional_metrics = (
-        _regression_metrics(
-            test_positive_actual,
-            conditional_test_prediction[test_positive],
-        )
-        if test_positive.any() else None
-    )
-
-    # Convert repeat probability and conditional value to unconditional revenue.
-    expected_test_revenue = (
-        (1.0 - test_churn_probability) * conditional_test_prediction
-    )
-    test_actual_revenue = test["future_net_revenue_90d"].to_numpy(dtype=float)
+    actual_test_revenue = final_test["future_net_revenue_90d"].to_numpy(dtype=float)
+    revenue_test_raw_metrics = _regression_metrics(actual_test_revenue, final_test_revenue_raw)
+    revenue_test_metrics = _regression_metrics(actual_test_revenue, final_test_revenue)
     mean_baseline_prediction = np.repeat(
-        float(development["future_net_revenue_90d"].mean()), len(test)
+        float(development["future_net_revenue_90d"].mean()), len(final_test)
     )
-    run_rate_prediction = np.maximum(
-        0.0,
-        _matrix(test)["net_revenue_180d"].to_numpy(dtype=float)
-        * float(label_days) / float(feature_days),
+    median_baseline_prediction = np.repeat(
+        float(development["future_net_revenue_90d"].median()), len(final_test)
     )
-    zero_baseline_prediction = np.zeros(len(test), dtype=float)
+    zero_baseline_prediction = np.zeros(len(final_test), dtype=float)
+    run_rate_baseline_prediction = (
+        _matrix(final_test)["net_revenue_180d"].to_numpy(dtype=float)
+        * (float(label_days) / float(feature_days))
+    )
+    mean_baseline_metrics = _regression_metrics(actual_test_revenue, mean_baseline_prediction)
+    median_baseline_metrics = _regression_metrics(actual_test_revenue, median_baseline_prediction)
+    zero_baseline_metrics = _regression_metrics(actual_test_revenue, zero_baseline_prediction)
+    run_rate_baseline_metrics = _regression_metrics(actual_test_revenue, run_rate_baseline_prediction)
 
-    expected_revenue_metrics = _regression_metrics(
-        test_actual_revenue, expected_test_revenue
-    )
-    mean_baseline_metrics = _regression_metrics(
-        test_actual_revenue, mean_baseline_prediction
-    )
-    run_rate_baseline_metrics = _regression_metrics(
-        test_actual_revenue, run_rate_prediction
-    )
-    zero_baseline_metrics = _regression_metrics(
-        test_actual_revenue, zero_baseline_prediction
-    )
-
-    # The scoring models may use all completed historical labels before scoring.
-    full_history = pd.concat([train, validation, test], ignore_index=True)
-    full_y = full_history["churn_90d"].to_numpy(dtype=int)
-    scoring_model = _classifier(selected_name, seed)
-    scoring_model.fit(_matrix(full_history, selected_columns), full_y)
-    scoring_value_model, scoring_positive_n = _fit_value_model(
-        full_history, selected_value_name, seed
-    )
-
-    scoring_x = _matrix(scoring_frame)
-    churn_probability = scoring_model.predict_proba(
-        _matrix(scoring_frame, selected_columns)
+    # Final customer scores use development data only; no final-holdout labels.
+    scoring_columns = _classifier_features(selected_retention_name)
+    score_raw_probability = final_retention_model.predict_proba(
+        _matrix(scoring_frame, scoring_columns)
     )[:, 1]
-    revenue_if_repeat = _nonnegative_prediction(scoring_value_model, scoring_x)
-
-    scores = scoring_frame[["customer_id", "snapshot_date"]].copy()
-    scores["probability_of_churn_90d"] = churn_probability
-    scores["probability_of_repeat_purchase_90d"] = 1.0 - churn_probability
-    scores["predicted_revenue_if_repeat_90d"] = revenue_if_repeat
-    scores["predicted_unconditional_revenue_90d"] = (
-        (1.0 - churn_probability) * revenue_if_repeat
+    score_probability = _apply_probability_calibrator(
+        retention_calibrator, score_raw_probability
     )
+    scores = scoring_frame[["customer_id", "snapshot_date"]].copy()
+    scores["probability_of_churn_90d"] = score_probability
+    scores["probability_of_repeat_purchase_90d"] = 1.0 - score_probability
+    scores["predicted_net_revenue_90d"] = np.asarray(scoring_revenue, dtype=float)
+    # Compatibility alias: this is a direct all-customer net-revenue forecast,
+    # not a conditional value among repeat purchasers.
+    scores["predicted_unconditional_revenue_90d"] = scores["predicted_net_revenue_90d"]
     for column in (
         "recency_days",
         "orders_180d",
@@ -392,15 +545,13 @@ def fit_retail_models(
 
     benchmark_checks = {
         "retention_average_precision_beats_random_prevalence": (
-            retention_test_metrics["average_precision"]
-            > retention_test_metrics["churn_prevalence"]
+            retention_test_metrics["average_precision"] > retention_test_metrics["churn_prevalence"]
         ),
         "retention_average_precision_beats_recency_baseline": (
-            retention_test_metrics["average_precision"]
-            > recency_test_metrics["average_precision"]
+            retention_test_metrics["average_precision"] > recency_test_metrics["average_precision"]
         ),
         "retention_brier_beats_development_prevalence": (
-            retention_test_metrics["brier_score"] < test_prior_baseline["brier_score"]
+            retention_test_metrics["brier_score"] < prior_baseline_metrics["brier_score"]
         ),
         "retention_brier_beats_recency_baseline": (
             retention_test_metrics["brier_score"] < recency_test_metrics["brier_score"]
@@ -411,91 +562,89 @@ def fit_retail_models(
         "retention_top_decile_lift_above_one": (
             retention_test_metrics["top_decile_lift"] > 1.0
         ),
-        "conditional_revenue_beats_median_baseline": (
-            bool(
-                conditional_metrics
-                and "conditional_median_baseline" in test_value_results
-                and conditional_metrics["mae"]
-                < test_value_results["conditional_median_baseline"]["mae"]
-            )
-        ),
         "expected_revenue_beats_development_mean_baseline": (
-            expected_revenue_metrics["mae"] < mean_baseline_metrics["mae"]
+            revenue_test_metrics["mae"] < mean_baseline_metrics["mae"]
+        ),
+        "expected_revenue_beats_development_median_baseline": (
+            revenue_test_metrics["mae"] < median_baseline_metrics["mae"]
         ),
         "expected_revenue_beats_historical_run_rate_baseline": (
-            expected_revenue_metrics["mae"] < run_rate_baseline_metrics["mae"]
+            revenue_test_metrics["mae"] < run_rate_baseline_metrics["mae"]
         ),
         "expected_revenue_beats_zero_baseline": (
-            expected_revenue_metrics["mae"] < zero_baseline_metrics["mae"]
+            revenue_test_metrics["mae"] < zero_baseline_metrics["mae"]
         ),
     }
 
     report = {
         "temporal_evaluation": {
-            "retention_model_selection_metric": (
-                "validation average precision; Brier score is used as the tie-breaker"
+            "evaluation_design": (
+                "Expanding-window rolling-origin validation with non-overlapping 90-day label "
+                "horizons. Each validation fold trains only on earlier snapshots whose labels "
+                "were fully observed by that fold's origin. The final later holdout is evaluated "
+                "once and excluded from selection, calibration and scoring-model fitting."
             ),
-            "selected_retention_model": selected_name,
-            "validation_candidates": candidate_results,
-            "validation_prior_baseline_metrics": validation_prior_baseline,
+            "rolling_origin_validation": {
+                "fold_count": int(len(fold_reports)),
+                "folds": fold_reports,
+                "retention_candidate_summary": retention_validation_summary,
+                "revenue_candidate_summary": revenue_validation_summary,
+                "selected_retention_model": selected_retention_name,
+                "selected_revenue_model": selected_revenue_name,
+                "retention_calibrator_fit_rows": int(len(selected_oof_y)),
+                "retention_calibrator_method": "Platt logistic calibration on selected model's rolling-origin OOF predictions",
+                "retention_oof_calibration_metrics_in_fit_sample": selected_oof_calibration_metrics,
+            },
+            "selected_retention_model": selected_retention_name,
+            "retention_model_selection_metric": "mean fold average precision across expanding-window validation origins; mean Brier is tie-breaker",
+            "validation_candidates": retention_validation_summary,
+            "selected_revenue_model": selected_revenue_name,
+            "revenue_model_selection_metric": "mean fold MAE across expanding-window validation origins",
+            "revenue_validation_candidates": revenue_validation_summary,
+            "final_holdout_snapshot": str(final_date.date()),
+            "test_cohort_n": int(len(final_test)),
+            "test_retention_raw_metrics": retention_raw_metrics,
             "test_retention_metrics": retention_test_metrics,
-            "test_prior_baseline_metrics": test_prior_baseline,
+            "test_prior_baseline_metrics": prior_baseline_metrics,
             "test_recency_baseline_metrics": recency_test_metrics,
-            "test_brier_improvement_vs_development_prevalence": float(
-                test_prior_baseline["brier_score"] - retention_test_metrics["brier_score"]
-            ),
-            "positive_revenue_model_selection_metric": (
-                "validation conditional MAE among customers with positive future net revenue"
-            ),
-            "positive_revenue_model": selected_value_name,
-            "positive_revenue_validation_candidates": value_validation_results,
-            "positive_revenue_training_rows": int(positive_development_n),
-            "positive_revenue_test_rows": int(test_positive.sum()),
-            "test_conditional_revenue_metrics": conditional_metrics,
-            "test_conditional_revenue_candidate_metrics": test_value_results,
-            "test_expected_revenue_metrics": expected_revenue_metrics,
+            "test_retention_calibration_bins": _calibration_bins(y_test, final_test_probability),
+            "test_revenue_raw_metrics": revenue_test_raw_metrics,
+            "test_expected_revenue_metrics": revenue_test_metrics,
             "test_mean_baseline_revenue_metrics": mean_baseline_metrics,
-            "test_historical_run_rate_baseline_revenue_metrics": run_rate_baseline_metrics,
+            "test_median_baseline_revenue_metrics": median_baseline_metrics,
             "test_zero_baseline_revenue_metrics": zero_baseline_metrics,
-            "test_forecast_mae_improvement_vs_mean_baseline": float(
-                mean_baseline_metrics["mae"] - expected_revenue_metrics["mae"]
-            ),
-            "test_forecast_mae_improvement_vs_run_rate_baseline": float(
-                run_rate_baseline_metrics["mae"] - expected_revenue_metrics["mae"]
-            ),
-            "test_forecast_mae_improvement_vs_zero_baseline": float(
-                zero_baseline_metrics["mae"] - expected_revenue_metrics["mae"]
-            ),
+            "test_historical_run_rate_baseline_revenue_metrics": run_rate_baseline_metrics,
+            "revenue_calibration": revenue_calibration_report,
+            "test_forecast_mae_improvement_vs_mean_baseline": float(mean_baseline_metrics["mae"] - revenue_test_metrics["mae"]),
+            "test_forecast_mae_improvement_vs_median_baseline": float(median_baseline_metrics["mae"] - revenue_test_metrics["mae"]),
+            "test_forecast_mae_improvement_vs_run_rate_baseline": float(run_rate_baseline_metrics["mae"] - revenue_test_metrics["mae"]),
+            "test_forecast_mae_improvement_vs_zero_baseline": float(zero_baseline_metrics["mae"] - revenue_test_metrics["mae"]),
             "baseline_checks": benchmark_checks,
             "recommendations_pass_predictive_benchmarks": bool(all(benchmark_checks.values())),
-            "test_cohort_n": int(len(test)),
             "feature_count": int(len(RETAIL_FEATURES)),
             "feature_columns": list(RETAIL_FEATURES),
             "outcome_definition": (
                 "churn_90d=1 when a customer with prior history makes no positive-net "
-                "purchase in the following 90 days; this is a behavioural inactivity label, "
-                "not contractual subscription churn."
-            ),
-            "evaluation_design": (
-                "Chronological point-in-time snapshots. Retention candidate selection and "
-                "conditional-revenue candidate selection use the validation snapshot; final "
-                "reported metrics use the later untouched test snapshot. Customers may recur "
-                "across snapshots as in a real temporal scoring process."
+                "purchase in the following 90 days. Revenue target is signed customer net "
+                "revenue over the same 90-day horizon, including return-only outcomes."
             ),
             "probability_note": (
-                "Unweighted classifiers are used so probability estimates are not deliberately "
-                "distorted by class balancing. Brier score is compared with a constant "
-                "development-prevalence prior."
+                "Final probabilities are calibrated using only development rolling-origin "
+                "out-of-fold predictions. The final holdout is not used to fit the calibrator."
             ),
-            "historical_run_rate_baseline_definition": (
-                "max(0, net_revenue_180d × label_days / feature_days)"
+            "revenue_target_note": (
+                "The primary revenue forecast directly predicts signed 90-day net revenue for "
+                "all customers. It replaces the earlier repeat-probability × conditional-positive-"
+                "revenue product, which was biased high on the first temporal test."
             ),
         },
         "scoring_model": {
-            "retention_model": selected_name,
-            "conditional_revenue_model": selected_value_name,
-            "positive_revenue_training_rows": int(scoring_positive_n),
-            "training_snapshots": 3,
+            "retention_model": selected_retention_name,
+            "retention_calibrator": "Platt logistic",
+            "revenue_model": selected_revenue_name,
+            "revenue_calibrator": revenue_calibration_report["method"],
+            "development_snapshots": mature_final_dates,
+            "final_holdout_used_for_fitting": False,
         },
     }
     return scores, report
