@@ -6,22 +6,22 @@ on:
       campaign_budget:
         description: Total campaign budget in dataset currency
         required: true
-        default: "1000"
+        default: ""
         type: string
       contribution_margin:
         description: Finance-approved contribution margin between 0 and 1
         required: true
-        default: "0.40"
+        default: ""
         type: string
       contact_cost:
         description: Fully loaded cost per contacted customer
         required: true
-        default: "0.05"
+        default: ""
         type: string
       eligible_population:
         description: Number of eligible customers in the target campaign
         required: true
-        default: "64000"
+        default: ""
         type: string
 
 permissions:
