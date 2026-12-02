@@ -14,7 +14,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 from sklearn.model_selection import train_test_split
 
-from .benchmarking import _fit_binary_learners, _top_fraction_policy
+from .benchmarking import _fit_binary_learners, _rank_consensus, _top_fraction_policy
 from .crossfit_policy import _fit_r_learner
 from .data import FEATURES
 
@@ -59,6 +59,10 @@ def run_rank_stability(
     point_scores["R-learner"] = _fit_r_learner(
         train, holdout, seed + 50, n_estimators
     )
+    point_scores["Consensus rank ensemble"] = _rank_consensus({
+        name: point_scores[name]
+        for name in ("T-learner", "S-learner", "X-learner", "R-learner")
+    })
 
     learners = tuple(point_scores)
     score_draws = {name: [] for name in learners}
@@ -72,6 +76,10 @@ def run_rank_stability(
         scores["R-learner"] = _fit_r_learner(
             sampled, holdout, seed + 1001 + draw * 17, n_estimators
         )
+        scores["Consensus rank ensemble"] = _rank_consensus({
+            name: scores[name]
+            for name in ("T-learner", "S-learner", "X-learner", "R-learner")
+        })
         for name in learners:
             score_draws[name].append(np.asarray(scores[name], dtype=float))
 
