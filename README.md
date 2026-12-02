@@ -75,7 +75,7 @@ The project currently reports:
 - A two-part T-learner for exploratory heterogeneous expected-spend predictions.
 - IPW policy value and paired policy contrasts on a randomized holdout.
 
-The repository now benchmarks T-, S-, and X-learners, random, recency, and historical-spend rankings on a randomized holdout, with paired bootstrap contrasts and repeated-seed split-sensitivity diagnostics. It also reports a cross-fitted AIPW estimate for the randomized pooled contrast. These methods are not a substitute for a separate observational causal design; matching, hidden-confounding sensitivity analysis, and causal forests are not claimed.
+The repository now benchmarks T-, S-, X- and R-learners alongside random, recency, and historical-spend rankings on a randomized holdout, with paired bootstrap contrasts and repeated-seed split-sensitivity diagnostics. It also reports a cross-fitted AIPW estimate for the randomized pooled contrast. These methods are not a substitute for a separate observational causal design; matching, hidden-confounding sensitivity analysis, and causal forests are not claimed.
 
 ## Statistical design
 
@@ -481,7 +481,7 @@ CATE(X) = E[Y(1) | X] - E[Y(0) | X]
 
 That last point is fundamental: we never observe both potential outcomes for the same person. A model can estimate conditional averages for groups with similar characteristics, but it cannot reveal an individual's true personal treatment effect.
 
-## 7. Uplift modelling: T-, S- and X-learners
+## 7. Uplift modelling: T-, S-, X- and R-learners
 
 The benchmark compares four meta-learning approaches: T-, S-, X- and R-learners. All use pre-treatment customer features and are evaluated on the same stratified train/holdout split for a given seed.
 
@@ -813,7 +813,7 @@ The workflow's generated reports include:
 |---|---|
 | `reports/uplift_benchmark.json` | Primary-seed learner, baseline, policy, bootstrap, and creative comparisons |
 | `reports/repeated_seed_benchmark.json` | Per-seed and across-seed policy and ranking diagnostics |
-| `reports/repeated_seed_diagnostics.html` | Interactive diagnostic charts |
+| `reports/repeated_seed_diagnostics.html` | Interactive diagnostic charts |\n| `reports/crossfit_policy_evaluation.json` | Five-fold out-of-fold T/S/X/R policy curves with IPW and DR intervals |\n| `reports/benchmark_reconciliation.json` | Side-by-side five-seed and cross-fitted policy evidence |\n| `reports/learner_rank_stability.json` | Stratified bootstrap refit ranking stability for all four learners |\n| `reports/feature_interactions.json` | HC3 treatment interactions, Holm-adjusted tests and subgroup contrasts |
 | `reports/spend_prediction.json` | Prediction metrics, baseline comparison, conformal coverage, arm metrics, permutation importance |
 | `reports/advanced_statistics.json` | AIPW, CUPED, Holm-adjusted tests, balance, and power planning |
 | `reports/research_summary.json` | Compact dashboard-ready research summary |
@@ -840,7 +840,7 @@ Do not copy old metrics into a new evaluation summary without checking the curre
 
 The latest published evaluation documents a positive average email effect on spend in this historical randomized experiment. The separate spend-prediction model has essentially no useful predictive lift over the mean baseline: MAE improves slightly, but RMSE is worse and R² is negative.
 
-In the published five-seed snapshot (before R-learner was added to that repeated-split benchmark), the S-learner had the highest mean policy value among T/S/X and won three of five splits. These are partitions of the same dataset, not independent replications. The S-learner seed-42 contrast versus emailing everyone was negative and its interval crossed zero. The updated workflow now includes R-learner in the same five-seed benchmark and generates a reconciliation report so the next published snapshot compares all four learners. Do not treat AUUC/Qini leadership as proof of policy superiority: those metrics integrate ranking performance over the full targeting curve, while policy value tests a specific operating cutoff.
+The repeated-seed workflow now evaluates T/S/X/R under the same five stratified splits and reports per-seed IPW/DR values, ranking diagnostics and paired contrasts. The companion reconciliation report compares these split-sensitivity summaries with five-fold out-of-fold estimates. Repeated splits are not independent replications. Do not declare a winner from mean policy value or AUUC/Qini alone: compare paired policy-value intervals at a pre-specified operating budget and inspect the stability diagnostics.
 
 The new spend-prediction and advanced-statistics reports must be generated and inspected before quoting their latest metrics. Until then, do not claim that the prediction model beats its baseline or that conformal intervals achieve their nominal coverage.
 
@@ -993,7 +993,7 @@ The dataset has no chronological observations or repeated customer outcomes. The
 |---|---|---|
 | Data validation and EDA | What data and customer population are available? | Data quality checks, profiles and distributions |
 | Randomized experiment analysis | Did email change outcomes on average? | ATEs, confidence intervals and hypothesis tests |
-| CATE / uplift modelling | Which customer profiles may respond differently? | T-, S- and X-learner estimates and rankings |
+| CATE / uplift modelling | Which customer profiles may respond differently? | T-, S-, X- and R-learner estimates and rankings |
 | Randomized-holdout IPW | Would a targeting policy improve outcomes? | Policy values and paired contrasts |
 | Repeated-seed analysis | How sensitive are the results to the train/holdout split? | Across-split means, variation and win counts |
 | Spend prediction and conformal intervals | How well can one-period spend be predicted, and how wide are prediction intervals? | Baseline comparisons, error metrics and coverage |
