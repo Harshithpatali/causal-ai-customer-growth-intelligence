@@ -80,3 +80,45 @@ The analysis does not fix a bad experiment design. A failed sample-ratio check, 
 ## Privacy
 
 Never commit the filled company CSV, customer identifiers, contribution outcomes or assignment records to a public repository. Keep the analysis input/output in a restricted company environment. The repository contains only the blank schema template and code.
+
+
+## Company customer prediction and contribution data
+
+The experiment CSV above is for randomized retention analysis. Customer prediction requires a separate enriched order-line history file. The blank schema is data/templates/company_transaction_lines_template.csv.
+
+### Enriched order-line file (one row per order line)
+
+| Column | Definition |
+|---|---|
+| customer_id | Stable pseudonymous customer key |
+| order_id, order_line_id | Unique order and line identifiers |
+| order_timestamp | Actual order event timestamp |
+| product_id | Stable product/SKU identifier |
+| quantity | Signed quantity; negative values represent returns |
+| net_revenue | Line revenue after discounts and refunds, in the stated currency |
+| cogs | Signed, finance-approved COGS adjustment for this line |
+| fulfilment_cost | Variable fulfilment/pick-pack/delivery cost |
+| payment_fee | Variable payment processing cost |
+| service_cost | Variable customer support cost allocated to this line |
+| refund_handling_cost | Variable return/refund processing cost |
+| currency | One currency per uploaded file |
+
+Optional descriptive fields include campaign_cost, acquisition_channel, region and customer_segment. Campaign/contact cost for non-purchasers must not be inferred from order rows; use the randomized experiment file above, which retains zero-purchase customers.
+
+Contribution is calculated as net_revenue minus signed COGS, fulfilment, payment, service and refund-handling cost. Net revenue must already include discount and refund effects. COGS adjustments for returned inventory must follow Finance's signed-cost policy. Do not subtract a refund or discount twice. This is operating contribution under the supplied variable-cost definition, not accounting operating profit or fully loaded profit.
+
+### Temporal model protocol
+
+The company model creates 180-day customer-history features and predicts:
+- whether a customer places a positive-net order in the next 90 days;
+- that customer's realized 90-day operating contribution, including zero for customers with no future transaction.
+
+Snapshots are spaced by the label horizon. Model choice uses expanding-window development folds. The latest mature snapshot is held out and evaluated once. Customer scores are diagnostics; they must not be used for targeting unless both the purchase-probability and contribution-prediction release gates pass. Passing predictive gates still does not establish the causal value of a retention treatment.
+
+### Inventory snapshot file
+
+The optional blank schema is data/templates/company_inventory_snapshot_template.csv. It requires one latest row per product with snapshot_timestamp, on_hand_units, on_order_units, lead_time_days and safety_stock_units. The first planning release estimates recent daily sales velocity and calculates reorder quantity from inventory position. It is not stock-out-adjusted demand forecasting.
+
+### Privacy and financial governance
+
+Use pseudonymous customer IDs and upload only to a restricted deployment approved by the company. Do not commit filled company data, customer predictions or financial outcomes to GitHub. Confirm cost allocation, currency, refund treatment and contribution definition with Finance before interpreting results.

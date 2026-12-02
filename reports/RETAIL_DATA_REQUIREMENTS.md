@@ -66,3 +66,14 @@ Capture channel/source, campaign ID, attributable spend, eligibility, exposure, 
 ## Privacy and deployment
 
 The public demo IDs come from a published research dataset. Real company customer-level data, contribution outcomes and experiment assignment data must never be committed to a public Git repository. Keep identifiers in a restricted environment, use pseudonymous keys in analysis files, apply role-based access and follow company privacy, consent and retention controls.
+
+
+## Company-specific prediction and contribution modelling
+
+The public UCI source remains the reference business case. For company use, provide a separate cost-enriched transaction-line CSV following data/templates/company_transaction_lines_template.csv.
+
+The company-specific model requires transaction-level customer history plus signed COGS, fulfilment, payment, service and refund-handling costs. It constructs point-in-time customer features, predicts positive-net purchase probability and forward 90-day contribution, and evaluates both models using expanding-window development folds plus a final later holdout.
+
+The contribution target includes customers with no future orders as zero where they have no future transaction lines. It does not include campaign-contact costs for non-buyers; estimate campaign economics with the randomized experiment protocol and retain all assigned customers, including non-purchasers. Never interpret predictive scores as incremental treatment effects.
+
+Optional inventory data follows data/templates/company_inventory_snapshot_template.csv; reorder suggestions include on-hand and on-order quantities and clearly identify their recent-sales-velocity assumption.

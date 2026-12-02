@@ -1,0 +1,1 @@
+customer_id,order_id,order_line_id,order_timestamp,product_id,quantity,net_revenue,cogs,fulfilment_cost,payment_fee,service_cost,refund_handling_cost,campaign_cost,currency,acquisition_channel,region

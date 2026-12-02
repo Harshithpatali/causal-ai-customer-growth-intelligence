@@ -84,3 +84,12 @@ pip check
 ## Separate historical research archive
 
 The earlier Hillstrom randomized email experiment is retained as a separate research archive; it is not part of the UCI retail workflow or used to train the retail models. Its canonical metrics and evidence hierarchy remain available in the [authoritative results registry](reports/authoritative_results.json) and [results source of truth](reports/SOURCE_OF_TRUTH.md).
+
+
+## Company-specific prediction and contribution extension
+
+The UCI Online Retail II case remains the public reference. The company extension uses a separate cost-enriched order-line file at data/templates/company_transaction_lines_template.csv and optional inventory snapshot at data/templates/company_inventory_snapshot_template.csv.
+
+It validates currency, transaction keys and finance cost fields; calculates operating contribution using net revenue after discounts/refunds; creates 180-day point-in-time customer-history features; predicts 90-day repeat purchase and contribution; and evaluates models using expanding-window folds with a final later holdout. Scores remain diagnostic unless both purchase and contribution release gates pass. They are not causal treatment effects.
+
+For randomized retention economics, continue using data/templates/retail_retention_experiment_template.csv, which retains all assigned customers including non-purchasers. See docs/RETAIL_COMPANY_DATA_CONTRACT.md and reports/RETAIL_DATA_REQUIREMENTS.md for finance definitions and privacy requirements. Do not commit populated company files or customer scores to this public repository.
