@@ -62,9 +62,8 @@ Groq is retained for executive-language synthesis only. Set `GROQ_API_KEY` and o
 │   ├── processed/           # local derived data (git-ignored)
 │   └── templates/           # empty schemas for future company integrations
 ├── docs/                    # methodology, data contract and decision policy
-├── reports/
-│   └── generated/            # local run outputs (git-ignored)
-├── scripts/                  # reproducible CLI entry points
+├── reports/generated/       # local run outputs (git-ignored)
+├── scripts/                 # reproducible CLI entry points
 ├── src/causal_ai/            # ingestion, analytics, modelling and Groq narrative
 ├── tests/                    # unit and integration checks
 └── .github/workflows/        # CI and reproducible public-data build
