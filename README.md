@@ -1,3 +1,40 @@
+# Customer Profit Intelligence — E-commerce & Retail
+
+**New commercial product direction:** a retail decision-support platform for customer value, repeat-purchase risk, retention budgeting, CAC affordability and discount break-even analysis. The existing Hillstrom experimentation work remains as a separate causal-research module; it is not mixed with the retail transaction evidence.
+
+The first retail proof-of-concept uses the [UCI Online Retail II dataset](https://archive.ics.uci.edu/dataset/502/online+retail+ii): 1,067,371 public transaction records, licensed CC BY 4.0. It contains customer IDs, product codes/descriptions, dates, quantities, prices and cancellation/return records. The source is GBP-denominated. Dataset citation: Chen, D. (2012), UCI Machine Learning Repository, DOI [10.24432/C5CG6D](https://doi.org/10.24432/C5CG6D).
+
+**Important commercial boundary:** the public data provides sales, not COGS, delivery/payment cost, customer acquisition spend, marketing exposure or randomized offers. Net sales are not profit. Contribution margin, retention save rate, contact cost, CAC and lifetime multiplier are explicit scenario inputs until real company data and controlled experiments are connected.
+
+## Retail product workflow
+
+1. Normalize transaction lines and preserve negative cancellation/return values.
+2. Build 180-day point-in-time customer features and a forward 90-day repeat-purchase/inactivity label.
+3. Select the retention classifier on a validation snapshot; evaluate once on a later chronological test snapshot.
+4. Forecast conditional revenue among repeat purchasers and derive expected 90-day revenue.
+5. Score customers at a later historical snapshot and build scenario-based retention allocations.
+6. Calculate CAC affordability and discount break-even unit lift from explicit finance assumptions.
+7. Track what must be measured next: COGS, paid acquisition, contact cost, offer assignment and incremental contribution.
+
+### Run the public retail pipeline
+
+~~~bash
+pip install -r requirements-dev.txt
+python scripts/run_retail_profit_pipeline.py
+streamlit run app.py
+~~~
+
+The pipeline downloads the official UCI workbook into the ignored data/raw folder. It writes the aggregate report to reports/retail_profit_intelligence.json, customer-level demo scores to reports/retail_customer_scores.csv, and a local model bundle under the ignored artifacts folder. The Retail Profit Intelligence page is available in the Streamlit multipage navigation.
+
+The manual GitHub workflow **Retail Profit Intelligence — public data build** performs the same run and publishes the derived public-data report and demo scores. Raw source data and model binaries are not committed.
+
+### Evidence labels used by the product
+
+- **Observed:** historical net sales, refunds, order frequency, product sales and customer transaction history.
+- **Predictive:** test-period probability of no purchase in the next 90 days and expected revenue under the predictive model.
+- **Scenario:** margin-adjusted contribution, retention save rate, marketing budget allocation, CAC affordability and discount break-even.
+- **Causal / experimental:** reserved for a future randomized offer or retention test with measured incremental contribution. A churn score is not a treatment effect.
+
 # Causal AI — Customer Growth & Revenue Optimization
 
 A **data-science research project** using the Kevin Hillstrom / MineThatData randomized email experiment. The project moves from randomized experiment analysis to heterogeneous treatment-effect modelling, holdout policy evaluation, and budget-scenario sensitivity analysis.
@@ -30,6 +67,7 @@ The deliverable is a **Streamlit research dashboard** plus a dedicated research-
 | Policy Reliability | Five contact-budget comparisons, bootstrap ranking stability and exploratory subgroup diagnostics |
 | Frozen Policy & Experiment Design | Versioned candidate T-learner, three-arm randomized experiment protocol and contribution-margin measurement requirements |
 | Decision Intelligence | Ground-truth uplift simulation, decision-grade spend diagnostics and economic sensitivity scenarios |
+| Retail Profit Intelligence | UCI Online Retail II customer value, repeat-purchase prediction, retention scenarios, CAC affordability and discount break-even |
 
 ## Profitability decision support
 
@@ -76,6 +114,13 @@ The audit checks canonical ATE/AIPW agreement, finite report values, sealed-test
 - [Economic sensitivity interpretation](reports/ECONOMIC_SENSITIVITY.md)
 - [Research integrity audit](reports/RESEARCH_INTEGRITY_AUDIT.md)
 - [Portfolio and research positioning](reports/PORTFOLIO_AND_RESEARCH.md)
+
+
+### Retail product specifications and data contracts
+
+- [Retail profit intelligence methodology](reports/RETAIL_PROFIT_INTELLIGENCE.md)
+- [Company data requirements](reports/RETAIL_DATA_REQUIREMENTS.md)
+- [Product specification](docs/RETAIL_PRODUCT_SPEC.md)
 
 ## Dataset
 

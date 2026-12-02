@@ -56,3 +56,10 @@ The primary ATE relies on the upstream randomization, consistency, positivity, n
 
 **Methodology and limitations:** [Identification, validation and limitations](../reports/IDENTIFICATION_AND_LIMITATIONS.md).  
 **Source hierarchy:** [Results source of truth](../reports/SOURCE_OF_TRUTH.md).
+
+
+## Retail Customer Profit Intelligence product direction
+
+The repository now includes a separate e-commerce retail product built on UCI Online Retail II. It provides observed transaction and refund economics, temporal 90-day repeat-purchase risk, conditional revenue prediction, retention budget scenarios, CAC affordability and discount break-even arithmetic.
+
+The retail results are not mixed with the Hillstrom randomized email experiment. Online Retail II has no COGS, marketing assignment, acquisition spend or randomized offer data. Therefore the retail platform cannot currently report realized profit or causal retention/discount lift. The full assumptions and company data requirements are documented in [Retail Profit Intelligence](../reports/RETAIL_PROFIT_INTELLIGENCE.md) and [Retail Data Requirements](../reports/RETAIL_DATA_REQUIREMENTS.md).
