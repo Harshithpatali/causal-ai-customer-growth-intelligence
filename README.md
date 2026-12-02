@@ -26,7 +26,7 @@ The deliverable is a **Streamlit research dashboard** plus a dedicated research-
 | Uplift Intelligence | Two-part T-learner, randomized-holdout IPW policy values, exploratory Qini-style diagnostic |
 | Budget Scenario Optimizer | Sensitivity to assumed contact cost, contribution margin, and budget |
 | AI Business Reports | Groq-generated executive narrative from aggregate experiment and holdout metrics; Markdown download |
-| Research Analytics & Model Validation | Repeated-split uplift comparison, paired bootstrap contrasts, AIPW/CUPED, multiplicity correction, power planning, spend prediction and conformal intervals |
+| Research Analytics & Model Validation | Repeated-split uplift comparison, paired bootstrap contrasts, AIPW/CUPED, multiplicity correction, power planning, spend prediction and conformal intervals |\n| Policy Reliability | Five contact-budget comparisons, bootstrap ranking stability and exploratory subgroup diagnostics |\n| Frozen Policy & Experiment Design | Versioned candidate T-learner, three-arm randomized experiment protocol and contribution-margin measurement requirements |
 
 ## Dataset
 
@@ -129,7 +129,7 @@ The uplift benchmark reports IPW and doubly-robust policy values on a held-out r
 
 ## Policy evaluation and prospective validation
 
-The research benchmark evaluates several fixed contact budgets, subgroup-specific policy values, and separate Mens/Womens creative-versus-control policy curves. Repeated-seed diagnostics compare uplift rankings on overlapping source-row positions using Spearman correlation and top-quartile Jaccard overlap. These are exploratory diagnostics on the same historical experiment, not external validation.
+The research benchmark evaluates five fixed contact budgets (10%, 25%, 50%, 66.7%, 75%) using one global ranking, with IPW policy values, paired bootstrap contrasts and budget-specific ranking stability. The dedicated policy-reliability page also reports subgroup breakdowns of that same global policy. The frozen-policy page versions a T-learner candidate and generates a three-arm prospective protocol (targeting, email everyone, email nobody). These are exploratory diagnostics on the same historical experiment, not external validation. The sample-size examples use historical spend variability only and are not final contribution-margin power calculations.
 
 A prospective randomized experiment protocol is documented in [`reports/prospective_policy_experiment_protocol.md`](reports/prospective_policy_experiment_protocol.md). It specifies a frozen candidate targeting policy versus email-everyone, with incremental contribution margin per eligible customer as the preferred primary business outcome. The protocol is a template; no prospective experiment has been run.
 
@@ -178,7 +178,7 @@ The project is designed for **Streamlit Community Cloud**; no separate backend s
 5. Before the first app launch, open GitHub → **Actions** → **Train and persist uplift model** → **Run workflow**. This one-time manual workflow downloads the public Hillstrom dataset, trains the model in Python 3.12, and commits the reusable model, evaluation metrics, and training manifest to `artifacts/`.
 6. Streamlit loads the saved `artifacts/uplift_model.joblib` and `artifacts/metrics.json` at runtime. **The dashboard never trains the model.** Retrain only when you intentionally change the model, features, data, or training procedure; run the workflow again to replace the saved artifacts.
 
-The raw source dataset is committed at `data/raw/hillstrom.csv`; processed data, serialized models and evaluation reports are versioned in GitHub. The research rebuild workflow runs when source code, tests or the raw dataset changes, regenerates the processed table, executes the full benchmark suite, runs tests, and commits updated outputs. The scikit-learn version is pinned to keep training and serving environments compatible.
+The raw source dataset is committed at `data/raw/hillstrom.csv`; processed data, serialized models and evaluation reports are versioned in GitHub. The research rebuild workflow runs when source code, tests or the raw dataset changes, regenerates the processed table, executes the full benchmark suite, evaluates the five policy budgets, freezes the candidate model, generates the prospective experiment protocol, runs tests, and commits updated outputs. The scikit-learn version is pinned to keep training and serving environments compatible.
 
 To refresh the research outputs, push a change to the analysis source, tests or raw dataset on `main`. The **Rebuild research data and model artifacts** workflow regenerates and commits the outputs. The model manifest records the training timestamp, source commit, package versions, and SHA-256 checksums.
 
