@@ -86,6 +86,22 @@ def test_randomized_itt_requires_one_row_per_randomization_unit_and_fixed_horizo
         analyze_randomized_retention_experiment(data, bootstrap_resamples=400)
 
 
+def test_randomized_itt_uses_poisson_binomial_variance_for_unequal_assignment_probabilities():
+    data = _experiment()
+    data["assignment_probability"] = np.linspace(0.2, 0.8, len(data))
+    result = analyze_randomized_retention_experiment(
+        data,
+        bootstrap_resamples=400,
+        expected_treatment_share=0.5,
+    )
+    assert result["sample"]["treatment_share_expected"] == pytest.approx(0.5)
+    assert result["inference"]["sample_ratio_mismatch_method"] == (
+        "poisson_binomial_normal_approximation_with_continuity_correction"
+    )
+    assert np.isfinite(result["inference"]["sample_ratio_mismatch_statistic"])
+    assert np.isfinite(result["inference"]["sample_ratio_mismatch_p_value"])
+
+
 def test_equal_arm_sample_size_calculator_returns_balanced_design():
     result = calculate_equal_arm_sample_size(
         standard_deviation_gbp=30,
