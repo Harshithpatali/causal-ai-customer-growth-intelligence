@@ -216,6 +216,50 @@ def run_policy_reliability(
         ),
     }
 
+    # Evaluate one common ranking at pre-specified contact budgets. The
+    # policy is ranked globally once; each budget is a different top-k cutoff.
+    contact_budgets = (0.10, 0.25, 0.50, 2.0 / 3.0, 0.75)
+    budget_evaluations = []
+    for budget in contact_budgets:
+        budget_policy = _top_fraction_policy(point_scores, budget)
+        budget_probability = np.where(
+            budget_policy == 1, propensity, 1 - propensity
+        )
+        budget_value = float(np.mean(
+            (treatment == budget_policy) * outcome / budget_probability
+        ))
+        contrast = _bootstrap_policy_difference(
+            outcome, treatment, budget_policy, propensity, rng,
+            draws=min(1000, max(500, n_bootstrap * 5)),
+        )
+        budget_top_n = max(1, int(np.ceil(len(holdout) * budget)))
+        point_top = set(np.flatnonzero(budget_policy))
+        jaccards = []
+        for draw_scores in bootstrap_scores:
+            boot_top = set(np.argsort(-draw_scores, kind="stable")[:budget_top_n])
+            union = len(point_top | boot_top)
+            jaccards.append(len(point_top & boot_top) / union if union else 1.0)
+        budget_evaluations.append({
+            "contact_budget": float(budget),
+            "realized_contact_share": float(budget_policy.mean()),
+            "policy_value_ipw": budget_value,
+            "email_everyone_value_ipw": email_everyone_value,
+            "difference_vs_email_everyone": contrast,
+            "ranking_stability": {
+                "mean_top_budget_jaccard": float(np.mean(jaccards)),
+                "jaccard_p10": float(np.quantile(jaccards, 0.10)),
+                "jaccard_p90": float(np.quantile(jaccards, 0.90)),
+                "mean_selection_frequency_selected": float(
+                    np.mean(np.asarray([
+                        np.mean([
+                            row in np.argsort(-draw_scores, kind="stable")[:budget_top_n]
+                            for draw_scores in bootstrap_scores
+                        ]) for row in point_top
+                    ]))
+                ) if point_top else 0.0,
+            },
+        })
+
     overall_comparison = _bootstrap_policy_difference(
         outcome, treatment, global_policy, propensity, rng,
         draws=min(1000, max(500, n_bootstrap * 5)),
@@ -260,6 +304,13 @@ def run_policy_reliability(
             "contact_fraction": float(contact_fraction),
             "policy": "T-learner ranking selected once over the complete holdout",
             "subgroup_min_n": int(subgroup_min_n),
+        },
+        "budget_evaluation": {
+            "budgets": [row["contact_budget"] for row in budget_evaluations],
+            "ranking_method": "One globally ranked T-learner score; top-k cutoff changes by budget",
+            "results": budget_evaluations,
+            "comparison": "IPW policy value and paired bootstrap contrast versus email-everyone",
+            "interpretation": "Historical holdout spend estimates only; budget selection is exploratory and must be confirmed prospectively.",
         },
         "global_policy_by_subgroup": subgroup_results,
         "ranking_stability": stability,
