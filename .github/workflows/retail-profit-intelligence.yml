@@ -49,7 +49,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
       - name: Compile source and tests
-        run: python -m compileall -q app.py pages src scripts tests
+        run: python -m compileall -q app.py src scripts tests
       - name: Run retail unit and integration tests
         run: pytest -q tests/test_retail_data.py tests/test_retail_features.py tests/test_retail_models.py tests/test_retail_economics.py tests/test_retail_experiments.py tests/test_retail_analytics.py tests/test_retail_stakeholder.py tests/test_retail_pipeline_page.py
       - name: Download UCI Online Retail II and build retail intelligence

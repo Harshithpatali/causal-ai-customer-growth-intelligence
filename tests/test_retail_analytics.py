@@ -48,7 +48,7 @@ def test_column_mapping_detects_common_retail_headers():
 
 def test_profile_dataframe_reports_missing_duplicates_and_schema():
     frame = pd.concat([sample_upload(), sample_upload().iloc[[0]]], ignore_index=True)
-    frame.loc[0, "Customer ID"] = None
+    frame.loc[1, "Customer ID"] = None
     profile = profile_dataframe(frame)
     assert profile["rows"] == len(frame)
     assert profile["duplicate_rows"] >= 1
