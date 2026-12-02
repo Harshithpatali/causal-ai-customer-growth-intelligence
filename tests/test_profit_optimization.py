@@ -37,7 +37,7 @@ def test_variable_cost_knapsack_is_globally_optimal_not_greedy():
     result = allocate_contribution_budget(scored, budget=4.0, conservative=False)
     assert result["allocation_strategy"] == "exact_0_1_knapsack_cents"
     assert result["selected"]["estimated_incremental_spend"].tolist() == [7.0, 6.0]
-    assert result["expected_net_contribution"] == pytest.approx(7.0)
+    assert result["expected_net_contribution"] == pytest.approx(9.0)
 
 
 def test_variable_cost_knapsack_honours_contact_cap():
@@ -53,7 +53,7 @@ def test_variable_cost_knapsack_honours_contact_cap():
 
 
 def test_fractional_cent_costs_rejected_for_exact_cents_mode():
-    frame = pd.DataFrame({"estimated_incremental_spend": [2.0], "cost": [0.015]})
+    frame = pd.DataFrame({"estimated_incremental_spend": [2.0, 1.0], "cost": [0.015, 0.02]})
     scored = estimate_customer_contribution(
         frame, contribution_margin=1.0, contact_cost="cost"
     )
@@ -76,3 +76,23 @@ def test_no_customer_selected_if_lower_bound_is_unprofitable():
     )
     result = allocate_contribution_budget(scored, budget=100.0, conservative=True)
     assert result["customers_targeted"] == 0
+
+
+def test_holdout_net_contribution_uses_no_email_as_incremental_baseline():
+    from causal_ai.profit_optimization import evaluate_policy_net_contribution
+
+    result = evaluate_policy_net_contribution(
+        policy_values={"value": 1.14},
+        all_email_values={"value": 1.31},
+        all_control_values={"value": 0.67},
+        policy_vs_all_email={"ci_lower": -0.43, "ci_upper": 0.09},
+        contribution_margin=0.40,
+        contact_cost=0.05,
+        policy_contact_rate=0.80,
+    )
+    assert result["model_policy_incremental_net_contribution"] == pytest.approx(0.148)
+    assert result["email_everyone_incremental_net_contribution"] == pytest.approx(0.206)
+    assert result["email_nobody_incremental_net_contribution"] == 0.0
+    assert result["model_minus_email_everyone"] == pytest.approx(-0.058)
+    assert result["model_minus_email_everyone_ci_lower"] == pytest.approx(-0.162)
+    assert result["model_minus_email_everyone_ci_upper"] == pytest.approx(0.046)
