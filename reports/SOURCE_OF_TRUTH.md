@@ -24,7 +24,15 @@ The registry checks the difference-in-means/AIPW spend estimates and independent
 - `reports/IDENTIFICATION_AND_LIMITATIONS.md`: identification assumptions, implemented estimators and unresolved limitations.
 - `reports/full_evaluation.md`: detailed estimator-specific tables generated from benchmark-level JSONs by `scripts/update_evaluation_reports.py`.
 
-Do not manually type executive metric values into stakeholder documents. Rebuild the decision brief and model card with `scripts/update_evaluation_reports.py` after regenerating the authoritative JSON. Treat hand-authored legacy numbers as stale until rebuilt.
+Do not manually type executive metric values into stakeholder documents. Rebuild the decision brief and model card after regenerating the canonical JSON:
+
+```bash
+python scripts/build_authoritative_results.py
+python scripts/build_executive_documents.py
+python scripts/update_evaluation_reports.py
+```
+
+The executable document generator reads the authoritative JSON and formats the executive figures directly; the detailed full evaluation report remains generated from benchmark-level reports.
 
 ## Current interpretation
 
