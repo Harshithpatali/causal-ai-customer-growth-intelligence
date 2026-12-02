@@ -38,6 +38,43 @@ st.set_page_config(
 REPORT_PATH = ROOT / "reports" / "generated" / "retail_profit_intelligence.json"
 
 
+
+def _reference_analytics(report):
+    """Return a stable analytics view for a previously generated aggregate report."""
+    baseline = report.get("historical_commercial_baseline", {})
+    commercial = report.get("commercial_analytics", {})
+    source = report.get("dataset", {})
+    kpis = dict(commercial.get("kpis", {}))
+    kpis.update({
+        "rows": source.get("valid_customer_transaction_lines"),
+        "invoices": source.get("unique_invoices"),
+        "products": source.get("unique_products"),
+        "date_start": source.get("date_min"),
+        "date_end": source.get("date_max"),
+    })
+    fallbacks = {
+        "gross_sales": baseline.get("gross_sales"),
+        "net_sales": baseline.get("net_sales_after_returns"),
+        "refund_value": baseline.get("refund_value"),
+        "refund_share": baseline.get("refund_share_of_gross_sales"),
+        "average_positive_invoice": baseline.get("average_positive_net_invoice_value"),
+        "repeat_customer_share": baseline.get("historical_repeat_customer_share"),
+        "average_customer_net_revenue": baseline.get("mean_all_time_net_revenue_per_scored_customer"),
+    }
+    for key, value in fallbacks.items():
+        kpis.setdefault(key, value)
+    return {
+        "kpis": kpis,
+        "monthly_sales": commercial.get("monthly_sales") or baseline.get("monthly_sales", []),
+        "top_products_by_net_sales": commercial.get("top_products_by_net_sales") or baseline.get("top_products_by_net_sales", []),
+        "monthly_product_demand": commercial.get("monthly_product_demand", []),
+        "country_performance": commercial.get("country_performance", []),
+        "customer_segments": commercial.get("customer_segments", []),
+        "cohort_retention": commercial.get("cohort_retention", []),
+        "monthly_trend_test": commercial.get("monthly_trend_test", {}),
+        "monthly_correlations": commercial.get("monthly_correlations", []),
+    }
+
 def money(value: float | None, currency: str = "GBP") -> str:
     if value is None or pd.isna(value):
         return "—"
