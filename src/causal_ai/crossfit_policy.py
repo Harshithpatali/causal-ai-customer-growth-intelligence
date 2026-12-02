@@ -21,6 +21,7 @@ from .benchmarking import (
     _dr_policy_contributions,
     _fit_binary_learners,
     _regressor,
+    _rank_consensus,
     _top_fraction_policy,
 )
 from .modeling import qini_curve
@@ -117,7 +118,7 @@ def run_crossfit_policy_evaluation(
     treatment = (data["segment"] != "No E-Mail").astype(int).to_numpy()
     outcome = data["spend"].astype(float).to_numpy()
     propensity = 2.0 / 3.0
-    learner_names = ("T-learner", "S-learner", "X-learner", "R-learner")
+    learner_names = ("T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble")
 
     scores = {
         name: np.full(len(data), np.nan, dtype=float)
@@ -141,11 +142,15 @@ def run_crossfit_policy_evaluation(
         fold_scores["R-learner"] = _fit_r_learner(
             train, valid, seed + 100 * fold + 50, n_estimators
         )
+        fold_scores["Consensus rank ensemble"] = _rank_consensus({
+            name: fold_scores[name]
+            for name in ("T-learner", "S-learner", "X-learner", "R-learner")
+        })
         for name in learner_names:
             score = np.asarray(fold_scores[name], dtype=float)
             # Use cross-fitted T-learner outcome regressions as the nuisance
             # functions for the R-learner policy's DR value estimate.
-            nuisance_name = "T-learner" if name == "R-learner" else name
+            nuisance_name = "T-learner" if name in {"R-learner", "Consensus rank ensemble"} else name
             control_prediction, email_prediction = fold_potential[nuisance_name]
             scores[name][valid_idx] = score
             mu0[name][valid_idx] = np.maximum(
@@ -254,8 +259,9 @@ def run_crossfit_policy_evaluation(
         "method": {
             "cross_fitting": (
                 "Stratified K-fold cross-fitting by original three-arm randomized "
-                "segment. For each fold, T/S/X learners are trained on the other "
-                "K-1 folds and score only the held-out fold."
+                "segment. For each fold, T/S/X/R learners are trained on the other "
+                "K-1 folds and score only the held-out fold; the consensus score is "
+                "the mean within-fold percentile rank of those four learner scores."
             ),
             "policy_construction": (
                 "Each learner's out-of-fold scores are pooled across observations; "
