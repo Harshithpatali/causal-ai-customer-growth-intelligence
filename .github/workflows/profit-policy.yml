@@ -1,0 +1,91 @@
+name: Profit-oriented policy evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      campaign_budget:
+        description: Total campaign budget in dataset currency
+        required: true
+        default: "1000"
+        type: string
+      contribution_margin:
+        description: Finance-approved contribution margin between 0 and 1
+        required: true
+        default: "0.40"
+        type: string
+      contact_cost:
+        description: Fully loaded cost per contacted customer
+        required: true
+        default: "0.05"
+        type: string
+      eligible_population:
+        description: Number of eligible customers in the target campaign
+        required: true
+        default: "64000"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profit-policy-one-shot-holdout
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Refuse holdout reuse
+        run: |
+          if [ -f reports/profit_policy_evaluation.json ]; then
+            echo "The randomized test holdout has already been evaluated. Refusing to expose it again."
+            exit 1
+          fi
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Compile pipeline
+        run: python -m compileall -q src scripts tests
+      - name: Run profit-oriented pipeline
+        run: |
+          python scripts/run_profit_oriented_pipeline.py \
+            --campaign-budget "\${{ inputs.campaign_budget }}" \
+            --contribution-margin "\${{ inputs.contribution_margin }}" \
+            --contact-cost "\${{ inputs.contact_cost }}" \
+            --eligible-population "\${{ inputs.eligible_population }}" \
+            --seed 42 --estimators 100 --bootstrap 1000
+      - name: Validate evaluation report
+        run: |
+          test -s reports/profit_policy_evaluation.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/profit_policy_evaluation.json").read_text())
+          assert report["design"]["test_touched_for_selection"] is False
+          assert report["design"]["test_evaluated_once"] is True
+          assert report["final_randomized_test"]["promotion"]["status"] in {
+              "not_promoted", "approved_for_prospective_experiment_only"
+          }
+          PY
+      - name: Commit one-shot evaluation and approved candidate only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/profit_policy_evaluation.json
+          if [ -s artifacts/profit_policy.joblib ]; then
+            git add -f artifacts/profit_policy.joblib
+          fi
+          git commit -m "feat: evaluate profit-oriented policy on untouched randomized holdout"
+          git push origin HEAD:main
