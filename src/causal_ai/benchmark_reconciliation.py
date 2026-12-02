@@ -16,7 +16,7 @@ def build_reconciliation(
     crossfit = json.loads(Path(crossfit_path).read_text(encoding="utf-8"))
     summary = repeated["summary"]
     metrics = summary["metric_summary"]
-    learners = ("T-learner", "S-learner", "X-learner", "R-learner")
+    learners = ("T-learner", "S-learner", "X-learner", "R-learner", "Consensus rank ensemble")
     missing = [name for name in learners if name not in metrics]
     if missing:
         raise ValueError(f"Repeated-seed report is missing learners: {missing}")
